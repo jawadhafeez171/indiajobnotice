@@ -27,7 +27,8 @@ const GROUPS: FooterGroup[] = [
   {
     title: "Tools and updates",
     links: [
-      { href: "/?stage=exams#major-recruitments", label: "Admit cards and exam dates" },
+      { href: "/?stage=admit#major-recruitments", label: "Admit cards and answer keys" },
+      { href: "/?stage=exams#major-recruitments", label: "Exam dates" },
       { href: "/?stage=results#major-recruitments", label: "Results" },
       { href: "/calculator", label: "Age calculator" },
       { href: "/calendar", label: "Exam calendar" },

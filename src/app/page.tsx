@@ -5,7 +5,7 @@ import { Navbar } from "@/components/common/Navbar";
 import { Footer } from "@/components/common/Footer";
 import { TelegramLogo, WhatsAppLogo, InstagramLogo, INSTAGRAM_URL } from "@/components/common/SocialIcons";
 import { MajorRecruitmentsSection } from "@/components/jobs/MajorRecruitmentsSection";
-import { getListingJobs, getExamsInProgress, isOpenOrOpening, todayIST, updatesDay } from "@/data/jobs";
+import { getListingJobs, getExamsInProgress, todayIST, updatesDay } from "@/data/jobs";
 import { getAllJobs } from "@/lib/jobs-store";
 import { HomeSearch } from "@/components/home/HomeSearch";
 import { TodaySummary } from "@/components/home/TodaySummary";
@@ -65,9 +65,9 @@ export default async function HomePage() {
   // one list: listed jobs plus recruitments under way, each once
   const listedIds = new Set(listedJobs.map((j) => j.id));
   const listJobs = [...listedJobs, ...getExamsInProgress(allJobs).filter((j) => !listedIds.has(j.id))].map(forList);
-  // the same count as the list's Open tab (11 Nov: the banner said 90 while the tab said 93; it left out
-  // notices whose applications open in a few days)
-  const openNow = listJobs.filter(isOpenOrOpening).length;
+  // the same count as the list's Open tab: applications open now (1 Dec: notices not open yet have their own
+  // Opening soon tab, so "open now" no longer counts them)
+  const openNow = listJobs.filter((j) => j.status === "APPLY_OPEN" || j.status === "LAST_DATE_NEAR").length;
 
   return (
     <div className="min-h-screen flex flex-col bg-canvas">

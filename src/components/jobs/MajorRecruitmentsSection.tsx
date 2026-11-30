@@ -71,14 +71,19 @@ export type StatusCategoryKey =
   | "ADMIT_CARD"
   | "EXAM_DATES"
   | "RESULT"
-  | "UNDER_WAY";
+  | "UNDER_WAY"
+  | "OPENING_SOON"
+  | "ADMIT_KEYS";
 
 // one row of tabs; the active one takes its stage colour (same as the card stripes)
-// "Today" leads, and only shows on a day something changed
-export const TAB_ORDER: StatusCategoryKey[] = ["TODAY", "APPLY_OPEN", "CLOSING_SOON", "EXAM_DATES", "RESULT", "UNDER_WAY", "ALL"];
+// "Today" leads, and only shows on a day something changed. 1 Dec (owner's choice): Opening soon and Admit cards
+// & keys take the places of Under way and All; All shows only while a search has switched to it.
+export const TAB_ORDER: StatusCategoryKey[] = ["TODAY", "APPLY_OPEN", "CLOSING_SOON", "OPENING_SOON", "EXAM_DATES", "ADMIT_KEYS", "RESULT", "ALL"];
 /** What a tab counts: jobs while applications are open, else the recruitments with exams or results. */
 function countNoun(cat: StatusCategoryKey, n: number): string {
   if (cat === "EXAM_DATES") return n === 1 ? "recruitment with exam dates" : "recruitments with exam dates";
+  if (cat === "ADMIT_KEYS") return n === 1 ? "admit card or answer key" : "admit cards and answer keys";
+  if (cat === "OPENING_SOON") return n === 1 ? "job opening soon" : "jobs opening soon";
   if (cat === "RESULT") return n === 1 ? "result" : "results";
   if (cat === "UNDER_WAY") return n === 1 ? "recruitment under way" : "recruitments under way";
   // Today and All also hold results, schedules and admit cards: not all of them are jobs (30 Nov re-critique)
@@ -89,9 +94,11 @@ function countNoun(cat: StatusCategoryKey, n: number): string {
 
 export const TABS: Record<StatusCategoryKey, { label: string; short: string; active: string; order?: string }> = {
   TODAY: { label: "Today", short: "Today", active: "bg-today-solid", order: "found on the official sites today · new notices first" },
-  APPLY_OPEN: { label: "Open", short: "Open", active: "bg-green-solid", order: "by last date, biggest first" },
+  APPLY_OPEN: { label: "Open", short: "Open", active: "bg-green-solid", order: "applications open now · by last date, biggest first" },
   CLOSING_SOON: { label: "Closing this week", short: "Closing", active: "bg-saffron-solid", order: "part of Open · by last date, biggest first" },
-  EXAM_DATES: { label: "Exams & admit cards", short: "Exams", active: "bg-navy-solid", order: "soonest exam first" },
+  OPENING_SOON: { label: "Opening soon", short: "Opening soon", active: "bg-navy-strong", order: "notified, applications not open yet · opening first" },
+  EXAM_DATES: { label: "Exam dates", short: "Exams", active: "bg-navy-solid", order: "soonest exam first" },
+  ADMIT_KEYS: { label: "Admit cards & keys", short: "Admit cards & keys", active: "bg-teal-solid", order: "admit cards for exams ahead, answer keys of the last 30 days · latest first" },
   ADMIT_CARD: { label: "Admit cards", short: "Admit card", active: "bg-navy-solid" },
   RESULT: { label: "Results", short: "Results", active: "bg-purple-solid", order: "latest result first" },
   // interim results (prelims, shortlists) belong here: a recruitment with its final result leaves the tab
@@ -189,9 +196,21 @@ type ListItem =
 
 /** Stage names in links (/?stage=closing) <-> tab keys. */
 export const STAGE_PARAM: Record<string, StatusCategoryKey> = {
-  today: "TODAY", open: "APPLY_OPEN", closing: "CLOSING_SOON", exams: "EXAM_DATES", admit: "EXAM_DATES", results: "RESULT",
-  underway: "UNDER_WAY", all: "ALL",
+  today: "TODAY", open: "APPLY_OPEN", closing: "CLOSING_SOON", opening: "OPENING_SOON", exams: "EXAM_DATES",
+  admit: "ADMIT_KEYS", keys: "ADMIT_KEYS", results: "RESULT",
+  // the tabs they replaced (1 Dec): old links still land somewhere sensible
+  underway: "ADMIT_KEYS", all: "ALL",
 };
+
+const ADMIT_KEY_DAYS = 30;
+/** Admit cards and answer keys that matter now: an admit card whose exam is still ahead, a key of the last 30 days. */
+function admitKeyDocs(job: JobNotification): JobStage[] {
+  return (job.stages || []).filter((s) => {
+    if (s.kind === "admit_card") return job.status === "ADMIT_CARD_OUT" || (s.examDates || []).some((d) => daysUntil(d) >= 0);
+    if (s.kind === "answer_key") return daysUntil((s.found || s.date || "").slice(0, 10) || "1970-01-01") >= -ADMIT_KEY_DAYS;
+    return false;
+  }).sort((a, b) => (a.found || a.date || "").localeCompare(b.found || b.date || ""));
+}
 
 export function MajorRecruitmentsSection({ jobs, currentStateSlug, hideSearch = false, showLayoutSwitch = true, narrow = false, defaultScope = "ALL", heading = "Latest government jobs", centralLink, tabs, layoutSwitch = true, headingOnPhone = true }: Props) {
   const [viewMode, setViewMode] = useState<ViewMode>("ledger");
@@ -278,10 +297,12 @@ export function MajorRecruitmentsSection({ jobs, currentStateSlug, hideSearch = 
       const hash = window.location.hash.toLowerCase();
       if (hash === "#today") {
         setActiveCategory("TODAY");
-      } else if (hash === "#admit-cards" || hash === "#admit-card") {
-        setActiveCategory("EXAM_DATES");
+      } else if (hash === "#admit-cards" || hash === "#admit-card" || hash === "#answer-keys") {
+        setActiveCategory("ADMIT_KEYS");
       } else if (hash === "#under-way" || hash === "#recruitments-under-way") {
-        setActiveCategory("UNDER_WAY");
+        setActiveCategory("ADMIT_KEYS");
+      } else if (hash === "#opening-soon") {
+        setActiveCategory("OPENING_SOON");
       } else if (hash === "#results" || hash === "#result") {
         setActiveCategory("RESULT");
       } else if (hash === "#closing-soon") {
@@ -364,7 +385,12 @@ export function MajorRecruitmentsSection({ jobs, currentStateSlug, hideSearch = 
       case "TODAY":
         return todayChange(job) !== null;
       case "APPLY_OPEN":
-        return isOpenOrOpening(job);
+        // applications open now; notices not open yet are in Opening soon (1 Dec)
+        return job.status === "APPLY_OPEN" || job.status === "LAST_DATE_NEAR";
+      case "OPENING_SOON":
+        return job.status === "UPCOMING";
+      case "ADMIT_KEYS":
+        return job.status === "ADMIT_CARD_OUT" || admitKeyDocs(job).length > 0;
       case "CLOSING_SOON": {
         if (job.status === "LAST_DATE_NEAR") return true;
         // the last day itself counts (0 = closes today)
@@ -460,6 +486,13 @@ export function MajorRecruitmentsSection({ jobs, currentStateSlug, hideSearch = 
       }
       if (activeCategory === "UNDER_WAY" || activeCategory === "RESULT") {
         return latestDate(b).localeCompare(latestDate(a));
+      }
+      if (activeCategory === "ADMIT_KEYS") {
+        const at = (j: JobNotification) => { const d = admitKeyDocs(j).pop(); return d?.found || d?.date || ""; };
+        return at(b).localeCompare(at(a));
+      }
+      if (activeCategory === "OPENING_SOON") {
+        return (a.applicationStartDate || "9999").localeCompare(b.applicationStartDate || "9999") || b.totalVacancies - a.totalVacancies;
       }
       if (activeCategory === "EXAM_DATES") {
         return (nextExamDate(a)?.date || "9999").localeCompare(nextExamDate(b)?.date || "9999");
@@ -617,6 +650,8 @@ export function MajorRecruitmentsSection({ jobs, currentStateSlug, hideSearch = 
       EXAM_DATES: 0,
       RESULT: 0,
       UNDER_WAY: 0,
+      OPENING_SOON: 0,
+      ADMIT_KEYS: 0,
     };
 
     jobs.forEach((j) => {
@@ -632,6 +667,8 @@ export function MajorRecruitmentsSection({ jobs, currentStateSlug, hideSearch = 
       if (matchesStatus(j, "EXAM_DATES") && big) counts.EXAM_DATES += 1;
       if (matchesStatus(j, "RESULT") && big) counts.RESULT += 1;
       if (matchesStatus(j, "UNDER_WAY") && big) counts.UNDER_WAY += 1;
+      if (matchesStatus(j, "OPENING_SOON") && big) counts.OPENING_SOON += 1;
+      if (matchesStatus(j, "ADMIT_KEYS") && big) counts.ADMIT_KEYS += 1;
     });
 
     return counts;
@@ -713,7 +750,7 @@ export function MajorRecruitmentsSection({ jobs, currentStateSlug, hideSearch = 
   );
   // results and recruitments under way: the newest official document instead of posts and eligibility
   // exams: the admit card or schedule that gives the date
-  const docMode = activeCategory === "UNDER_WAY" || activeCategory === "RESULT" || activeCategory === "EXAM_DATES";
+  const docMode = activeCategory === "UNDER_WAY" || activeCategory === "RESULT" || activeCategory === "EXAM_DATES" || activeCategory === "ADMIT_KEYS";
   const cols = docMode ? 4 : 5;
 
 
@@ -798,12 +835,13 @@ export function MajorRecruitmentsSection({ jobs, currentStateSlug, hideSearch = 
             const isActive = activeCategory === key;
             // no Today tab on a day with nothing new
             if (key === "TODAY" && !categoryCounts.TODAY && !isActive) return null;
+            // All is where a search lands; it is not a tab of its own (1 Dec)
+            if (key === "ALL" && !isActive) return null;
             const t = TABS[key];
             return (
               <button
                 key={key}
                 aria-pressed={isActive}
-                title={key === "UNDER_WAY" ? "Applications closed, more stages to come" : undefined}
                 onClick={() => {
                   setActiveCategory(key);
                   const u = new URLSearchParams(window.location.search);
@@ -1145,7 +1183,8 @@ export function MajorRecruitmentsSection({ jobs, currentStateSlug, hideSearch = 
                   const saved = isSaved(job.id);
                   const qual = qualificationLabel(job);
                   const age = job.ageKnown !== false && job.maxAge > 0 ? formatAgeRange(job) : null;
-                  const doc = !docMode ? null : activeCategory === "EXAM_DATES" ? nextExamDate(job)?.stage || null : latestDoc(job);
+                  const doc = !docMode ? null : activeCategory === "EXAM_DATES" ? nextExamDate(job)?.stage || null
+                    : activeCategory === "ADMIT_KEYS" ? admitKeyDocs(job).pop() || latestDoc(job) : latestDoc(job);
                   const exam = activeCategory === "EXAM_DATES" || job.status === "ADMIT_CARD_OUT" ? nextExamDate(job) : undefined;
                   return (
                     // the whole row is the job's link (the title's ::after covers it); save, twin and PDF links sit above
