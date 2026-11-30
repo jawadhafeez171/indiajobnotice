@@ -17,7 +17,7 @@ import {
 } from "@/data/jobs";
 import { JobStatusBadge } from "./JobStatusBadge";
 import { noticeArea } from "@/lib/internal-links";
-import { JOB_KINDS, JobListCard, JobRow, isMedicalJob, JobDeadline, STATUS_STYLE, qualificationLabel, rowTitle, placeLabel, termsLabel, withoutAdvtNo } from "./JobListCard";
+import { JOB_KINDS, JobListCard, JobRow, isMedicalJob, JobDeadline, STATUS_STYLE, engagementLabel, qualificationLabel, rowTitle, placeLabel, termsLabel, withoutAdvtNo } from "./JobListCard";
 import { formatDate, getDaysRemaining, cn } from "@/lib/utils";
 import { useWatchlist } from "@/lib/watchlist";
 import { getStateBySlug } from "@/config/states";
@@ -831,7 +831,19 @@ export function MajorRecruitmentsSection({ jobs, currentStateSlug, hideSearch = 
       <div className="space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 text-[13px]">
           <p id="results-count" tabIndex={-1} className="scroll-mt-[140px] md:scroll-mt-[176px] text-ink-2 min-w-[11rem] flex-1 focus:outline-none" aria-live="polite">
-            <b className="text-ink">{filteredJobs.length}</b> {countNoun(activeCategory, filteredJobs.length)}
+            {(() => {
+              // Open and Closing: apprenticeships, volunteers, retired-staff and departmental notices counted apart
+              const others = activeCategory === "APPLY_OPEN" || activeCategory === "CLOSING_SOON"
+                ? filteredJobs.filter((j) => engagementLabel(j)).length : 0;
+              const jobs = filteredJobs.length - others;
+              return others > 0 ? (
+                <>
+                  <b className="text-ink">{filteredJobs.length}</b> notices · <b className="text-ink">{jobs}</b> {jobs === 1 ? "job" : "jobs"}
+                </>
+              ) : (
+                <><b className="text-ink">{filteredJobs.length}</b> {countNoun(activeCategory, filteredJobs.length)}</>
+              );
+            })()}
             {defaultScope === "STATE" && stateName && (selectedScope === "STATE" ? " in " + stateName : selectedScope === "ALL" ? ` in ${stateName} and central` : "")}
             {/* what the tab holds and its order: phones too (a title tooltip never shows on touch, 30 Nov re-critique) */}
             {filteredJobs.length > 0 && TABS[activeCategory].order && (
@@ -1146,6 +1158,7 @@ export function MajorRecruitmentsSection({ jobs, currentStateSlug, hideSearch = 
                             );
                           })()}
                           {termsLabel(job) && <span className="text-muted">· {termsLabel(job)}</span>}
+                          {engagementLabel(job) && <span className="font-semibold text-ink-2">· {engagementLabel(job)}</span>}
                           {/* the stage word only where the list mixes stages (All); Today says what changed */}
                           {(activeCategory === "ALL" || activeCategory === "TODAY") && (
                             <>

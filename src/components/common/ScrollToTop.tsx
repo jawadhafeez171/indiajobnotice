@@ -8,13 +8,15 @@ export function ScrollToTop() {
   const [isVisible, setIsVisible] = useState(false);
 
   useEffect(() => {
+    // Shown while scrolling back up (past 300px), hidden while reading down: on phones it sat over list rows
+    // the whole time (30 Nov critique round 3). Small movements (under 8px) change nothing.
+    let last = window.scrollY;
     const handleScroll = () => {
-      // Show button after scrolling down 300px
-      if (window.scrollY > 300) {
-        setIsVisible(true);
-      } else {
-        setIsVisible(false);
-      }
+      const y = window.scrollY;
+      if (y <= 300) setIsVisible(false);
+      else if (y < last - 8) setIsVisible(true);
+      else if (y > last + 8) setIsVisible(false);
+      if (Math.abs(y - last) > 8) last = y;
     };
 
     window.addEventListener("scroll", handleScroll, { passive: true });

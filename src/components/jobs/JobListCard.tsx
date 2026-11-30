@@ -200,6 +200,20 @@ export function isMedicalJob(j: JobNotification): boolean {
   return MEDICAL_POST.test([j.title, ...(j.posts || []).map((p) => p.postName)].join(" "));
 }
 
+/**
+ * Notices that are not a job open to the general public, labelled in the row and counted apart in Open
+ * (30 Nov critique round 3, owner's choice: "Open · 264 jobs" counted these as jobs). Null for an ordinary job.
+ */
+export function engagementLabel(job: JobNotification): string | null {
+  const text = [job.title, ...(job.posts || []).map((p) => p.postName || "")].join(" ");
+  if (/apprentic/i.test(text)) return "Apprenticeship";
+  if (/\bvolunteers?\b/i.test(text)) return "Volunteer";
+  if (/\bLDCE\b|limited departmental|departmental (?:competitive )?exam|in-?service (?:candidates|employees)/i.test(text)) return "Departmental";
+  if (/\bretired\b|\bretd\b|superannuat|pensioner|re-?employ/i.test(job.title) || RETIRED_PAY.test(job.salary || "")) return "For retired staff";
+  if (/ex-?servicem[ae]n\s*(?:only|\))/i.test(job.title)) return "Ex-servicemen only";
+  return null;
+}
+
 /** The kinds of job in the job list's "Type of job" filter, beside its sectors. */
 export const JOB_KINDS: { value: string; label: string; test: (job: JobNotification) => boolean }[] = [
   {
@@ -531,8 +545,10 @@ export function JobRow({ job, exam, action, title, showStage = false, note, hide
   // opened to check eligibility); the state and terms join on wider screens. Age only when the notice states it.
   const age = job.ageKnown !== false && job.maxAge > 0 ? formatAgeRange(job) : null;
   // line 2: the stage (mixed lists), place and terms (wider screens) and posts, with the date at its end
+  const engagement = engagementLabel(job);
   const meta = [
     { text: showStage ? style.label : null },
+    { text: engagement, strong: true },
     { text: hidePlace ? null : placeLabel(job), wide: true },
     { text: termsLabel(job), wide: true },
     { text: job.totalVacancies ? `${job.totalVacancies.toLocaleString("en-IN")} post${job.totalVacancies === 1 ? "" : "s"}` : null },
@@ -561,7 +577,8 @@ export function JobRow({ job, exam, action, title, showStage = false, note, hide
               const firstOnPhone = !m.wide && meta.slice(0, i).every((x) => x.wide);
               return (
                 <span key={m.text} className={m.wide ? "hidden sm:inline" : undefined}>
-                  {i > 0 && (firstOnPhone ? <span className="hidden sm:inline"> · </span> : " · ")}{m.text}
+                  {i > 0 && (firstOnPhone ? <span className="hidden sm:inline"> · </span> : " · ")}
+                  {"strong" in m && m.strong ? <b className="font-semibold text-ink-2">{m.text}</b> : m.text}
                 </span>
               );
             })}
@@ -571,7 +588,7 @@ export function JobRow({ job, exam, action, title, showStage = false, note, hide
           </p>
           {action && <span className="relative z-10 shrink-0">{action}</span>}
         </div>
-        {who && <p className="-mt-1.5 pb-1.5 pr-12 text-[12px] leading-snug text-ink-2">{who}</p>}
+        {who && <p className="mt-0.5 pb-2 pr-12 text-[12px] leading-snug text-ink-2">{who}</p>}
         {also && (
           <Link href={also.href} className="relative z-10 -my-1.5 inline-flex min-h-[44px] items-center text-[12px] font-semibold text-navy underline underline-offset-2 hover:text-saffron">
             {also.label}
