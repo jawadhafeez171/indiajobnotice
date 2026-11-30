@@ -1,6 +1,6 @@
 import React from "react";
 import Link from "next/link";
-import { JobNotification, JobStatus, ExamDateEntry, getJobCanonicalPath, formatAgeRange, daysUntil, stageSummary } from "@/data/jobs";
+import { JobNotification, JobStatus, ExamDateEntry, getJobCanonicalPath, formatAgeRange, daysUntil, stageSummary, stageEvent } from "@/data/jobs";
 import { formatDateShort, getDaysRemaining, cn } from "@/lib/utils";
 import { getStateBySlug } from "@/config/states";
 
@@ -148,7 +148,8 @@ const NAME_CODE = /\s*[-–]\s*[A-Z]{2,}[-\s]?\d[\w/-]*$/;
 /** The posts a notice lists, as many as fit in a list title, then "+N more". */
 function postNames(job: JobNotification): string {
   const names = [...new Set((job.posts || [])
-    .map((p) => withoutDepartment((p.postName || "").replace(EMPLOYER_ASIDE, "").replace(NAME_CODE, "").trim()))
+    // "Assistant Director (Statistics) / सहायक निदेशक (सांख्यिकी)": the row keeps the English name
+    .map((p) => withoutDepartment((p.postName || "").replace(/\s*\/\s*[ऀ-෿].*$/, "").replace(EMPLOYER_ASIDE, "").replace(NAME_CODE, "").trim()))
     .filter(Boolean))];
   let out = "";
   let n = 0;
@@ -202,7 +203,8 @@ export const JOB_KINDS: { value: string; label: string; test: (job: JobNotificat
   { value: "psu", label: "PSU jobs", test: (j) => PSU.test(j.organization) && !NOT_PSU.test(j.organization) },
 ];
 // a title that names no post at all: the posts the notice lists say more
-const GENERIC_TITLE = /^(employment|recruitment|job|vacancy)\s+(notification|notice|advertisement)\b[^a-z]*$/i;
+// titles that name no post: the post names take their place. "Important Notice" (BPSC, 147 posts) since 30 Nov.
+const GENERIC_TITLE = /^(?:(employment|recruitment|job|vacancy|important|short|brief|detailed)\s+)?(notification|notice|advertisement|advt\.?)s?\b[^a-z]*$/i;
 // advertisement / notice numbers ("Advt. No. 25/2025", "(Advt. 01/2026)", "Notification No. 12/2025"):
 // lists leave them to the job page
 const ADVT_NO = [
@@ -282,12 +284,26 @@ export function closesIn(date: string): { text: string; urgent: boolean } | null
   return { text: d === 0 ? "Closes today" : d === 1 ? "Closes tomorrow" : `${d} days left`, urgent: d <= 7 };
 }
 
+/**
+ * What the date in an exam row is for, as its document names it: "Interview", "Skill Test", else "Exam".
+ * 30 Nov critique: GPSC interview schedules read "Exam 30 Nov".
+ */
+export function examLabel(exam: ExamDateEntry): string {
+  const event = exam.stage ? stageEvent(exam.stage) : "";
+  return event && event.length <= 16 ? event.charAt(0).toUpperCase() + event.slice(1) : "Exam";
+}
+
+/** Open, but the notice gives no last date: the row says so instead of a bare "Open" (principle 4). */
+export function lastDateUnstated(job: JobNotification): boolean {
+  return (job.status === "APPLY_OPEN" || job.status === "LAST_DATE_NEAR") && !job.applicationEndDate;
+}
+
 export function JobDeadline({ job, exam }: { job: JobNotification; exam?: ExamDateEntry | null }) {
   if (exam) {
     return (
       <>
         <span className="text-ink-2">
-          Exam <b className="text-ink">{formatDateShort(exam.date)}</b>
+          {examLabel(exam)} <b className="text-ink">{formatDateShort(exam.date)}</b>
           {exam.tentative && <span className="text-muted"> (tentative)</span>}
         </span>
         <span className="text-[12px] font-semibold text-navy">{examWhen(exam.date)}</span>
@@ -316,6 +332,14 @@ export function JobDeadline({ job, exam }: { job: JobNotification; exam?: ExamDa
         {soon && (
           <span className={cn("text-[12px]", soon.urgent ? "font-semibold text-saffron" : "text-muted")}>{soon.text}</span>
         )}
+      </>
+    );
+  }
+  if (lastDateUnstated(job)) {
+    return (
+      <>
+        <span className="text-ink-2">Last date: see notice</span>
+        {job.notificationDate && <span className="text-[12px] text-muted">Notified {formatDateShort(job.notificationDate)}</span>}
       </>
     );
   }
@@ -371,7 +395,8 @@ export function JobListCard({ job, extra, exam, action, className }: Props) {
       <div className="flex items-center justify-between gap-2">
         <span className="flex items-center gap-1.5 min-w-0">
           <abbr title={job.organization} className="shrink-0 no-underline px-1.5 py-0.5 rounded bg-navy-tint text-navy font-bold text-[12px] leading-none border border-navy-line">
-            {job.orgShortCode}
+            {/* the place follows, so "KPSC · Kerala" keeps only the code here */}
+            {job.orgShortCode.split(" · ")[0]}
           </abbr>
           <span className="text-[12px] text-muted truncate">{placeLabel(job)}</span>
         </span>
@@ -418,7 +443,7 @@ function RowDate({ job, exam }: { job: JobNotification; exam?: ExamDateEntry | n
   if (exam) {
     return (
       <>
-        <span className="text-muted">Exam </span>
+        <span className="text-muted">{examLabel(exam)} </span>
         <b className="text-ink">{formatDateShort(exam.date)}</b>
         <span className={daysUntil(exam.date) <= 1 ? "font-bold text-saffron" : "font-semibold text-navy"}> · {examWhen(exam.date).toLowerCase()}</span>
       </>
@@ -447,6 +472,7 @@ function RowDate({ job, exam }: { job: JobNotification; exam?: ExamDateEntry | n
       </>
     );
   }
+  if (lastDateUnstated(job)) return <span className="text-muted">Last date: see notice</span>;
   const style = STATUS_STYLE[job.status] || STATUS_STYLE.UPCOMING;
   const stage = job.inProgress ? stageSummary(job) : null;
   if (stage) {
@@ -460,7 +486,8 @@ function RowDate({ job, exam }: { job: JobNotification; exam?: ExamDateEntry | n
 /** What a screen reader hears after a row's title: the date that matters, as the row shows it. */
 function deadlineText(job: JobNotification, exam?: ExamDateEntry | null): string {
   const open = job.status === "APPLY_OPEN" || job.status === "LAST_DATE_NEAR";
-  if (exam) return `exam ${formatDateShort(exam.date)}`;
+  if (exam) return `${examLabel(exam).toLowerCase()} ${formatDateShort(exam.date)}`;
+  if (lastDateUnstated(job)) return "last date not stated, see the notice";
   if (job.status === "UPCOMING" && job.applicationStartDate) {
     const end = job.applicationEndDate ? `, last date ${formatDateShort(job.applicationEndDate)}` : "";
     return `opens ${formatDateShort(job.applicationStartDate)}${end}`;
@@ -491,13 +518,16 @@ export function JobRow({ job, exam, action, title, showStage = false, note, hide
   note?: string;
 }) {
   const style = STATUS_STYLE[job.status] || STATUS_STYLE.UPCOMING;
-  // phones keep the short facts, so the line is not cut off: terms and qualification are on the job page
+  // phones show who can apply (30 Nov critique: the row gave the state and posts only, so every job had to be
+  // opened to check eligibility); the state and terms join on wider screens. Age only when the notice states it.
+  const age = job.ageKnown !== false && job.maxAge > 0 ? formatAgeRange(job) : null;
   const meta = [
     { text: showStage ? style.label : null },
-    { text: hidePlace ? null : placeLabel(job) },
+    { text: hidePlace ? null : placeLabel(job), wide: true },
     { text: termsLabel(job), wide: true },
+    { text: qualificationLabel(job) },
     { text: job.totalVacancies ? `${job.totalVacancies.toLocaleString("en-IN")} post${job.totalVacancies === 1 ? "" : "s"}` : null },
-    { text: qualificationLabel(job), wide: !hidePlace },
+    { text: age },
   ].filter((m) => m.text);
 
   return (
@@ -509,7 +539,10 @@ export function JobRow({ job, exam, action, title, showStage = false, note, hide
           className="block pr-1.5 font-semibold text-[14px] leading-snug text-ink line-clamp-2 after:absolute after:inset-0"
         >
           {note && <span className="text-saffron font-bold">{note} · </span>}
-          <b className="text-navy">{job.orgShortCode}</b> {title ?? rowTitle(job)}
+          <b className="text-navy">{job.orgShortCode}</b>
+          {/* a name of several words ("School Education Dept, AP", "APPSC · Andhra Pradesh") would run into the title */}
+          {/\s/.test(job.orgShortCode) ? <span className="text-faint" aria-hidden> · </span> : " "}
+          {title ?? rowTitle(job)}
           <span className="sr-only">, {job.organization}, {deadlineText(job, exam)}</span>
         </Link>
         <div className="flex items-center gap-2 text-[11px] leading-tight">

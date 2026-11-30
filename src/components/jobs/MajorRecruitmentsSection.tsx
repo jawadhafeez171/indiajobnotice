@@ -1125,10 +1125,18 @@ export function MajorRecruitmentsSection({ jobs, currentStateSlug, hideSearch = 
                       <td className="relative py-4 pl-6 pr-4">
                         <span className={cn("absolute left-0 inset-y-0 w-1", style.stripe)} aria-hidden />
                         <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[12px] [&>*]:whitespace-nowrap">
-                          <abbr title={job.organization} className="no-underline px-1.5 py-0.5 rounded bg-navy-tint text-navy font-bold leading-none border border-navy-line">
-                            {job.orgShortCode}
-                          </abbr>
-                          {!(currentStateSlug && !job.isCentral && job.stateSlug === currentStateSlug) && <span className="text-muted">{placeLabel(job)}</span>}
+                          {(() => {
+                            const showPlace = !(currentStateSlug && !job.isCentral && job.stateSlug === currentStateSlug);
+                            return (
+                              <>
+                                {/* "KPSC · Kerala": the state follows the chip as the place, so the chip keeps the code */}
+                                <abbr title={job.organization} className="no-underline px-1.5 py-0.5 rounded bg-navy-tint text-navy font-bold leading-none border border-navy-line">
+                                  {showPlace ? job.orgShortCode.split(" · ")[0] : job.orgShortCode}
+                                </abbr>
+                                {showPlace && <span className="text-muted">{placeLabel(job)}</span>}
+                              </>
+                            );
+                          })()}
                           {termsLabel(job) && <span className="text-muted">· {termsLabel(job)}</span>}
                           {/* the stage word only where the list mixes stages (All); Today says what changed */}
                           {(activeCategory === "ALL" || activeCategory === "TODAY") && (

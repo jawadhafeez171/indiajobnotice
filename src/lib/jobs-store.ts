@@ -3,7 +3,7 @@ import postgres from "postgres";
 import { unstable_cache } from "next/cache";
 import { gunzipSync } from "node:zlib";
 import { signedR2Url } from "@/lib/r2-link";
-import { getStateBySlug } from "@/config/states";
+import { bodyCode, distinctCodes } from "@/lib/body-code";
 import { computeJobStatus, JobNotification, ofThisRecruitment, stageSummary } from "@/data/jobs";
 
 // Notices published by the notice agent (indiajobnotice-agent, stage 4) live in the Supabase table
@@ -107,67 +107,8 @@ async function loadOne(slug: string): Promise<JobNotification | null> {
 const cachedJob = (slug: string) => dev ? loadOne(slug)
   : unstable_cache(() => loadOne(slug), ["published-job", slug.toLowerCase()], { tags: [`job:${slug.toLowerCase()}`], revalidate: 86400 })();
 
-/** Every published job, with its status worked out from today's date. */
-const SMALL_WORDS = new Set(["of", "the", "and", "for", "in", "&", "at", "to", "office"]);
-const KEEP_WORDS = new Set(["District Court", "High Court"]);
-const RESERVED_CODES: Record<string, { name: RegExp; suffix: string }> = {
-  UPSC: { name: /union public service/i, suffix: "PSC" },
-  SSC: { name: /^staff selection commission/i, suffix: "SSC" },
-};
-
-/**
- * The short code shown on cards and tags. Some sources store a place name ("BENGALURURURAL",
- * "ARUNACHAL") or a word ("Constable") instead of the body's initials: build the initials from the
- * organisation's name then (Bengaluru Rural District Court -> BRDC). A real acronym the name
- * itself gives in brackets (MAHAGENCO) is kept.
- */
-function cleanOrgCode(job: JobNotification): string {
-  const code = bodyCode(job);
-  // a central body's code on a state body (UP Public Service Commission -> UPSC): state code + rest (UPPSC)
-  const reserved = RESERVED_CODES[code];
-  const st = !job.isCentral ? getStateBySlug(job.stateSlug)?.code : null;
-  return reserved && !reserved.name.test(job.organization || "") && st ? `${st}${reserved.suffix}` : code;
-}
-
-function bodyCode(job: JobNotification): string {
-  const code = (job.orgShortCode || "").trim();
-  const org = job.organization || "";
-  if (KEEP_WORDS.has(code)) return code;
-  // a bare state code ("UP") is not a body: build the body's initials (UPPSC)
-  const stateCodeOnly = /^[A-Z]{2}$/.test(code) && org.split(/\s+/).length > 2;
-  const looksRight = /^[A-Z][A-Z0-9&.-]{1,6}$/.test(code);
-  const statedInName = /^[A-Z0-9&.-]+$/.test(code) && org.includes(`(${code})`);
-  if (code && !stateCodeOnly && (looksRight || statedInName)) return code;
-  // the name in brackets when it is the body itself ("Office of the DGP, Nagaland (Nagaland Police)")
-  const bracket = org.match(/\(([^)]+)\)/)?.[1] || "";
-  const base = /police|commission|board|court/i.test(bracket) && !/court/i.test(org.split("(")[0])
-    ? bracket : org.split("(")[0].split(",")[0];
-  const words = base.replace(/[,.]/g, " ").split(/\s+/).filter((w) => w && !SMALL_WORDS.has(w.toLowerCase()));
-  const initials = words.map((w) => w[0].toUpperCase()).join("");
-  if (initials.length >= 2 && initials.length <= 6) {
-    // keep a word in the code when it is the whole point ("Nagaland Police" -> NP is unclear)
-    return initials.length === 2 && words.length === 2 ? words.join(" ") : initials;
-  }
-  return code || initials.slice(0, 6);
-}
-
-/**
- * One badge, one body: when a code stands for different bodies (MPSC is Manipur, Meghalaya and
- * Maharashtra PSC), add the state's code ("MPSC · MN").
- */
-function disambiguateCodes(jobs: JobNotification[]): JobNotification[] {
-  const bodies = new Map<string, Set<string>>();
-  const norm = (o: string) => o.split("(")[0].replace(/[,.]+$/, "").trim().toLowerCase();
-  for (const j of jobs) {
-    if (!bodies.has(j.orgShortCode)) bodies.set(j.orgShortCode, new Set());
-    bodies.get(j.orgShortCode)!.add(norm(j.organization || ""));
-  }
-  return jobs.map((j) => {
-    const many = (bodies.get(j.orgShortCode)?.size || 0) > 1 && !KEEP_WORDS.has(j.orgShortCode);
-    const st = !j.isCentral ? getStateBySlug(j.stateSlug)?.code : null;
-    return many && st ? { ...j, orgShortCode: `${j.orgShortCode} · ${st}` } : j;
-  });
-}
+// The badge before each title (code or readable name) and the state after codes shared across states:
+// src/lib/body-code.ts (30 Nov critique).
 
 export async function getAllJobs(): Promise<JobNotification[]> {
   return prepare(await cachedJobs());
@@ -206,14 +147,14 @@ function prepare(jobs: JobNotification[]): JobNotification[] {
     const job = stages && stages.length !== stored.stages?.length
       ? { ...stored, stages, currentStage: stages.length ? stageSummary({ ...stored, stages }) || undefined : undefined }
       : stored;
-    const code = cleanOrgCode(job);
+    const code = bodyCode(job);
     // the stored short title starts with the stored code ("UPSC Uttarakhand..."): use the cleaned one
     const old = (job.orgShortCode || "").trim();
     const shortTitle = old && code !== old && job.shortTitle?.startsWith(old + " ")
       ? code + job.shortTitle.slice(old.length) : job.shortTitle;
     return { ...job, orgShortCode: code, shortTitle, status: computeJobStatus(job) };
   });
-  return disambiguateCodes(cleaned);
+  return distinctCodes(cleaned);
 }
 
 // When each state's official sites were last checked by the agent (view site_state_checks: one row per state,
