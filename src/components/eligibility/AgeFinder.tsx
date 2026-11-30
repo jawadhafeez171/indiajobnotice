@@ -1,4 +1,5 @@
 "use client";
+import { nowMs } from "@/lib/clock";
 
 import React, { useId, useMemo, useState } from "react";
 import Link from "next/link";
@@ -99,7 +100,7 @@ export function AgeFinder({ jobs }: { jobs: AgeJob[] }) {
       <div className="grid gap-4 rounded-xl border border-line bg-surface p-4 sm:grid-cols-3 sm:p-5">
         <label htmlFor={`${id}-dob`} className="text-sm font-semibold text-ink">
           Your date of birth
-          <input id={`${id}-dob`} type="date" value={dob} max={new Date().toISOString().slice(0, 10)}
+          <input id={`${id}-dob`} type="date" value={dob} max={new Date(nowMs()).toISOString().slice(0, 10)}
             onChange={(e) => { setDob(e.target.value); setShowAll(false); }} className={field} />
           <span className="mt-1 block text-[12px] font-normal text-muted">As on your 10th certificate</span>
         </label>

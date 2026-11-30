@@ -1,4 +1,5 @@
 "use client";
+import { nowMs } from "@/lib/clock";
 
 import React, { useEffect, useState, useMemo } from "react";
 import Link from "next/link";
@@ -60,7 +61,7 @@ export function ExamCalendarView({ jobs }: { jobs: JobNotification[] }) {
   const [viewFormat, setViewFormat] = useState<"agenda" | "month">("agenda");
   // Calendar month being viewed (month 0-indexed), starting at the current month
   const [calendarMonth, setCalendarMonth] = useState(() => {
-    const now = new Date();
+    const now = new Date(nowMs());
     return { year: now.getFullYear(), month: now.getMonth() };
   });
   const [selectedDate, setSelectedDate] = useState<string | null>(null);

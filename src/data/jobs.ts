@@ -1,3 +1,4 @@
+import { nowMs } from "@/lib/clock";
 export type JobStatus =
   | "APPLY_OPEN"
   | "UPCOMING"
@@ -466,7 +467,7 @@ export const CHECK_RUNS = [[10, 17], [18, 47]] as const;
  * check on; before it, the day before, so the list does not empty at midnight while nothing new can
  * have been found yet.
  */
-export function updatesDay(now = Date.now()): string {
+export function updatesDay(now = nowMs()): string {
   const ist = new Date(now + 5.5 * 3600 * 1000);
   const [h, m] = CHECK_RUNS[0];
   if (ist.getUTCHours() * 60 + ist.getUTCMinutes() < h * 60 + m) ist.setUTCDate(ist.getUTCDate() - 1);
@@ -504,7 +505,7 @@ export function getStages(job: JobNotification, kind: StageKind): JobStage[] {
 }
 
 export function todayIST(): string {
-  return new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
+  return new Date(nowMs() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
 }
 
 /** "18–35 yrs", "Up to 35 yrs", or "See notification" when the notice states no age limit. */
@@ -585,7 +586,7 @@ export const NO_LAST_DATE_DAYS = 21;
  * plain WebPage, and a notice without a last date only for NO_LAST_DATE_DAYS after it was issued (else it would
  * stay a live posting for ever). Same rule as the agent's indexing.has_job_posting.
  */
-export function hasJobPosting(job: JobNotification, now = Date.now()): boolean {
+export function hasJobPosting(job: JobNotification, now = nowMs()): boolean {
   if (isJobApplicationClosed(job, now)) return false;
   if (job.applicationEndDate) return true;
   const issued = (job.notificationDate || job.publishedAt || "").slice(0, 10);
@@ -593,7 +594,7 @@ export function hasJobPosting(job: JobNotification, now = Date.now()): boolean {
   return now <= Date.parse(lastDayEnd(issued)) + NO_LAST_DATE_DAYS * 86400000;
 }
 
-export function isJobApplicationClosed(job: JobNotification, now = Date.now()): boolean {
+export function isJobApplicationClosed(job: JobNotification, now = nowMs()): boolean {
   if (job.status === "APPLICATIONS_CLOSED" || job.status === "ADMIT_CARD_OUT" || job.status === "RESULT_OUT") {
     return true;
   }
@@ -621,7 +622,7 @@ export function getActiveOpportunities(
 
 /** Jobs for listing pages: open ones plus those closed in the last 45 days (older pages stay reachable by URL). */
 export function getListingJobs(jobs: JobNotification[]): JobNotification[] {
-  const cutoff = new Date(Date.now() - 45 * 86400 * 1000).toISOString().slice(0, 10);
+  const cutoff = new Date(nowMs() - 45 * 86400 * 1000).toISOString().slice(0, 10);
   // recruitments under way join the main list while an admit card or a recent result is out, or
   // an exam date is still ahead (the "Exam dates" tab)
   return jobs.filter((j) =>
@@ -633,7 +634,7 @@ export function getListingJobs(jobs: JobNotification[]): JobNotification[] {
 /** Recruitments with exams or results under way, latest document first. One whose final result is
  * out stays 45 days, then drops off. */
 export function getExamsInProgress(jobs: JobNotification[]): JobNotification[] {
-  const cutoff = new Date(Date.now() - 45 * 86400 * 1000).toISOString().slice(0, 10);
+  const cutoff = new Date(nowMs() - 45 * 86400 * 1000).toISOString().slice(0, 10);
   const lastDate = (j: JobNotification) => {
     const s = j.stages || [];
     return s.length ? s[s.length - 1].date || "" : "";

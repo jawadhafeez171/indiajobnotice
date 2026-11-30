@@ -1,4 +1,6 @@
 import { safeJson } from "@/lib/json-ld";
+import { ClockPin } from "@/components/common/ClockPin";
+import { renderedNow } from "@/lib/clock";
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { Analytics } from "@vercel/analytics/react";
@@ -117,6 +119,8 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-full flex flex-col font-sans bg-canvas text-ink antialiased">
+        {/* dates in the cached HTML and in the browser agree while it hydrates (src/lib/clock.ts) */}
+        <ClockPin renderedAt={renderedNow()} />
         {children}
         <ScrollToTop />
         <Analytics />

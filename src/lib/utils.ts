@@ -1,3 +1,4 @@
+import { nowMs } from "@/lib/clock";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 
@@ -23,7 +24,7 @@ export function formatDate(dateString: string): string {
 /** Compact lists: "02 Nov" in the current year (IST), "02 Nov 2027" otherwise. */
 export function formatDateShort(dateString: string): string {
   const full = formatDate(dateString);
-  const thisYear = new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 4);
+  const thisYear = new Date(nowMs() + 5.5 * 3600 * 1000).toISOString().slice(0, 4);
   return full.endsWith(` ${thisYear}`) ? full.slice(0, -5) : full;
 }
 
@@ -33,7 +34,7 @@ export function formatDateShort(dateString: string): string {
  * UTC midnight with the current moment, so from 00:00 to 05:30 IST every count was one too high
  * ("Closes tomorrow" under "Closing today").
  */
-export function getDaysRemaining(targetDate: string, now = Date.now()): number {
+export function getDaysRemaining(targetDate: string, now = nowMs()): number {
   const todayIst = new Date(now + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
   return Math.round((Date.parse(targetDate.slice(0, 10)) - Date.parse(todayIst)) / 86400000);
 }
