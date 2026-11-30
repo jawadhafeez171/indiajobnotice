@@ -19,16 +19,19 @@ const RESERVED_CODES: Record<string, { name: RegExp; suffix: string }> = {
 const GENERIC_START = /^(the\s+)?(office of (the\s+)?|government of|govt\.? of|department of|dept\.? of|ministry of|directorate of|school education|health department|health and family|education department)/i;
 const SP = /superintendent of police|police superintendent/i;
 // codes people use although the notice does not print them and the name opens with an office of government
-const KNOWN = new Set(["DMER"]);
+const KNOWN = new Set(["DMER", "CSBC"]);
 
-/** The notice gives this code itself: "(KEA)", or the code as a word of the name ("BEML Limited"). */
+/** The notice gives this code itself: "(KEA)", "(MAHAGENCO)", or as a word of the name ("BEML Limited", "CSIR-NAL"). */
 function printed(code: string, org: string): boolean {
-  if (!/^[A-Z0-9&.-]{2,8}$/.test(code)) return false;
+  if (!/^[A-Z0-9&.-]{2,12}$/.test(code)) return false;
   const esc = code.replace(/[.&-]/g, (c) => `\\${c}`);
-  return new RegExp(`(^|[\\s(,])${esc}([\\s),]|$)`).test(org);
+  return new RegExp(`(^|[\\s(,/-])${esc}([\\s),/-]|$)`).test(org);
 }
 
 const shortWords = (s: string) => s
+  // "Principal District and Sessions Court" is the district court, as the other court rows say
+  .replace(/\b(?:principal\s+|prl\.?\s+)?district\s*(?:and|&)\s*sessions?\s+court\b/gi, "District Court")
+  .replace(/^principal district court$/i, "District Court")
   .replace(/\bDepartment\b/g, "Dept").replace(/\bGovernment\b/g, "Govt").replace(/\bDirectorate\b/g, "Dte")
   .replace(/\s{2,}/g, " ").trim();
 
@@ -37,7 +40,8 @@ const shortWords = (s: string) => s
  * "University of Kerala", "Dept of Revenue". About 30 characters at most.
  */
 export function readableBody(org: string, stateSlug?: string): string {
-  const name = org.split("(")[0].replace(/\s+/g, " ").trim().replace(/,\s*$/, "");
+  const name = org.split("(")[0].replace(/\s+/g, " ").trim().replace(/,\s*$/, "")
+    .replace(/\s+[–—-]\s+(recruitment|careers?|notifications?)\b.*$/i, "").replace(/\s+(recruitment|careers)$/i, "");
   const parts = name.split(",").map((p) => p.trim()).filter(Boolean);
   const st = stateSlug ? getStateBySlug(stateSlug) : undefined;
   const stateOf = (p: string) => p.replace(/^(the\s+)?(state of|government of|govt\.? of)\s+/i, "").trim().toLowerCase();
@@ -48,6 +52,12 @@ export function readableBody(org: string, stateSlug?: string): string {
     const place = after.replace(/^[\s,]+/, "").split(/[,(]/)[0].replace(/^district\s+/i, "").trim();
     if (place && !isState(place) && place.length <= 22) return `SP ${place}`;
   }
+  // a department or school of a university is listed as the university ("University of Hyderabad")
+  const uni = org.match(/\bUniversity of [A-Z][\w.]*(?:\s+[A-Z][\w.]*)?/)?.[0];
+  if (uni && uni.length <= 32) return uni;
+  // "District Legal Services Authority, Vidisha" -> "DLSA Vidisha"
+  const dlsa = name.match(/^district legal services? authority\s*,\s*([^,]+)/i);
+  if (dlsa && dlsa[1].trim().length <= 18) return `DLSA ${dlsa[1].trim()}`;
   // a district judge's office is the district court, as the other court rows say: "Patna District Court"
   if (/district\s*(and|&)\s*sessions?\s+judge|\bdistrict judge\b/i.test(name) && parts[1]) {
     const place = parts[1].replace(/\s+at\s+.*$/i, "").replace(/^district\s+/i, "").trim();
@@ -57,8 +67,19 @@ export function readableBody(org: string, stateSlug?: string): string {
   // "Govt. of NCT of Delhi, Ambedkar Nagar Hospital": the government is not the name when a part after it is
   const own = parts.filter((p) => !/^(the\s+)?(government|govt\.?) of\b/i.test(p));
   const rest = (own.length ? own : parts).filter((p) => !isState(p));
-  let first = (rest[0] || name).replace(/^(the\s+)?office of (the\s+)?/i, "").trim();
+  let first = shortWords((rest[0] || name).replace(/^(the\s+)?office of (the\s+)?/i, "").replace(/^the\s+/i, "").trim());
+  const place = (rest[1] || "").replace(/\s+at\s+.*$/i, "").replace(/^district\s+/i, "").trim();
+  // a court named only by its kind takes its place: "The District Court, Alappuzha" -> "Alappuzha District Court"
+  if (/^(district|civil|sessions|city civil) court$/i.test(first) && place && place.length <= 18) return `${place} ${first}`;
+  // one generic word ("Police (Motor Transport Wing) Department, Kerala"): the state's name before it
+  const word = first.split(" ")[0];
+  if (st && first.split(" ").length === 1 && /^(police|fire|forest|education|transport)$/i.test(word)) {
+    return `${st.name} ${word.charAt(0).toUpperCase()}${word.slice(1).toLowerCase()}`;
+  }
   first = shortWords(first.charAt(0).toUpperCase() + first.slice(1));
+  // a kind of institution that many places have: "Govt Medical College, Gondia"
+  if (/^(govt\.?\s+)?(medical college|hospital|district hospital|polytechnic|iti|engineering college)$/i.test(first) && place
+      && `${first}, ${place}`.length <= 32) return `${first}, ${place}`;
   const stName = st ? (st.name.length <= 10 ? st.name : st.code) : "";
   const withState = govOfState && stName && !first.toLowerCase().includes(st!.name.toLowerCase()) ? `${first}, ${stName}` : first;
   if (withState.length <= 32) return withState;
@@ -67,10 +88,39 @@ export function readableBody(org: string, stateSlug?: string): string {
   return cut.slice(0, Math.max(cut.lastIndexOf(" "), 12)).replace(/[\s,;:–-]+$/, "") + "…";
 }
 
+const initialsOf = (name: string) => name.replace(/[,.&]/g, " ").split(/\s+/)
+  .filter((w) => w && !SMALL_WORDS.has(w.toLowerCase())).map((w) => w[0].toUpperCase()).join("");
+
+/**
+ * A stored code nobody uses (30 Nov re-critique), and what to show instead: the real initials ("BELG" ->
+ * "BEL", "SSCH" -> "SSC": a place or unit letter added), or null for a readable name: a place used as the code
+ * (KERALA, THANE, VIDISHA), a university's or a court office's coined code (UOHYD, UKDG, DSJM, AHCR).
+ * Returns the code itself when it stays.
+ */
+function plainCode(code: string, org: string): string | null {
+  if (!code || KNOWN.has(code) || printed(code, org)) return code;
+  const main = org.split("(")[0].split(",")[0].split(/\s+[–—-]\s+/)[0].trim();
+  if (/^[A-Z]{4,}$/.test(code) && new RegExp(`\\b${code}\\b`, "i").test(org)) return null;
+  if (/^university of\b/i.test(main) || (/\buniversity of\b/i.test(org) && code.startsWith("U"))) return null;
+  if (/\b(court|judges?|judgeship)\b/i.test(org) && !/^[A-Z]{1,3}HC$/.test(code)) return null;
+  const real = initialsOf(main);
+  if (real.length >= 3 && code.length > real.length && code.startsWith(real)) {
+    return /^(government|govt)\b/i.test(main) ? null : real;
+  }
+  return code;
+}
+
 function storedOrInitials(job: JobNotification): string {
-  const code = (job.orgShortCode || "").trim();
+  const stored = (job.orgShortCode || "").trim();
   const org = job.organization || "";
-  if (KEEP_WORDS.has(code)) return code;
+  // "District Court" / "High Court" alone: the court's place, when the name gives it
+  if (KEEP_WORDS.has(stored)) {
+    const named = org ? readableBody(org, job.stateSlug) : "";
+    return named && named !== stored && !named.endsWith("…") && /court/i.test(named) ? named : stored;
+  }
+  const plain = plainCode(stored, org);
+  if (plain === null) return org ? readableBody(org, job.stateSlug) : stored;
+  const code = plain;
   // a bare state code ("UP") is not a body: build the body's initials (UPPSC)
   const stateCodeOnly = /^[A-Z]{2}$/.test(code) && org.split(/\s+/).length > 2;
   const looksRight = /^[A-Z][A-Z0-9&.-]{1,6}$/.test(code);
@@ -115,7 +165,8 @@ export function distinctCodes(jobs: JobNotification[]): JobNotification[] {
     states.get(j.orgShortCode)!.add(j.stateSlug);
   }
   return jobs.map((j) => {
-    const many = (states.get(j.orgShortCode)?.size || 0) > 1 && !KEEP_WORDS.has(j.orgShortCode);
+    // readable names ("High Court of Kerala") already say where; only codes get the state
+    const many = (states.get(j.orgShortCode)?.size || 0) > 1 && /^[A-Z0-9&.-]+$/.test(j.orgShortCode);
     const st = !j.isCentral ? getStateBySlug(j.stateSlug) : undefined;
     return many && st ? { ...j, orgShortCode: `${j.orgShortCode} · ${st.name}` } : j;
   });

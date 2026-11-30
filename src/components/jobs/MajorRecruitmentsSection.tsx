@@ -81,6 +81,9 @@ function countNoun(cat: StatusCategoryKey, n: number): string {
   if (cat === "EXAM_DATES") return n === 1 ? "recruitment with exam dates" : "recruitments with exam dates";
   if (cat === "RESULT") return n === 1 ? "result" : "results";
   if (cat === "UNDER_WAY") return n === 1 ? "recruitment under way" : "recruitments under way";
+  // Today and All also hold results, schedules and admit cards: not all of them are jobs (30 Nov re-critique)
+  if (cat === "TODAY") return n === 1 ? "update" : "updates";
+  if (cat === "ALL") return n === 1 ? "notice" : "notices";
   return n === 1 ? "job" : "jobs";
 }
 
@@ -91,7 +94,8 @@ export const TABS: Record<StatusCategoryKey, { label: string; short: string; act
   EXAM_DATES: { label: "Exams & admit cards", short: "Exams", active: "bg-navy-solid", order: "soonest exam first" },
   ADMIT_CARD: { label: "Admit cards", short: "Admit card", active: "bg-navy-solid" },
   RESULT: { label: "Results", short: "Results", active: "bg-purple-solid", order: "latest result first" },
-  UNDER_WAY: { label: "Under way", short: "Under way", active: "bg-teal-solid", order: "applications closed, exams or results to come · latest document first" },
+  // interim results (prelims, shortlists) belong here: a recruitment with its final result leaves the tab
+  UNDER_WAY: { label: "Under way", short: "Under way", active: "bg-teal-solid", order: "applications closed, more stages to come · latest document first" },
   ALL: { label: "All", short: "All", active: "bg-navy-strong", order: "open jobs first" },
 };
 
@@ -790,7 +794,7 @@ export function MajorRecruitmentsSection({ jobs, currentStateSlug, hideSearch = 
               <button
                 key={key}
                 aria-pressed={isActive}
-                title={key === "UNDER_WAY" ? "Applications closed, exams or results still to come" : undefined}
+                title={key === "UNDER_WAY" ? "Applications closed, more stages to come" : undefined}
                 onClick={() => {
                   setActiveCategory(key);
                   const u = new URLSearchParams(window.location.search);
@@ -829,7 +833,10 @@ export function MajorRecruitmentsSection({ jobs, currentStateSlug, hideSearch = 
           <p id="results-count" tabIndex={-1} className="scroll-mt-[140px] md:scroll-mt-[176px] text-ink-2 min-w-[11rem] flex-1 focus:outline-none" aria-live="polite">
             <b className="text-ink">{filteredJobs.length}</b> {countNoun(activeCategory, filteredJobs.length)}
             {defaultScope === "STATE" && stateName && (selectedScope === "STATE" ? " in " + stateName : selectedScope === "ALL" ? ` in ${stateName} and central` : "")}
-            {filteredJobs.length > 0 && TABS[activeCategory].order && <span className="hidden sm:inline text-muted"> · {TABS[activeCategory].order}</span>}
+            {/* what the tab holds and its order: phones too (a title tooltip never shows on touch, 30 Nov re-critique) */}
+            {filteredJobs.length > 0 && TABS[activeCategory].order && (
+              <span className="block sm:inline text-[12px] sm:text-[13px] text-muted"><span className="hidden sm:inline"> · </span>{TABS[activeCategory].order}</span>
+            )}
             {defaultScope === "STATE" && selectedScope === "STATE" && centralOpen > 0 && (
               <button type="button" onClick={() => setSelectedScope("ALL")} className="ml-2 py-2 -my-2 font-semibold text-navy underline underline-offset-2 hover:text-saffron">
                 + {centralOpen} central jobs open to all
@@ -1120,9 +1127,10 @@ export function MajorRecruitmentsSection({ jobs, currentStateSlug, hideSearch = 
                   const doc = !docMode ? null : activeCategory === "EXAM_DATES" ? nextExamDate(job)?.stage || null : latestDoc(job);
                   const exam = activeCategory === "EXAM_DATES" || job.status === "ADMIT_CARD_OUT" ? nextExamDate(job) : undefined;
                   return (
-                    <tr key={job.id} data-job={job.id} className="group hover:bg-[#F8FAFD] dark:hover:bg-subtle transition-colors">
+                    // the whole row is the job's link (the title's ::after covers it); save, twin and PDF links sit above
+                    <tr key={job.id} data-job={job.id} className="group relative hover:bg-[#F8FAFD] dark:hover:bg-subtle transition-colors">
                       {/* recruitment, with the stage stripe on the left edge */}
-                      <td className="relative py-4 pl-6 pr-4">
+                      <td className="py-4 pl-6 pr-4">
                         <span className={cn("absolute left-0 inset-y-0 w-1", style.stripe)} aria-hidden />
                         <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[12px] [&>*]:whitespace-nowrap">
                           {(() => {
@@ -1152,12 +1160,12 @@ export function MajorRecruitmentsSection({ jobs, currentStateSlug, hideSearch = 
                         </div>
                         <Link
                           href={detailLink}
-                          className="mt-1 block font-bold text-[15px] leading-[1.35] text-ink group-hover:text-navy line-clamp-2"
+                          className="mt-1 block font-bold text-[15px] leading-[1.35] text-ink group-hover:text-navy line-clamp-2 after:absolute after:inset-0"
                         >
                           {titleOf(job)}
                         </Link>
                         {twinOf.get(job.id) && (
-                          <Link href={twinOf.get(job.id)!.href} className="mt-1 inline-flex min-h-[28px] items-center text-[12px] font-semibold text-navy underline underline-offset-2 hover:text-saffron">
+                          <Link href={twinOf.get(job.id)!.href} className="relative z-10 mt-1 inline-flex min-h-[28px] items-center text-[12px] font-semibold text-navy underline underline-offset-2 hover:text-saffron">
                             {twinOf.get(job.id)!.label}
                           </Link>
                         )}
@@ -1166,7 +1174,7 @@ export function MajorRecruitmentsSection({ jobs, currentStateSlug, hideSearch = 
                       {docMode ? (
                         <td className="py-4 px-4 max-w-[22rem]">
                           {doc ? (
-                            <a href={doc.url} target="_blank" rel="noreferrer" className="text-[13px] text-ink-2 hover:text-navy">
+                            <a href={doc.url} target="_blank" rel="noreferrer" className="relative z-10 text-[13px] text-ink-2 hover:text-navy">
                               <span className="line-clamp-2">{docTitle(stageText(doc).main)}</span>
                               <span className="mt-0.5 inline-flex items-center gap-1 text-[12px] text-muted">
                                 {activeCategory === "EXAM_DATES" && doc.date
@@ -1187,6 +1195,8 @@ export function MajorRecruitmentsSection({ jobs, currentStateSlug, hideSearch = 
                         <p className="text-[12px] leading-snug text-ink-2">
                           {qual && <span className="block">{qual}</span>}
                           {age && <span className="block text-muted">{age}</span>}
+                          {/* say so rather than leave the cell blank (principle 4) */}
+                          {!qual && !age && <span className="block text-muted">See notice</span>}
                         </p>
                       </td>
                       </>
@@ -1199,7 +1209,7 @@ export function MajorRecruitmentsSection({ jobs, currentStateSlug, hideSearch = 
                       </td>
 
                       <td className="py-4 pl-2 pr-4 text-right whitespace-nowrap">
-                        <div className="inline-flex items-center gap-1">
+                        <div className="relative z-10 inline-flex items-center gap-1">
                           <button
                             onClick={() => toggleSave(job.id)}
                             className={cn(
@@ -1227,7 +1237,7 @@ export function MajorRecruitmentsSection({ jobs, currentStateSlug, hideSearch = 
         <div className="text-center">
           <button
             onClick={() => setVisible((v) => v + 20)}
-            className="px-4 py-2.5 rounded-lg border border-navy-line bg-surface text-sm font-bold text-navy hover:border-navy"
+            className="min-h-[44px] px-4 py-2.5 rounded-lg border border-navy-line bg-surface text-sm font-bold text-navy hover:border-navy"
           >
             Show more · {jobsLeft} {jobsLeft === 1 ? "job" : "jobs"} left
           </button>

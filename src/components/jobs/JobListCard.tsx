@@ -44,14 +44,23 @@ function levelOf(text: string): string | null {
   return null;
 }
 
-/** "Graduate", "12th", "B.E./B.Tech", "Varies by post", or null when the notice gives nothing usable. */
+/**
+ * "Graduate", "12th", "B.E./B.Tech"; posts asking different levels give the range ("10th–Graduate", 30 Nov
+ * re-critique: "Varies by post" said nothing); "Varies by post" only for mixed specific degrees (MBBS, Nursing);
+ * null when the notice gives nothing usable.
+ */
 export function qualificationLabel(job: JobNotification): string | null {
   const texts = job.posts?.length
     ? job.posts.map((p) => p.qualification).filter(Boolean)
     : job.qualifications.filter(Boolean);
   const levels = new Set(texts.map(levelOf).filter((l): l is string => !!l));
   if (levels.size === 1) return [...levels][0];
-  if (levels.size > 1) return "Varies by post";
+  if (levels.size > 1) {
+    const order = LEVELS.map(([, label]) => label);
+    const ranks = [...levels].map((l) => order.indexOf(l));
+    if (ranks.every((r) => r >= 0)) return `${order[Math.min(...ranks)]}–${order[Math.max(...ranks)]}`;
+    return "Varies by post";
+  }
   return null;
 }
 
@@ -521,14 +530,15 @@ export function JobRow({ job, exam, action, title, showStage = false, note, hide
   // phones show who can apply (30 Nov critique: the row gave the state and posts only, so every job had to be
   // opened to check eligibility); the state and terms join on wider screens. Age only when the notice states it.
   const age = job.ageKnown !== false && job.maxAge > 0 ? formatAgeRange(job) : null;
+  // line 2: the stage (mixed lists), place and terms (wider screens) and posts, with the date at its end
   const meta = [
     { text: showStage ? style.label : null },
     { text: hidePlace ? null : placeLabel(job), wide: true },
     { text: termsLabel(job), wide: true },
-    { text: qualificationLabel(job) },
     { text: job.totalVacancies ? `${job.totalVacancies.toLocaleString("en-IN")} post${job.totalVacancies === 1 ? "" : "s"}` : null },
-    { text: age },
   ].filter((m) => m.text);
+  // line 3, who can apply, never cut off (30 Nov re-critique: 29% of phone rows lost the age to "…")
+  const who = [qualificationLabel(job), age].filter(Boolean).join(" · ");
 
   return (
     <div className="relative flex gap-3 pl-3 pr-1.5 pt-3 pb-1.5 hover:bg-subtle active:bg-subtle transition-colors">
@@ -545,7 +555,7 @@ export function JobRow({ job, exam, action, title, showStage = false, note, hide
           {title ?? rowTitle(job)}
           <span className="sr-only">, {job.organization}, {deadlineText(job, exam)}</span>
         </Link>
-        <div className="flex items-center gap-2 text-[11px] leading-tight">
+        <div className="flex items-center gap-2 text-[12px] leading-tight">
           <p className="min-w-0 flex-1 truncate text-muted">
             {meta.map((m, i) => {
               const firstOnPhone = !m.wide && meta.slice(0, i).every((x) => x.wide);
@@ -561,8 +571,9 @@ export function JobRow({ job, exam, action, title, showStage = false, note, hide
           </p>
           {action && <span className="relative z-10 shrink-0">{action}</span>}
         </div>
+        {who && <p className="-mt-1.5 pb-1.5 pr-12 text-[12px] leading-snug text-ink-2">{who}</p>}
         {also && (
-          <Link href={also.href} className="relative z-10 -my-1 inline-flex min-h-[36px] items-center text-[12px] font-semibold text-navy underline underline-offset-2 hover:text-saffron">
+          <Link href={also.href} className="relative z-10 -my-1.5 inline-flex min-h-[44px] items-center text-[12px] font-semibold text-navy underline underline-offset-2 hover:text-saffron">
             {also.label}
           </Link>
         )}
