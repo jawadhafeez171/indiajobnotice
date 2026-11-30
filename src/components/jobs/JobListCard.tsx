@@ -36,6 +36,12 @@ const LEVELS: [RegExp, string][] = [
 const PG_PHRASE = /(post[\s-]?graduat\w*|\bPG\b|master'?s?)(\s+degree)?|\bM\.?\s?(A|Sc|Com|Tech|Phil)\b\.?(\s+degree)?|\bMBA\b|\bPh\.?\s?D\b(\s+degree)?/gi;
 
 function levelOf(text: string): string | null {
+  // "PG Degree/DNB or Diploma … after MBBS", "PG Diploma", "MD/MS/DNB": a postgraduate requirement, before the
+  // MBBS and diploma rules (1 Dec critique: Senior Resident posts read "Diploma")
+  const medical = /mbbs|\bbds\b|speciali?ty|\bdnb\b|medical council/i.test(text);
+  if ((medical && /\b(?:pg|post[\s-]?graduat\w*)\s+(?:degree\b|diploma\b)/i.test(text)) || /\b(?:MD|DNB|MCh|DM)\b/.test(text)) {
+    return "Postgraduate";
+  }
   for (const [re, label] of SPECIFIC) if (re.test(text)) return label;
   const withoutPg = text.replace(PG_PHRASE, " ");
   for (const [re, label] of LEVELS) {
@@ -121,7 +127,11 @@ export function opensWithBoilerplate(t: string): boolean {
 // wording inside a title that the row says elsewhere (Contract / Deputation in the grey line, the
 // grade in the notice) or that says nothing about the post
 const TITLE_FILLER = [
+  // "(on contract basis, 1 year)" as a whole: the row shows "Contract" on its own (1 Dec critique: "(on basis, 1 year)")
+  /\s*\(\s*on\s+(a\s+)?(contract(ual)?|deputation|outsourcing|temporary|tenure|ad[- ]?hoc)\s+basis\b[^)]*\)/gi,
   /\s+on\s+(a\s+)?(contract(ual)?|deputation|outsourcing|temporary|tenure)\s+basis\b/gi,
+  // what an earlier rule leaves of it ("(on basis)", "(on basis, 1 year)")
+  /\s*\(\s*on\s+basis\b[^)]*\)/gi,
   /\s*\(general recruitment\)/gi,
   /\s+and\s+equivalent\s+(group[- ][a-d]\s+)?posts?\b/gi,
   /\s+in\s+various\s+(departments|disciplines)(\s+of\s+[A-Z][\w.]*)?/gi,
@@ -313,8 +323,20 @@ export function closesIn(date: string): { text: string; urgent: boolean } | null
  */
 export function examLabel(exam: ExamDateEntry): string {
   const event = exam.stage ? stageEvent(exam.stage) : "";
-  return event && event.length <= 16 ? event.charAt(0).toUpperCase() + event.slice(1) : "Exam";
+  if (event && event.length <= 16) return event.charAt(0).toUpperCase() + event.slice(1);
+  // the schedule's own words when the reading gave no event (1 Dec critique: PSSSB counselling read "Exam")
+  const said = exam.stage ? `${exam.stage.title} ${exam.stage.summary || ""}` : "";
+  for (const [re, label] of EVENT_WORDS) if (re.test(said)) return label;
+  return "Exam";
 }
+
+const EVENT_WORDS: [RegExp, string][] = [
+  [/counsell?ing/i, "Counselling"],
+  [/document\s+verification|verification\s+of\s+(?:certificates|documents)|\bDV\b/i, "Verification"],
+  [/physical\s+(?:efficiency|measurement|standards?|endurance)\s+test|\bP[ES]T\b/, "Physical test"],
+  [/skill\s+test|typing\s+test|trade\s+test|proficiency\s+test/i, "Skill test"],
+  [/medical\s+(?:examination|test)/i, "Medical exam"],
+];
 
 /** Open, but the notice gives no last date: the row says so instead of a bare "Open" (principle 4). */
 export function lastDateUnstated(job: JobNotification): boolean {
@@ -429,7 +451,7 @@ export function JobListCard({ job, extra, exam, action, className }: Props) {
         </span>
       </div>
 
-      <h3 className="mt-1.5 font-bold text-[15px] sm:text-base leading-snug text-ink line-clamp-2 group-hover:text-navy">
+      <h3 className="mt-1.5 font-bold text-[15px] sm:text-base leading-snug text-ink group-hover:text-navy">
         <Link href={getJobCanonicalPath(job)} className="after:absolute after:inset-0">
           {/* "(196 Posts)" at the end repeats the posts chip */}
           {rowTitle(job)}
@@ -546,12 +568,13 @@ export function JobRow({ job, exam, action, title, showStage = false, note, hide
   const age = job.ageKnown !== false && job.maxAge > 0 ? formatAgeRange(job) : null;
   // line 2: the stage (mixed lists), place and terms (wider screens) and posts, with the date at its end
   const engagement = engagementLabel(job);
+  // the posts figure comes first and is never cut (1 Dec critique: "Departmental · 1,1…"); the words after it give way
+  const posts = job.totalVacancies ? `${job.totalVacancies.toLocaleString("en-IN")} post${job.totalVacancies === 1 ? "" : "s"}` : null;
   const meta = [
     { text: showStage ? style.label : null },
     { text: engagement, strong: true },
     { text: hidePlace ? null : placeLabel(job), wide: true },
     { text: termsLabel(job), wide: true },
-    { text: job.totalVacancies ? `${job.totalVacancies.toLocaleString("en-IN")} post${job.totalVacancies === 1 ? "" : "s"}` : null },
   ].filter((m) => m.text);
   // line 3, who can apply, never cut off (30 Nov re-critique: 29% of phone rows lost the age to "…")
   const who = [qualificationLabel(job), age].filter(Boolean).join(" · ");
@@ -562,7 +585,7 @@ export function JobRow({ job, exam, action, title, showStage = false, note, hide
       <div className="min-w-0 flex-1">
         <Link
           href={getJobCanonicalPath(job)}
-          className="block pr-1.5 font-semibold text-[14px] leading-snug text-ink line-clamp-2 after:absolute after:inset-0"
+          className="block pr-1.5 font-semibold text-[14px] leading-snug text-ink after:absolute after:inset-0"
         >
           {note && <span className="text-saffron font-bold">{note} · </span>}
           <b className="text-navy">{job.orgShortCode}</b>
@@ -572,16 +595,20 @@ export function JobRow({ job, exam, action, title, showStage = false, note, hide
           <span className="sr-only">, {job.organization}, {deadlineText(job, exam)}</span>
         </Link>
         <div className="flex items-center gap-2 text-[12px] leading-tight">
-          <p className="min-w-0 flex-1 truncate text-muted">
-            {meta.map((m, i) => {
-              const firstOnPhone = !m.wide && meta.slice(0, i).every((x) => x.wide);
-              return (
-                <span key={m.text} className={m.wide ? "hidden sm:inline" : undefined}>
-                  {i > 0 && (firstOnPhone ? <span className="hidden sm:inline"> · </span> : " · ")}
-                  {"strong" in m && m.strong ? <b className="font-semibold text-ink-2">{m.text}</b> : m.text}
-                </span>
-              );
-            })}
+          <p className="min-w-0 flex-1 flex text-muted">
+            {posts && <span className="shrink-0 whitespace-nowrap">{posts}</span>}
+            <span className="min-w-0 truncate">
+              {meta.map((m, i) => {
+                // the separator before the first word a phone shows (place and terms are hidden there)
+                const firstOnPhone = !posts && !m.wide && meta.slice(0, i).every((x) => x.wide);
+                return (
+                  <span key={m.text} className={m.wide ? "hidden sm:inline" : undefined}>
+                    {(posts || i > 0) && (firstOnPhone ? <span className="hidden sm:inline"> · </span> : " · ")}
+                    {"strong" in m && m.strong ? <b className="font-semibold text-ink-2">{m.text}</b> : m.text}
+                  </span>
+                );
+              })}
+            </span>
           </p>
           <p className="shrink-0 whitespace-nowrap">
             <RowDate job={job} exam={exam} />

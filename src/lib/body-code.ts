@@ -102,6 +102,8 @@ function plainCode(code: string, org: string): string | null {
   const main = org.split("(")[0].split(",")[0].split(/\s+[–—-]\s+/)[0].trim();
   if (/^[A-Z]{4,}$/.test(code) && new RegExp(`\\b${code}\\b`, "i").test(org)) return null;
   if (/^university of\b/i.test(main) || (/\buniversity of\b/i.test(org) && code.startsWith("U"))) return null;
+  // two letters for a university ("PU": Pondicherry, Panjab...) say nothing; its name does (1 Dec critique)
+  if (/^[A-Z]{2}$/.test(code) && /\buniversity\b/i.test(main)) return null;
   if (/\b(court|judges?|judgeship)\b/i.test(org) && !/^[A-Z]{1,3}HC$/.test(code)) return null;
   const real = initialsOf(main);
   if (real.length >= 3 && code.length > real.length && code.startsWith(real)) {

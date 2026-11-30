@@ -135,7 +135,10 @@ const MAJOR_POSTS = 100;
 
 /** One body however it is written ("X Court" / "X Court (Principal District and Sessions Court)"). */
 function orgKey(j: JobNotification): string {
-  return j.organization.split("(")[0].replace(/[,.]+$/, "").trim().toLowerCase();
+  // a university's campuses and departments are the university ("Pondicherry University, Sri Vijaya Puram Campus");
+  // other names keep what follows a comma ("District Court, Alappuzha" is not "District Court, Kottayam")
+  const uni = j.organization.match(/^[^,(]*\buniversity\b[^,(]*/i)?.[0];
+  return (uni || j.organization.split("(")[0]).replace(/[,.]+$/, "").trim().toLowerCase();
 }
 
 /** Search words, each matched at the start of a word ("police" does not match "policy" inside a word). */
@@ -530,7 +533,13 @@ export function MajorRecruitmentsSection({ jobs, currentStateSlug, hideSearch = 
       // the post first, then which cadre (20 Nov critique: a zone before the post hid what the job is)
       if (area) return `${t.replace(/\s*\((?:KK|RPC)\)/g, "").replace(/\s{2,}/g, " ").trim()} · ${area === "KK" ? "Kalyana Karnataka (KK)" : "Rest of Karnataka (RPC)"}`;
       if ((seen.get(key(j)) || 0) < 2) return t;
-      // look-alikes otherwise differ by the year (lists leave advert numbers out)
+      // look-alikes: what tells them apart, after the post (1 Dec critique: Kerala PSC's Assistant Professor in
+      // Cardiology, categories 168/2026 and 165-166/2026, both read "2026 · Assistant Professor in Cardiology"):
+      // the department in the body's name, else the advert / category number, else the year
+      const dept = j.organization.match(/\(([^)]{4,40})\)/)?.[1];
+      if (dept && !/^[A-Z0-9&.-]+$/.test(dept)) return `${t} · ${dept.replace(/\bDepartment\b/g, "Dept")}`;
+      const advt = (j.advtNo || "").replace(/^category\s+no\.?\s*/i, "Cat. ").replace(/^advt\.?\s*(no\.?)?\s*/i, "Advt ").trim();
+      if (advt && advt.length <= 32) return `${t} · ${/^(Cat|Advt)\b/.test(advt) ? advt : `Advt ${advt}`}`;
       const year = (j.applicationEndDate || j.publishedAt || "").slice(0, 4);
       return year && !t.includes(year) ? `${year} · ${t}` : t;
     };
@@ -1173,7 +1182,7 @@ export function MajorRecruitmentsSection({ jobs, currentStateSlug, hideSearch = 
                         </div>
                         <Link
                           href={detailLink}
-                          className="mt-1 block font-bold text-[15px] leading-[1.35] text-ink group-hover:text-navy line-clamp-2 after:absolute after:inset-0"
+                          className="mt-1 block font-bold text-[15px] leading-[1.35] text-ink group-hover:text-navy after:absolute after:inset-0"
                         >
                           {titleOf(job)}
                         </Link>
