@@ -64,6 +64,7 @@ export function qualificationLabel(job: JobNotification): string | null {
   return v;
 }
 function qualificationLabelRaw(job: JobNotification): string | null {
+  if (job.listText) return job.listText.qual;
   const texts = job.posts?.length
     ? job.posts.map((p) => p.qualification).filter(Boolean)
     : job.qualifications.filter(Boolean);
@@ -231,6 +232,7 @@ export function engagementLabel(job: JobNotification): string | null {
   return v;
 }
 function engagementLabelRaw(job: JobNotification): string | null {
+  if (job.listText) return job.listText.engagement;
   const text = [job.title, ...(job.posts || []).map((p) => p.postName || "")].join(" ");
   if (/apprentic/i.test(text)) return "Apprenticeship";
   if (/\bvolunteers?\b/i.test(text)) return "Volunteer";
@@ -292,6 +294,7 @@ export function rowTitle(job: JobNotification): string {
   return v;
 }
 function rowTitleRaw(job: JobNotification): string {
+  if (job.listText) return job.listText.title;
   let t = (job.title || "").trim();
   const org = job.organization || "";
   if (org && t.toLowerCase().startsWith(org.toLowerCase())) t = t.slice(org.length).replace(/^[\s,:–—-]+/, "");

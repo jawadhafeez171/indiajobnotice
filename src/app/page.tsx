@@ -11,7 +11,7 @@ import { HomeSearch } from "@/components/home/HomeSearch";
 import { TodaySummary } from "@/components/home/TodaySummary";
 import { HeroBackdrop } from "@/components/home/HeroBackdrop";
 import { AgeCheckLink } from "@/components/home/AgeCheckLink";
-import { homeListJobs } from "@/lib/list-jobs";
+import { homeListJobs, forFirstView } from "@/lib/list-jobs";
 import { tabCounts, matchesStatus, FIRST_TABS } from "@/lib/list-status";
 import { OpenJobLinks } from "@/components/jobs/OpenJobLinks";
 
@@ -68,7 +68,7 @@ export default async function HomePage() {
   // the page carries only the first tabs' jobs and every tab's count; the rest load from /home-list when needed
   // (1 Dec: the whole list made the page 4.3 MB and Lighthouse scored it in the 60s)
   const counts = tabCounts(listJobs);
-  const firstJobs = listJobs.filter((j) => FIRST_TABS.some((t) => matchesStatus(j, t)));
+  const firstJobs = listJobs.filter((j) => FIRST_TABS.some((t) => matchesStatus(j, t))).map(forFirstView);
   // the same count as the list's Open tab: applications open now (1 Dec: notices not open yet have their own
   // Opening soon tab, so "open now" no longer counts them)
   const openNow = listJobs.filter((j) => j.status === "APPLY_OPEN" || j.status === "LAST_DATE_NEAR").length;

@@ -32,6 +32,10 @@ export interface JobNotification {
   category: JobCategory;
   totalVacancies: number;
   qualifications: string[]; // e.g. ["12th Pass", "Graduate"]
+  /** A list row's title, "who can apply" level and kind of engagement, worked out on the server for the home
+   *  page's first tabs, whose rows then go without their posts and long texts (1 Dec). Absent: the list works
+   *  them out from the job. */
+  listText?: { title: string; qual: string | null; engagement: string | null };
   minAge: number;
   maxAge: number;
   ageRelaxation: string;

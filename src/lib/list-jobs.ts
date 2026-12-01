@@ -1,3 +1,4 @@
+import { engagementLabel, qualificationLabel, rowTitle } from "@/components/jobs/JobListCard";
 import { getListingJobs, getExamsInProgress, type JobNotification, type JobStage } from "@/data/jobs";
 
 // Indic scripts (Devanagari to Sinhala): a stage's English summary is shown only for such titles (stageText)
@@ -45,4 +46,19 @@ export function homeListJobs(allJobs: JobNotification[]): JobNotification[] {
   const listed = getListingJobs(allJobs);
   const ids = new Set(listed.map((j) => j.id));
   return [...listed, ...getExamsInProgress(allJobs).filter((j) => !ids.has(j.id))].map(forList);
+}
+
+/**
+ * A home-page first-tab row (1 Dec): what the row draws, its qualification level worked out here. The long texts
+ * that only searches and filters read (qualifications, highlights, the posts) stay behind: a
+ * search or filter loads the whole list first.
+ */
+export function forFirstView(j: JobNotification): JobNotification {
+  return {
+    ...j,
+    listText: { title: rowTitle(j), qual: qualificationLabel(j), engagement: engagementLabel(j) },
+    qualifications: [],
+    keyHighlights: [],
+    posts: undefined,
+  };
 }

@@ -162,7 +162,7 @@ export function Navbar({ currentStateSlug, compact = false }: Props) {
                 {onJobs && <span className="absolute left-2 right-2 xl:left-2.5 xl:right-2.5 -bottom-[11px] h-[3px] rounded-full bg-saffron-bright" aria-hidden />}
               </a>
               {PAGES.map((pg) => (
-                <Link
+                <Link prefetch={false}
                   key={pg.href}
                   href={pg.href}
                   aria-current={isHere(pg.href) ? "page" : undefined}
@@ -379,7 +379,7 @@ export function Navbar({ currentStateSlug, compact = false }: Props) {
               <h3 className="text-sm font-bold text-ink mb-2">Browse jobs by</h3>
               <div className="flex flex-wrap gap-2">
                 {(allBrowse ? BROWSE : BROWSE.slice(0, 6)).map((b) => (
-                  <Link
+                  <Link prefetch={false}
                     key={b.href}
                     href={b.href}
                     onClick={close}
@@ -449,9 +449,9 @@ export function Navbar({ currentStateSlug, compact = false }: Props) {
           </div>
 
           <div className="shrink-0 border-t border-line px-4 py-1 flex items-center justify-center gap-5 text-[13px] text-muted">
-            <Link href="/about" onClick={close} className="inline-flex items-center min-h-[44px] hover:text-navy">About</Link>
-            <Link href="/editorial-policy" onClick={close} className="inline-flex items-center min-h-[44px] hover:text-navy">How we check notices</Link>
-            <Link href="/contact" onClick={close} className="inline-flex items-center min-h-[44px] hover:text-navy">Contact</Link>
+            <Link prefetch={false} href="/about" onClick={close} className="inline-flex items-center min-h-[44px] hover:text-navy">About</Link>
+            <Link prefetch={false} href="/editorial-policy" onClick={close} className="inline-flex items-center min-h-[44px] hover:text-navy">How we check notices</Link>
+            <Link prefetch={false} href="/contact" onClick={close} className="inline-flex items-center min-h-[44px] hover:text-navy">Contact</Link>
           </div>
         </div>
       </div>

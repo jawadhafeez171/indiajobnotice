@@ -52,7 +52,7 @@ function FooterAnchor({ link, className }: { link: FooterLink; className: string
   return link.external ? (
     <a href={link.href} className={className}>{link.label}</a>
   ) : (
-    <Link href={link.href} className={className}>{link.label}</Link>
+    <Link prefetch={false} href={link.href} className={className}>{link.label}</Link>
   );
 }
 
@@ -122,7 +122,7 @@ export async function Footer({ openStates = false }: { openStates?: boolean } = 
             {checkedText && (
               <p className="text-xs text-on-navy">
                 We check the official sites three times a day. Last check: <time dateTime={checked || undefined} className="whitespace-nowrap font-semibold text-white">{checkedText} IST</time>.{" "}
-                <Link href="/editorial-policy" className="inline-flex min-h-[44px] items-center font-semibold text-saffron-light underline underline-offset-2 hover:text-white md:min-h-0">How we check notices</Link>
+                <Link prefetch={false} href="/editorial-policy" className="inline-flex min-h-[44px] items-center font-semibold text-saffron-light underline underline-offset-2 hover:text-white md:min-h-0">How we check notices</Link>
               </p>
             )}
 
@@ -249,10 +249,10 @@ export async function Footer({ openStates = false }: { openStates?: boolean } = 
         <div className="mt-6 md:mt-8 pt-4 md:pt-6 border-t border-on-navy-2/25 flex flex-col-reverse sm:flex-row items-center justify-between text-xs text-on-navy-2 gap-3 sm:gap-4">
           <p className="pt-1 sm:pt-0">© {new Date().getFullYear()} India Job Notice · indiajobnotice.com</p>
           <nav aria-label="About this site" className="flex w-full flex-wrap items-center justify-center gap-x-5 sm:w-auto sm:gap-x-6 text-on-navy [&_a]:inline-flex [&_a]:items-center [&_a]:min-h-[44px] sm:[&_a]:min-h-[28px]">
-            <Link href="/about" className="hover:text-white transition-colors">About</Link>
-            <Link href="/contact" className="hover:text-white transition-colors">Contact</Link>
-            <Link href="/privacy-policy" className="hover:text-white transition-colors">Privacy policy</Link>
-            <Link href="/terms" className="hover:text-white transition-colors">Terms of use</Link>
+            <Link prefetch={false} href="/about" className="hover:text-white transition-colors">About</Link>
+            <Link prefetch={false} href="/contact" className="hover:text-white transition-colors">Contact</Link>
+            <Link prefetch={false} href="/privacy-policy" className="hover:text-white transition-colors">Privacy policy</Link>
+            <Link prefetch={false} href="/terms" className="hover:text-white transition-colors">Terms of use</Link>
           </nav>
         </div>
       </div>
