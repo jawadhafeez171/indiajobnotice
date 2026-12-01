@@ -48,6 +48,14 @@ export function HomeSearch({ extra, onDark = false }: { extra?: React.ReactNode;
   const [active, setActive] = useState(0);
   // phones show State, Qualification and Type of job; the other filters behind "More filters"
   const [more, setMore] = useState(false);
+  // the filter panel is built on first opening, or when the address already has filters (a new search keeps
+  // them): built up front, its ~90 elements were set up on every visit for a panel most never open (1 Dec)
+  const [made, setMade] = useState(false);
+  const build = made || open || active > 0;
+  const toggle = () => {
+    setMade(true);
+    setOpen(!open);
+  };
   const boxRef = useRef<HTMLInputElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -68,6 +76,11 @@ export function HomeSearch({ extra, onDark = false }: { extra?: React.ReactNode;
       window.removeEventListener("popstate", look);
     };
   }, []);
+
+  // a panel built after arrival takes the address's filters too
+  useEffect(() => {
+    if (build && boxRef.current?.form) fillFromAddress(boxRef.current.form, new URLSearchParams(window.location.search));
+  }, [build]);
 
   // phones: a placeholder short enough to show whole beside the two buttons (the default, so a slow
   // phone never shows the long one cut off before the script runs; wide screens switch to it)
@@ -166,7 +179,7 @@ export function HomeSearch({ extra, onDark = false }: { extra?: React.ReactNode;
             <button
               ref={toggleRef}
               type="button"
-              onClick={() => setOpen(!open)}
+              onClick={toggle}
               aria-expanded={open}
               aria-controls="advanced-search"
               title="Advanced search: state, qualification, type of job, age"
@@ -211,7 +224,7 @@ export function HomeSearch({ extra, onDark = false }: { extra?: React.ReactNode;
         {!onDark && (
           <button
             type="button"
-            onClick={() => setOpen(!open)}
+            onClick={toggle}
             aria-expanded={open}
             aria-controls="advanced-search"
             className="inline-flex items-center gap-1.5 min-h-[44px] text-[13px] font-semibold text-navy hover:underline"
@@ -225,6 +238,7 @@ export function HomeSearch({ extra, onDark = false }: { extra?: React.ReactNode;
         </div>
 
         <div id="advanced-search" hidden={!open} className="mt-3 p-4 rounded-xl border border-line bg-surface text-left">
+          {build && (<>
           <div className="-mt-1 mb-2 flex items-center justify-between">
             <span className="text-sm font-semibold text-ink">Filters</span>
             <button
@@ -317,6 +331,7 @@ export function HomeSearch({ extra, onDark = false }: { extra?: React.ReactNode;
               Show matching jobs
             </button>
           </div>
+          </>)}
         </div>
       </form>
     </section>
