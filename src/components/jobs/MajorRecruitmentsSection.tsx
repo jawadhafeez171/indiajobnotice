@@ -16,9 +16,10 @@ import {
   isOpenOrOpening,
 } from "@/data/jobs";
 import { JobStatusBadge } from "./JobStatusBadge";
+import { admitKeyDocs, matchesStatus, FIRST_TABS, type StatusCategoryKey } from "@/lib/list-status";
 import { noticeArea } from "@/lib/internal-links";
 import { JOB_KINDS, JobListCard, JobRow, isMedicalJob, JobDeadline, STATUS_STYLE, engagementLabel, qualificationLabel, rowTitle, placeLabel, termsLabel, withoutAdvtNo } from "./JobListCard";
-import { formatDate, getDaysRemaining, cn } from "@/lib/utils";
+import { formatDate, cn } from "@/lib/utils";
 import { useWatchlist } from "@/lib/watchlist";
 import { getStateBySlug } from "@/config/states";
 import {
@@ -59,21 +60,17 @@ interface Props {
   layoutSwitch?: boolean;
   /** The section heading only for screen readers on phones (a state page: its H1 already says it). */
   headingOnPhone?: boolean;
+  /**
+   * The home page (1 Dec): `jobs` holds only the first tabs' jobs (FIRST_TABS) and `counts` every tab's count; the
+   * whole list loads from this address when a visitor opens another tab or filters, fetched at their first touch.
+   */
+  fullListUrl?: string;
+  counts?: Record<StatusCategoryKey, number>;
 }
 
 type ViewMode = "ledger" | "spotlight" | "bulletin";
 
-export type StatusCategoryKey =
-  | "TODAY"
-  | "ALL"
-  | "APPLY_OPEN"
-  | "CLOSING_SOON"
-  | "ADMIT_CARD"
-  | "EXAM_DATES"
-  | "RESULT"
-  | "UNDER_WAY"
-  | "OPENING_SOON"
-  | "ADMIT_KEYS";
+export type { StatusCategoryKey };
 
 // one row of tabs; the active one takes its stage colour (same as the card stripes)
 // "Today" leads, and only shows on a day something changed. 1 Dec (owner's choice): Opening soon and Admit cards
@@ -202,17 +199,10 @@ export const STAGE_PARAM: Record<string, StatusCategoryKey> = {
   underway: "ADMIT_KEYS", all: "ALL",
 };
 
-const ADMIT_KEY_DAYS = 30;
-/** Admit cards and answer keys that matter now: an admit card whose exam is still ahead, a key of the last 30 days. */
-function admitKeyDocs(job: JobNotification): JobStage[] {
-  return (job.stages || []).filter((s) => {
-    if (s.kind === "admit_card") return job.status === "ADMIT_CARD_OUT" || (s.examDates || []).some((d) => daysUntil(d) >= 0);
-    if (s.kind === "answer_key") return daysUntil((s.found || s.date || "").slice(0, 10) || "1970-01-01") >= -ADMIT_KEY_DAYS;
-    return false;
-  }).sort((a, b) => (a.found || a.date || "").localeCompare(b.found || b.date || ""));
-}
+// one empty list for every render, so the memos below keep their results while the whole list loads
+const NO_JOBS: JobNotification[] = [];
 
-export function MajorRecruitmentsSection({ jobs, currentStateSlug, hideSearch = false, showLayoutSwitch = true, narrow = false, defaultScope = "ALL", heading = "Latest government jobs", centralLink, tabs, layoutSwitch = true, headingOnPhone = true }: Props) {
+export function MajorRecruitmentsSection({ jobs: firstJobs, fullListUrl, counts: firstCounts, currentStateSlug, hideSearch = false, showLayoutSwitch = true, narrow = false, defaultScope = "ALL", heading = "Latest government jobs", centralLink, tabs, layoutSwitch = true, headingOnPhone = true }: Props) {
   const [viewMode, setViewMode] = useState<ViewMode>("ledger");
   const [chosenCategory, setActiveCategory] = useState<StatusCategoryKey>("APPLY_OPEN");
   // a tab this page does not show (a link to #under-way on a state page) falls back to Open
@@ -224,6 +214,42 @@ export function MajorRecruitmentsSection({ jobs, currentStateSlug, hideSearch = 
   const [selectedQualification, setSelectedQualification] = useState("ALL");
   const [selectedKind, setSelectedKind] = useState("ALL");
   const [selectedScope, setSelectedScope] = useState<"ALL" | "CENTRAL" | "STATE">(defaultScope);
+  const stateName = currentStateSlug ? getStateBySlug(currentStateSlug)?.name || "" : "";
+  const [selectedState, setSelectedState] = useState("ALL");
+  const [myAge, setMyAge] = useState<number | null>(null);
+  // the whole list, once loaded (home page); until then the first tabs' jobs the page came with
+  const [fullJobs, setFullJobs] = useState<JobNotification[] | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const fullLoad = useRef<Promise<JobNotification[]> | null>(null);
+  const loadFull = () => {
+    if (!fullListUrl) return null;
+    fullLoad.current ||= fetch(fullListUrl)
+      .then((r) => (r.ok ? (r.json() as Promise<JobNotification[]>) : Promise.reject(new Error(String(r.status)))))
+      .catch((e) => { fullLoad.current = null; throw e; });
+    return fullLoad.current;
+  };
+  const filtering = searchQuery.trim() !== "" || selectedCategory !== "ALL" || selectedQualification !== "ALL"
+    || selectedKind !== "ALL" || selectedScope !== defaultScope || selectedState !== "ALL" || myAge !== null;
+  const needsFull = !!fullListUrl && !fullJobs && (!FIRST_TABS.includes(chosenCategory) || filtering);
+  // a tab or filter the page's jobs do not cover: nothing is drawn until the whole list is here
+  const waiting = needsFull && !loadFailed;
+  const jobs = fullJobs ?? (needsFull ? NO_JOBS : firstJobs);
+  // fetch at the visitor's first touch, scroll or key, so a tap on another tab rarely waits
+  useEffect(() => {
+    if (!fullListUrl) return;
+    const go = () => { loadFull()?.catch(() => {}); };
+    const evs = ["pointerdown", "touchstart", "keydown", "scroll"] as const;
+    evs.forEach((e) => window.addEventListener(e, go, { once: true, passive: true }));
+    return () => evs.forEach((e) => window.removeEventListener(e, go));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fullListUrl]);
+  useEffect(() => {
+    if (!needsFull) return;
+    let live = true;
+    loadFull()?.then((j) => { if (live) setFullJobs(j); }).catch(() => { if (live) setLoadFailed(true); });
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [needsFull]);
   const centralOpen = jobs.filter((j) => j.isCentral && isOpenOrOpening(j)).length;
   // a state page: the empty search suggests that state's own bodies, not SSC or railways it does not list
   const onStatePage = !!currentStateSlug && currentStateSlug !== "central" && currentStateSlug !== "all";
@@ -232,9 +258,6 @@ export function MajorRecruitmentsSection({ jobs, currentStateSlug, hideSearch = 
     for (const j of jobs) if (!j.isCentral && j.orgShortCode) n.set(j.orgShortCode, (n.get(j.orgShortCode) || 0) + 1);
     return [...n.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([c]) => c);
   }, [jobs]);
-  const stateName = currentStateSlug ? getStateBySlug(currentStateSlug)?.name || "" : "";
-  const [selectedState, setSelectedState] = useState("ALL");
-  const [myAge, setMyAge] = useState<number | null>(null);
   const [showFilters, setShowFilters] = useState(false);
   // a page of jobs at a time: the full list made the home page 40 phone screens long
   const [visible, setVisible] = useState(20);
@@ -378,38 +401,6 @@ export function MajorRecruitmentsSection({ jobs, currentStateSlug, hideSearch = 
     // once, on arrival: defaultScope is fixed for the page, and the listeners read the address themselves
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  // Helper to test if a job matches a status category
-  const matchesStatus = (job: JobNotification, cat: StatusCategoryKey): boolean => {
-    switch (cat) {
-      case "TODAY":
-        return todayChange(job) !== null;
-      case "APPLY_OPEN":
-        // applications open now; notices not open yet are in Opening soon (1 Dec)
-        return job.status === "APPLY_OPEN" || job.status === "LAST_DATE_NEAR";
-      case "OPENING_SOON":
-        return job.status === "UPCOMING";
-      case "ADMIT_KEYS":
-        return job.status === "ADMIT_CARD_OUT" || admitKeyDocs(job).length > 0;
-      case "CLOSING_SOON": {
-        if (job.status === "LAST_DATE_NEAR") return true;
-        // the last day itself counts (0 = closes today)
-        const days = getDaysRemaining(job.applicationEndDate);
-        return days >= 0 && days <= 7;
-      }
-      case "ADMIT_CARD":
-        return job.status === "ADMIT_CARD_OUT";
-      case "RESULT":
-        return job.status === "RESULT_OUT";
-      case "EXAM_DATES":
-        return job.status === "ADMIT_CARD_OUT" || nextExamDate(job) !== null;
-      case "UNDER_WAY":
-        return !!job.inProgress;
-      case "ALL":
-      default:
-        return true;
-    }
-  };
 
   // Check if any filter is actively applied
   const hasActiveFilters = searchQuery.trim() !== "" || selectedCategory !== "ALL" || selectedQualification !== "ALL"
@@ -590,20 +581,23 @@ export function MajorRecruitmentsSection({ jobs, currentStateSlug, hideSearch = 
       return seg ? seg.replace(CADRE, "~").replace(/\.[a-z]+$/, "") : "";
     };
     const words = (t: string) => new Set(t.match(/[a-z]{4,}/g) || []);
+    // worked out once per job: the pairing below compares every cadred job with every other
+    const once = <T,>(f: (j: JobNotification) => T) => { const m = new Map<JobNotification, T>(); return (j: JobNotification) => { if (!m.has(j)) m.set(j, f(j)); return m.get(j)!; }; };
     const cadred = jobs.filter((j) => area(j));
+    const titleC = once(title), folderC = once(folder), orgC = once(orgKey), areaC = once(area);
     const out = new Map<string, { href: string; label: string }>();
     for (const j of cadred) {
-      const mine = area(j);
-      const candidates = cadred.filter((x) => area(x) !== mine && orgKey(x) === orgKey(j)
-        && (title(x) === title(j) || (folder(j) && folder(x) === folder(j))));
+      const mine = areaC(j);
+      const candidates = cadred.filter((x) => areaC(x) !== mine && orgC(x) === orgC(j)
+        && (titleC(x) === titleC(j) || (folderC(j) && folderC(x) === folderC(j))));
       if (!candidates.length) continue;
       // several in one folder (First and Second Division Assistant): the one whose title shares most words
-      const wj = words(title(j));
-      const score = (x: JobNotification) => [...words(title(x))].filter((w) => wj.has(w)).length;
+      const wj = words(titleC(j));
+      const score = (x: JobNotification) => [...words(titleC(x))].filter((w) => wj.has(w)).length;
       const other = [...candidates].sort((a, b) => score(b) - score(a))[0];
       if (candidates.length > 1 && score(other) === score(candidates.find((c) => c !== other)!)) continue; // no guessing
       out.set(j.id, { href: getJobCanonicalPath(other),
-        label: `Also: ${area(other) === "KK" ? "Kalyana Karnataka (KK)" : "Rest of Karnataka (RPC)"}${other.totalVacancies ? `, ${other.totalVacancies.toLocaleString("en-IN")} posts` : ""}` });
+        label: `Also: ${areaC(other) === "KK" ? "Kalyana Karnataka (KK)" : "Rest of Karnataka (RPC)"}${other.totalVacancies ? `, ${other.totalVacancies.toLocaleString("en-IN")} posts` : ""}` });
     }
     return out;
   }, [jobs]);
@@ -641,6 +635,8 @@ export function MajorRecruitmentsSection({ jobs, currentStateSlug, hideSearch = 
 
   // Counts for each status category (respecting text search and facet filters)
   const categoryCounts = useMemo(() => {
+    // the server's counts until the whole list is here (home page)
+    if (!fullJobs && firstCounts) return firstCounts;
     const counts: Record<StatusCategoryKey, number> = {
       TODAY: 0,
       ALL: 0,
@@ -673,7 +669,7 @@ export function MajorRecruitmentsSection({ jobs, currentStateSlug, hideSearch = 
 
     return counts;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [jobs, selectedCategory, selectedQualification, selectedKind, selectedScope, selectedState, myAge, words, broad, majorOn]);
+  }, [jobs, fullJobs, firstCounts, selectedCategory, selectedQualification, selectedKind, selectedScope, selectedState, myAge, words, broad, majorOn]);
 
   // the home page's own search box shows what the list is filtered by (cleared chip, Back button)
   useEffect(() => {
@@ -683,7 +679,17 @@ export function MajorRecruitmentsSection({ jobs, currentStateSlug, hideSearch = 
   }, [searchQuery, hideSearch]);
 
   // no results: say what was searched and offer the next step
-  const emptyHelp = (
+  const emptyHelp = waiting ? (
+    <p role="status" className="text-ink-2">Loading the list…</p>
+  ) : needsFull ? (
+    <div role="status" className="space-y-3">
+      <p className="text-ink-2">The list did not load. Check your connection.</p>
+      <button onClick={() => { setLoadFailed(false); setFullJobs(null); loadFull()?.then(setFullJobs).catch(() => setLoadFailed(true)); }}
+        className="px-4 min-h-[44px] rounded-lg bg-navy-solid text-white font-semibold">
+        Try again
+      </button>
+    </div>
+  ) : (
     <div className="space-y-3">
       {gap && (
         <p className="text-[14px] text-ink max-w-md mx-auto px-4 py-3 rounded-lg bg-saffron-tint text-left">
@@ -878,7 +884,7 @@ export function MajorRecruitmentsSection({ jobs, currentStateSlug, hideSearch = 
       <div className="space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 text-[13px]">
           <p id="results-count" tabIndex={-1} className="scroll-mt-[140px] md:scroll-mt-[176px] text-ink-2 min-w-[11rem] flex-1 focus:outline-none" aria-live="polite">
-            {(() => {
+            {needsFull ? <span className="text-muted">{TABS[activeCategory].label}</span> : (() => {
               // Open and Closing: apprenticeships, volunteers, retired-staff and departmental notices counted apart
               const others = activeCategory === "APPLY_OPEN" || activeCategory === "CLOSING_SOON"
                 ? filteredJobs.filter((j) => engagementLabel(j)).length : 0;

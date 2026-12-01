@@ -5,13 +5,14 @@ import { Navbar } from "@/components/common/Navbar";
 import { Footer } from "@/components/common/Footer";
 import { TelegramLogo, WhatsAppLogo, InstagramLogo, INSTAGRAM_URL } from "@/components/common/SocialIcons";
 import { MajorRecruitmentsSection } from "@/components/jobs/MajorRecruitmentsSection";
-import { getListingJobs, getExamsInProgress, todayIST, updatesDay } from "@/data/jobs";
+import { getListingJobs, todayIST, updatesDay } from "@/data/jobs";
 import { getAllJobs } from "@/lib/jobs-store";
 import { HomeSearch } from "@/components/home/HomeSearch";
 import { TodaySummary } from "@/components/home/TodaySummary";
 import { HeroBackdrop } from "@/components/home/HeroBackdrop";
 import { AgeCheckLink } from "@/components/home/AgeCheckLink";
-import { forList } from "@/lib/list-jobs";
+import { homeListJobs } from "@/lib/list-jobs";
+import { tabCounts, matchesStatus, FIRST_TABS } from "@/lib/list-status";
 import { OpenJobLinks } from "@/components/jobs/OpenJobLinks";
 
 
@@ -63,8 +64,11 @@ export default async function HomePage() {
   const latestAdded = newest ? istStamp(newest) : null;
 
   // one list: listed jobs plus recruitments under way, each once
-  const listedIds = new Set(listedJobs.map((j) => j.id));
-  const listJobs = [...listedJobs, ...getExamsInProgress(allJobs).filter((j) => !listedIds.has(j.id))].map(forList);
+  const listJobs = homeListJobs(allJobs);
+  // the page carries only the first tabs' jobs and every tab's count; the rest load from /home-list when needed
+  // (1 Dec: the whole list made the page 4.3 MB and Lighthouse scored it in the 60s)
+  const counts = tabCounts(listJobs);
+  const firstJobs = listJobs.filter((j) => FIRST_TABS.some((t) => matchesStatus(j, t)));
   // the same count as the list's Open tab: applications open now (1 Dec: notices not open yet have their own
   // Opening soon tab, so "open now" no longer counts them)
   const openNow = listJobs.filter((j) => j.status === "APPLY_OPEN" || j.status === "LAST_DATE_NEAR").length;
@@ -117,12 +121,12 @@ export default async function HomePage() {
       </section>
 
       {/* What changed today: one line, opening the Today tab of the list */}
-      <TodaySummary jobs={listJobs} serverToday={updatesDay()} />
+      <TodaySummary jobs={firstJobs} serverToday={updatesDay()} />
 
       <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 pb-8 flex-1 w-full xl:grid xl:grid-cols-[minmax(0,1fr)_21rem] xl:gap-6 xl:items-start">
         {/* Jobs: the stage tabs, the count and the list */}
         <div className="min-w-0">
-          <MajorRecruitmentsSection jobs={listJobs} currentStateSlug="central" hideSearch showLayoutSwitch={false} narrow />
+          <MajorRecruitmentsSection jobs={firstJobs} counts={counts} fullListUrl="/home-list" currentStateSlug="central" hideSearch showLayoutSwitch={false} narrow />
           <div className="mt-6">
             <OpenJobLinks jobs={listedJobs} />
           </div>

@@ -55,7 +55,15 @@ function levelOf(text: string): string | null {
  * re-critique: "Varies by post" said nothing); "Varies by post" only for mixed specific degrees (MBBS, Nursing);
  * null when the notice gives nothing usable.
  */
+// one answer per job: the list asks for it from several places on every render (1 Dec profile: ~1 s on a phone)
+const qualificationLabelSeen = new WeakMap<JobNotification, string | null>();
 export function qualificationLabel(job: JobNotification): string | null {
+  if (qualificationLabelSeen.has(job)) return qualificationLabelSeen.get(job)!;
+  const v = qualificationLabelRaw(job);
+  qualificationLabelSeen.set(job, v);
+  return v;
+}
+function qualificationLabelRaw(job: JobNotification): string | null {
   const texts = job.posts?.length
     ? job.posts.map((p) => p.qualification).filter(Boolean)
     : job.qualifications.filter(Boolean);
@@ -214,7 +222,15 @@ export function isMedicalJob(j: JobNotification): boolean {
  * Notices that are not a job open to the general public, labelled in the row and counted apart in Open
  * (30 Nov critique round 3, owner's choice: "Open · 264 jobs" counted these as jobs). Null for an ordinary job.
  */
+// one answer per job: the list asks for it from several places on every render (1 Dec profile: ~1 s on a phone)
+const engagementLabelSeen = new WeakMap<JobNotification, string | null>();
 export function engagementLabel(job: JobNotification): string | null {
+  if (engagementLabelSeen.has(job)) return engagementLabelSeen.get(job)!;
+  const v = engagementLabelRaw(job);
+  engagementLabelSeen.set(job, v);
+  return v;
+}
+function engagementLabelRaw(job: JobNotification): string | null {
   const text = [job.title, ...(job.posts || []).map((p) => p.postName || "")].join(" ");
   if (/apprentic/i.test(text)) return "Apprenticeship";
   if (/\bvolunteers?\b/i.test(text)) return "Volunteer";
@@ -267,7 +283,15 @@ export function withoutAdvtNo(t: string): string {
  * A.P. Economics…"), from the full title (the stored short title is often cut before the post);
  * the layout clips it to two lines.
  */
+// one answer per job: the list asks for it from several places on every render (1 Dec profile: ~1 s on a phone)
+const rowTitleSeen = new WeakMap<JobNotification, string>();
 export function rowTitle(job: JobNotification): string {
+  if (rowTitleSeen.has(job)) return rowTitleSeen.get(job)!;
+  const v = rowTitleRaw(job);
+  rowTitleSeen.set(job, v);
+  return v;
+}
+function rowTitleRaw(job: JobNotification): string {
   let t = (job.title || "").trim();
   const org = job.organization || "";
   if (org && t.toLowerCase().startsWith(org.toLowerCase())) t = t.slice(org.length).replace(/^[\s,:–—-]+/, "");

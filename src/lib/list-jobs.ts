@@ -1,4 +1,4 @@
-import type { JobNotification, JobStage } from "@/data/jobs";
+import { getListingJobs, getExamsInProgress, type JobNotification, type JobStage } from "@/data/jobs";
 
 // Indic scripts (Devanagari to Sinhala): a stage's English summary is shown only for such titles (stageText)
 const NOT_ENGLISH = /[ऀ-෿]/;
@@ -18,8 +18,10 @@ function stageForList(s: JobStage): JobStage {
  * long texts only the job page shows stay behind: wording, tables, stage summaries, pay, syllabus.
  */
 export function forList(j: JobNotification): JobNotification {
-  return {
+  return dropUndefined({
     ...j,
+    // the fuller read's tables (fees, dates, syllabus...): job page only (1 Dec: 860 KB of the home page's 4.3 MB)
+    details: undefined,
     salary: "", ageRelaxation: "", syllabusSummary: "", selectionProcess: [],
     howToApply: undefined, ageLimitText: undefined, applicationFeeText: undefined, reservation: undefined,
     ageLimits: undefined, feeLastDate: undefined, ageAsOn: undefined, lastVerifiedDate: undefined,
@@ -28,6 +30,19 @@ export function forList(j: JobNotification): JobNotification {
     districtWiseVacancies: undefined, verificationSource: undefined,
     posts: j.posts?.map((p) => ({ postName: p.postName, vacancies: 0, qualification: p.qualification, ageLimit: "", pay: "" })),
     copyKey: undefined,
-    stages: j.stages?.map(stageForList),
-  };
+    stages: j.stages?.map((s) => dropUndefined(stageForList(s))),
+  });
+}
+
+/** A key set to undefined still travels to the browser ("key":"$undefined"): leave it out instead. */
+function dropUndefined<T extends object>(o: T): T {
+  for (const k of Object.keys(o) as (keyof T)[]) if (o[k] === undefined) delete o[k];
+  return o;
+}
+
+/** The home page's list: listed jobs plus recruitments under way, each once, trimmed for a list. */
+export function homeListJobs(allJobs: JobNotification[]): JobNotification[] {
+  const listed = getListingJobs(allJobs);
+  const ids = new Set(listed.map((j) => j.id));
+  return [...listed, ...getExamsInProgress(allJobs).filter((j) => !ids.has(j.id))].map(forList);
 }

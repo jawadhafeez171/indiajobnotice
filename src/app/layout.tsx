@@ -4,7 +4,7 @@ import { renderedNow } from "@/lib/clock";
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { Analytics } from "@vercel/analytics/react";
-import { GoogleAnalytics } from "@next/third-parties/google";
+import Script from "next/script";
 
 // Google Analytics 4: loads only when the Measurement ID (G-...) is set in Vercel's env.
 const GA_ID = process.env.NEXT_PUBLIC_GA_ID;
@@ -125,7 +125,15 @@ export default function RootLayout({
         <ScrollToTop />
         <Analytics />
       </body>
-      {GA_ID ? <GoogleAnalytics gaId={GA_ID} /> : null}
+      {/* analytics after the page has loaded and gone quiet (1 Dec: gtag's 180 KB held the main thread ~1 s on phones) */}
+      {GA_ID ? (
+        <>
+          <Script src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`} strategy="lazyOnload" />
+          <Script id="ga-init" strategy="lazyOnload">
+            {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${GA_ID}');`}
+          </Script>
+        </>
+      ) : null}
     </html>
   );
 }
