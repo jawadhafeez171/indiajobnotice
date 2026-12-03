@@ -65,6 +65,32 @@ export function cardAge(job: JobNotification): string | null {
   return null;
 }
 
+// a printed place of posting the card can show as it is: a short place name in English letters, not a sentence
+const SENTENCE = /\b(shall|may|will|must|selected|candidates?|upon|appointment|accept|belongs?|decided|any of these|requirement|transferable|section|liable|arises)\b/i;
+
+/** Where the job is (3 Dec, owner's choice): the notice's printed place of posting when it is a short place
+ *  name, else as the job page says it: "All India" for central jobs, the district and state for state jobs. */
+export function cardLocation(job: JobNotification): string {
+  const printed = (job.details?.facts?.postingPlace?.value || "")
+    .replace(/^\s*place of posting\s*[:–-]\s*/i, "")        // "Place of Posting – KGF"
+    .replace(/\s*\([^()]*(\([^()]*\))?[^()]*\)/g, "")       // "(2 Vacancy)", "(Consultant (Physician))"
+    .replace(/\s+/g, " ").trim().replace(/\.$/, "");
+  if (printed && printed.length <= 64 && /^[\x20-\x7E–’]+$/.test(printed) && !SENTENCE.test(printed)) {
+    return printed.charAt(0).toUpperCase() + printed.slice(1);
+  }
+  if (job.isCentral || job.stateSlug === "central") return "All India";
+  return [job.districtName, getStateBySlug(job.stateSlug)?.name].filter(Boolean).join(", ") || "State government";
+}
+
+function Pin() {
+  return (
+    <svg width="22" height="28" viewBox="0 0 22 28" style={{ marginRight: 10 }}>
+      <path d="M11 0C4.9 0 0 4.9 0 11c0 8.2 11 17 11 17s11-8.8 11-17C22 4.9 17.1 0 11 0z" fill={SAFFRON} />
+      <circle cx="11" cy="11" r="4.2" fill="#ffffff" />
+    </svg>
+  );
+}
+
 function Fact({ label, value, accent, wide }: { label: string; value: string; accent?: string; wide?: boolean }) {
   const size = value.length > 26 ? 30 : value.length > 16 ? 36 : 44;
   return (
@@ -88,6 +114,7 @@ export async function jobCardImage(slug: string): Promise<Response> {
   const last = job?.applicationEndDate ? formatDate(job.applicationEndDate) : "See notice";
   const who = job ? qualificationLabel(job) : null;
   const age = job ? cardAge(job) : null;
+  const where = job ? cardLocation(job) : "";
 
   const fonts = await cardFonts();
 
@@ -117,6 +144,12 @@ export async function jobCardImage(slug: string): Promise<Response> {
             {post}
           </div>
           {org && <div style={{ display: "flex", marginTop: 8, fontSize: 28, fontWeight: 600, color: "#4a5578" }}>{org}</div>}
+          {where && (
+            <div style={{ display: "flex", alignItems: "center", marginTop: 8, fontSize: 28, fontWeight: 600, color: NAVY }}>
+              <Pin />
+              <span>{where}</span>
+            </div>
+          )}
           <div style={{ display: "flex", flexDirection: "column", flex: 1, justifyContent: "flex-end", margin: "12px -8px 0" }}>
             <div style={{ display: "flex", flex: 1, maxHeight: 130 }}>
               <Fact label="Posts" value={posts} />
