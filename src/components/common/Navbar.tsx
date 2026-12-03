@@ -4,7 +4,7 @@ import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Menu, X, Bookmark, Briefcase, CalendarDays, BarChart3, Calculator, Building2, MapPin, ChevronRight, ChevronDown,
+  Menu, X, Bookmark, Briefcase, CalendarDays, UserCheck, BarChart3, Calculator, Building2, MapPin, ChevronRight, ChevronDown,
 } from "lucide-react";
 import { BrandLogo } from "./BrandLogo";
 import { StateSelectorModal } from "./StateSelectorModal";
@@ -41,6 +41,7 @@ interface Props {
 
 // the same names in the desktop bar and the phone menu
 const PAGES = [
+  { href: "/my-jobs", label: "My jobs", menuLabel: "My jobs: what fits my profile", icon: UserCheck },
   { href: "/calendar", label: "Calendar", menuLabel: "Calendar of last dates and exams", icon: CalendarDays },
   { href: "/vacancies", label: "Vacancies", menuLabel: "Vacancies by qualification", icon: BarChart3 },
   { href: "/calculator", label: "Age calculator", menuLabel: "Age calculator", icon: Calculator },
