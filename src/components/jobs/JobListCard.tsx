@@ -317,9 +317,65 @@ function rowTitleRaw(job: JobNotification): string {
     const shortNoCode = code && (short === code || short.startsWith(code + " ")) ? short.slice(code.length + 1) : short;
     t = postList || (shortNoCode.length >= 6 ? shortNoCode : withNo);
   }
-  t = englishName(t);
+  t = rowName(englishName(t), postList);
   return t.charAt(0).toUpperCase() + t.slice(1);
 }
+
+// what a notice says around its post, which a row says elsewhere or not at all (4 Dec, owner's choice: rows name
+// the post as people search it; "460 Fire Fighter (Group C) posts" -> "Fire Fighter")
+// a year is dropped only when it is this year's or later: an older round keeps its own ("Examination, 2024")
+const THIS_YEAR = new Date().getFullYear();
+const ROW_NOISE: [RegExp, string | ((m: string) => string)][] = [
+  [/^\d[\d,]*\s+(?:vacant\s+)?(?=[A-Za-z])/, ""],                                  // "460 Fire Fighter", "16 vacant …"
+  // the cadre in words at the end: the row says it ("· Kalyana Karnataka (KK)")
+  [/\s+(?:in|under)\s+(?:the\s+)?(?:kalyana[\s-]*karnataka|rest\s+of\s+karnataka|residual\s+parent)(?:\s+(?:local|regional))?\s+cadre\s*$/i, ""],
+  [/\s+[–-]\s*\d[\d,]*\s+posts?\b/gi, ""],                                         // "… – 2 posts"
+  [/,?\s+and\s+other\s+(?:group[\s-]*[a-d]\s+)?posts?\b/gi, ""],                   // "…, Manchitrakar and other Group C posts"
+  [/[,\s]*\b20\d\d-\d{2}\s+residual\s+RPC\b/gi, " (RPC)"],                          // "…, 2026-27 residual RPC"
+  [/,?\s*\bof\s+20\d\d(?:-\d{2,4})?\b/gi, ""],                                     // what an advert number leaves: ", of 2025"
+  [/(?<!\b(?:of|Selection))\s+(?:vacant\s+)?posts(?=\s*(?:\(|,|$))/gi, ""],        // "… posts"; not "Selection Posts", "of Posts"
+  [/(?<=\S)\s*\(\s*group[\s-]*[a-d]\s*\)/gi, ""],                                  // "(Group C)"
+  [/(?<=\S)[,\s]+group[\s-]*[a-d]\b(?=\s*(?:[,(]|$))/gi, ""],                       // ", Group-B", " Group C"
+  [/[,\s–-]*(?<![/\d])\b20\d\d(?:-\d{2,4})?\b(?![-–/]\d)(?=\s*(?:\(|,|$|[-–]))/g,   // ", 2026", "-2026"; not 901/2025
+    (m) => (Number((m.match(/20\d\d/) || ["0"])[0]) >= THIS_YEAR ? "" : m)],
+  [/\s*[-–(]?\s*\b(?:first|second|third|fourth|fifth|\d+(?:st|nd|rd|th))\s+NCA\s+notification\)?/gi, ""],
+  [/\s*[-–:]?\s*\brecruitment(?:\s+notification)?\s*$/i, ""],                     // "… recruitment notification"
+  [/^(?:[A-Za-z ]{0,30}\s)?recruitment\s*[-–:]\s*/i, ""],                          // "Faculty Recruitment - …"
+  [/^district[\s-]*wise\s*:\s*/i, ""],
+  [/^call\s+for\s+applications?\s*[:–-]\s*/i, ""],
+  [/^(?:temporary\s+)?engagement\s+of\s+(?:the\s+)?/i, ""],
+];
+// nothing left that names a post: the notice's post names instead
+const NO_POST = /^(?:engagement|employment notification|notification|advertisement|hiring|an opportunity|interview notice)\b|^(?:group|grade)[\s-]*[a-d]?[ivx\d]*$/i;
+
+/** A row's name for the post: the notice's wording around it gone, the searched short form added ("First Division
+ *  Assistant (FDA)"); the KK/RPC cadre stays for the row to say. */
+function rowName(t: string, postList: string): string {
+  let s = t;
+  // twice: one removal can uncover another ("Supervisor Trainee - 2027 Recruitment")
+  for (let i = 0; i < 2; i++) {
+    for (const [re, by] of ROW_NOISE) s = typeof by === "string" ? s.replace(re, by) : s.replace(re, by);
+  }
+  s = s.replace(/\(\s*\)/g, "").replace(/\s+([,)])/g, "$1").replace(/\s{2,}/g, " ")
+    .replace(/^[\s,;:–—-]+|[\s,;:–—(-]+$/g, "").trim();
+  if ((s.length < 4 || NO_POST.test(s)) && postList) s = postList;
+  if (s.length < 4) return t;
+  const abbr = SHORT_FORMS.find(([re, a]) => re.test(s) && !new RegExp(`\\b${a}\\b`).test(s));
+  if (abbr && !new RegExp(`${abbr[0].source}\\s*\\((?!KK|RPC|HK|NKK|Non-KK)`, "i").test(s)) {
+    s = s.replace(abbr[0], (m) => `${m} (${abbr[1]})`);
+  }
+  return s;
+}
+
+// posts searched by their short form ("kea fda", "vao kk", "jrf"); the search titles use them too
+export const SHORT_FORMS: [RegExp, string][] = [
+  [/\bFirst Division Assistants?\b/i, "FDA"], [/\bSecond Division Assistants?\b/i, "SDA"],
+  [/\bVillage Administrat(ive|ion) Officers?\b/i, "VAO"], [/\bPanchayat Development Officers?\b/i, "PDO"],
+  [/\bLower Division Clerks?\b/i, "LDC"], [/\bUpper Division Clerks?\b/i, "UDC"], [/\bMulti[- ]Tasking Staff\b/i, "MTS"],
+  [/\bJunior Research Fellows?\b/i, "JRF"], [/\bSenior Research Fellows?\b/i, "SRF"], [/\bData Entry Operators?\b/i, "DEO"],
+  [/\bJunior Engineers?\b/i, "JE"], [/\bAssistant Engineers?\b/i, "AE"], [/\bTrained Graduate Teachers?\b/i, "TGT"],
+  [/\bPost Graduate Teachers?\b/i, "PGT"], [/\bPrimary Teachers?\b/i, "PRT"],
+];
 
 // Indic scripts (Devanagari to Sinhala) with joiners and the spaces between their words
 const INDIC_RUN = /[ऀ-෿][ऀ-෿‌‍\s.]*/g;

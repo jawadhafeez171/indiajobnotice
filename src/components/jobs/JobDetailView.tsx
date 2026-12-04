@@ -32,6 +32,7 @@ import { JobTaxonomyBar } from "./JobTaxonomyBar";
 import { RelatedOpportunitiesSection } from "./RelatedOpportunitiesSection";
 import { getJobTaxonomyLinks, noticeArea, RelatedOpportunity } from "@/lib/internal-links";
 import { generateJobStructuredData } from "@/lib/structured-data";
+import { jobHeading } from "@/lib/seo";
 import { isJobApplicationClosed, getJobVerificationMeta, getJobCanonicalPath, stageSummary } from "@/data/jobs";
 
 interface Props {
@@ -181,7 +182,14 @@ export function JobDetailView({ job, stateSlug, activeJobs, related, siblings = 
           </button>
         </div>
 
-        <NoticeTitle text={job.title} />
+        {/* the name people search as the heading; the notice's own title, with its regional wording, under it
+            (4 Dec, owner's choice) */}
+        <NoticeTitle text={jobHeading(job)} />
+        {jobHeading(job) !== job.title && (
+          <p className="mt-1.5 text-sm text-ink-2 leading-relaxed max-w-prose">
+            <span className="text-muted">Notice title: </span>{job.title}
+          </p>
+        )}
         {!job.title.startsWith(job.organization) && (
           <p className="mt-2 text-sm text-ink-2 font-semibold">{job.organization}</p>
         )}

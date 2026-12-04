@@ -1,5 +1,5 @@
 import { JobNotification, formatAgeRange, isJobApplicationClosed, todayIST } from "@/data/jobs";
-import { cleanTitle, englishName, opensWithBoilerplate, qualificationLabel, rowTitle, withoutAdvtNo } from "@/components/jobs/JobListCard";
+import { SHORT_FORMS, cleanTitle, englishName, opensWithBoilerplate, qualificationLabel, rowTitle, withoutAdvtNo } from "@/components/jobs/JobListCard";
 import { payRange, PayRange } from "@/lib/pay";
 import { getStateBySlug } from "@/config/states";
 
@@ -103,15 +103,6 @@ const KNOWN_CODES = new Set(("UPSC SSC IBPS RRB RRC KVS NVS ESIC EPFO AIIMS ISRO
   "RPSC RSMSSB HPSC HSSC PPSC PSSSB GPSC GSSSB OPSC OSSC OSSSC JPSC JSSC CGPSC UKPSC UKSSSC HPPSC HPRCA DSSSB " +
   "APSC SLPRB ADRE NPSC MPSC TPSC JKSSB JKPSC").split(" "));
 
-// posts searched by their short form ("kea fda", "vao kk", "jrf")
-const SHORT_FORMS: [RegExp, string][] = [
-  [/\bFirst Division Assistants?\b/i, "FDA"], [/\bSecond Division Assistants?\b/i, "SDA"],
-  [/\bVillage Administrat(ive|ion) Officers?\b/i, "VAO"], [/\bPanchayat Development Officers?\b/i, "PDO"],
-  [/\bLower Division Clerks?\b/i, "LDC"], [/\bUpper Division Clerks?\b/i, "UDC"], [/\bMulti[- ]Tasking Staff\b/i, "MTS"],
-  [/\bJunior Research Fellows?\b/i, "JRF"], [/\bSenior Research Fellows?\b/i, "SRF"], [/\bData Entry Operators?\b/i, "DEO"],
-  [/\bJunior Engineers?\b/i, "JE"], [/\bAssistant Engineers?\b/i, "AE"], [/\bTrained Graduate Teachers?\b/i, "TGT"],
-  [/\bPost Graduate Teachers?\b/i, "PGT"], [/\bPrimary Teachers?\b/i, "PRT"],
-];
 
 /** The body as searched: a code people know, else its own short name ("University of Calicut", "Kolkata Police",
  *  "Vaishali District Court"), else the code. */
@@ -165,6 +156,11 @@ function seoPost(job: JobNotification, body: string): string | null {
     if (t.toLowerCase().startsWith(name.toLowerCase() + " ")) t = t.slice(name.length + 1);
   }
   t = tidy(t.replace(/\s{2,}/g, " ").replace(/\s+,/g, ",").trim()).replace(/\s+(vacant\s+)?posts?$/i, "");
+  // a name that names no post ("BPSC Important Notice"): the list row's name, which falls back to the posts
+  if (/^(important\s+|short\s+|brief\s+)?(notice|notification|advertisement|advt\.?)$/i.test(t)) {
+    t = tidy(rowTitle(job).replace(/\s*…\s*$/, ""));
+  }
+  t = t.replace(/\s*\+\d+\s+more$/i, "");          // "… Junior Surveyor +2 more": the page lists them
   return latin(t) && t.length >= 3 ? t : null;
 }
 
@@ -233,12 +229,13 @@ export function hiringOrganization(job: JobNotification): string {
   return state && !new RegExp(state, "i").test(dept) ? `${dept}, Government of ${state}` : dept;
 }
 
-/** Search title of a job page, e.g. "Karnataka KEA Fire Fighter Recruitment 2026: 460 Posts, Last Date 22 Dec". */
-export function jobSeoTitle(job: JobNotification): string {
+/** What the search title and the page heading are made of: the post (with the searched short form when there is
+ *  one), "Recruitment" or "Notification", the year, and the ways to name it with its body and state. */
+function titleParts(job: JobNotification) {
   const body = seoBody(job);
   const code = (job.orgShortCode || "").split(" · ")[0].trim();
   let post = seoPost(job, body);
-  if (!post) return jobSeoTitleOld(job);
+  if (!post) return null;
   // a year inside the name ("First Division Assistant, 2026 (KK)") goes to its place after "Recruitment"
   const inner = post.match(/,?\s+(20\d\d(?:-\d{2,4})?)(?=\s*\(|\s*$)/);
   if (inner) post = tidy(post.replace(inner[0], "").replace(/\s{2,}/g, " ").trim());
@@ -248,10 +245,6 @@ export function jobSeoTitle(job: JobNotification): string {
   const state = job.isCentral || job.stateSlug === "central" ? "" : getStateBySlug(job.stateSlug)?.name || "";
   const exam = /\bexam(ination)?s?\b/i.test(post);
   const kind = exam ? "Notification" : "Recruitment";
-  const posts = job.totalVacancies ? `${job.totalVacancies.toLocaleString("en-IN")} Post${job.totalVacancies === 1 ? "" : "s"}` : "";
-  const open = !isJobApplicationClosed(job);
-  const last = job.applicationEndDate && open ? `${job.isWalkIn ? "Walk-in" : "Last Date"} ${dayMon(job.applicationEndDate)}` : "";
-  const tails = (last ? [[posts, last], [last]] : [[posts], []]).map((f) => f.filter(Boolean)).map((f) => (f.length ? `: ${f.join(", ")}` : ""));
   const names = (p: string) => {
     // "Kerala Police Police Constable": the body's last word is not said twice
     const lastWord = body.split(" ").pop() || "";
@@ -269,6 +262,36 @@ export function jobSeoTitle(job: JobNotification): string {
   // not before a bracket of its own ("Junior Engineer (Civil)" stays), except the KK/RPC cadre
   const abbrFits = abbr && !new RegExp(`${abbr[0].source}\\s*\\((?!KK|RPC|HK|NKK|Non-KK)`, "i").test(post);
   const withAbbr = abbr && abbrFits ? post.replace(abbr[0], (m) => `${m} (${abbr[1]})`) : "";
+  return { post, withAbbr, kind, year, names };
+}
+
+/**
+ * The job page's heading (4 Dec, owner's choice): the name people search, as in the search title but without the
+ * state, posts and last date the page shows beside it: "KEA First Division Assistant (FDA) (RPC) Recruitment 2026".
+ * The notice's own title is printed under it. A notice with no English post name keeps its own title.
+ */
+export function jobHeading(job: JobNotification): string {
+  const parts = titleParts(job);
+  if (!parts) return job.title;
+  const { post, withAbbr, kind, year, names } = parts;
+  // the cadre said in words at the end: "… (FDA) Recruitment 2026 – Rest of Karnataka (RPC)", not "(FDA) (RPC) …"
+  const cadre = (post.match(/\((KK|RPC)\)/i) || [])[1]?.toUpperCase();
+  const strip = (p: string) => (cadre ? tidy(p.replace(/\s*\((?:KK|RPC)\)/gi, "")) : p);
+  const area = cadre === "KK" ? " – Kalyana Karnataka (KK)" : cadre === "RPC" ? " – Rest of Karnataka (RPC)" : "";
+  const forms = (withAbbr ? [withAbbr, ...shorterPosts(post)] : shorterPosts(post)).map(strip);
+  const make = (p: string) => `${names(p)[1]} ${kind}${year ? ` ${year}` : ""}${area}`;
+  return forms.map(make).find((t) => t.length <= 110) || make(forms[forms.length - 1]);
+}
+
+/** Search title of a job page, e.g. "Karnataka KEA Fire Fighter Recruitment 2026: 460 Posts, Last Date 22 Dec". */
+export function jobSeoTitle(job: JobNotification): string {
+  const parts = titleParts(job);
+  if (!parts) return jobSeoTitleOld(job);
+  const { post, withAbbr, kind, year, names } = parts;
+  const posts = job.totalVacancies ? `${job.totalVacancies.toLocaleString("en-IN")} Post${job.totalVacancies === 1 ? "" : "s"}` : "";
+  const open = !isJobApplicationClosed(job);
+  const last = job.applicationEndDate && open ? `${job.isWalkIn ? "Walk-in" : "Last Date"} ${dayMon(job.applicationEndDate)}` : "";
+  const tails = (last ? [[posts, last], [last]] : [[posts], []]).map((f) => f.filter(Boolean)).map((f) => (f.length ? `: ${f.join(", ")}` : ""));
   const forms = withAbbr ? [withAbbr, ...shorterPosts(post)] : shorterPosts(post);
   // the posts count goes before the state; the state before the post's own words
   for (const p of forms) {
@@ -276,7 +299,8 @@ export function jobSeoTitle(job: JobNotification): string {
       for (const tail of tails) {
         const t = `${n} ${kind}${year ? ` ${year}` : ""}${tail}`;
         // the short form's few extra characters are worth it ("KEA First Division Assistant (FDA) (KK) …")
-        if (t.length <= SEO_TITLE_MAX + (p === withAbbr ? 5 : 0)) return t;
+        const hasShort = p === withAbbr || SHORT_FORMS.some(([, a]) => p.includes(`(${a})`));
+        if (t.length <= SEO_TITLE_MAX + (hasShort ? 5 : 0)) return t;
       }
     }
   }
@@ -287,7 +311,11 @@ export function jobSeoTitle(job: JobNotification): string {
 
 /** The 25 Nov titles, for a notice whose post has no English name ("KEA ಜವಳಿ ತನಿಖಾಧಿಕಾರಿ"). */
 function jobSeoTitleOld(job: JobNotification): string {
-  const base = tidy(seoName(job));
+  const code = (job.orgShortCode || "").split(" · ")[0].trim();
+  let base = tidy(seoName(job).replace(/\s*\+\d+\s+more\b/i, "")).replace(/[\s,;:]+$/, "");
+  // no name left at all, in any script ("UKSSSC , +3 more"): the code alone. A Hindi or Kannada name stays: it is
+  // what people search in that language
+  if (code && !/\p{L}{2,}/u.test(base.replace(code, ""))) base = code;
   const year = jobYear(job);
   const kind = /recruitment|notification|walk[\s-]?in/i.test(base) ? "" : job.isWalkIn ? " Walk-in" : " Recruitment";
   const withYear = (t: string) => (/\b20\d\d\b/.test(base) ? t : `${t} ${year}`);
