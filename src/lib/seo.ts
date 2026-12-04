@@ -1,5 +1,5 @@
 import { JobNotification, formatAgeRange, isJobApplicationClosed, todayIST } from "@/data/jobs";
-import { cleanTitle, opensWithBoilerplate, qualificationLabel, rowTitle, withoutAdvtNo } from "@/components/jobs/JobListCard";
+import { cleanTitle, englishName, opensWithBoilerplate, qualificationLabel, rowTitle, withoutAdvtNo } from "@/components/jobs/JobListCard";
 import { payRange, PayRange } from "@/lib/pay";
 import { getStateBySlug } from "@/config/states";
 
@@ -189,6 +189,48 @@ function shorterPosts(post: string): string[] {
   // last resort: what comes after "of" ("Special Judicial Magistrate of Second Class")
   for (const p of [...out]) if (/^\S+\s+\S+.*\sof\s/.test(p)) add(p.replace(/\s+of\s+.*$/i, ""));
   return out;
+}
+
+/**
+ * JobPosting `title` for Google: the job itself ("Fire Fighter", "First Division Assistant"), as Google asks: no
+ * body, counts, codes, years or "recruitment". 4 Dec: Google read "Karnataka State Fire and Emergency Services
+ * Department – Direct recruitment to 460 Fire Fighter (Group C) posts" as the job's title.
+ */
+export function jobPostingTitle(job: JobNotification): string {
+  const clean = (s: string) => tidy(englishName(s)
+    .replace(/\s*\((?:KK|RPC|HK|NKK|Non-KK)\)/gi, "")                               // the cadre: the page says it
+    .replace(/(?<=\S)[,\s]*\(?\bgroup[\s-]*[a-d]\b\)?(?:\s+posts?)?/gi, "")           // "(Group C)", ", Group-C posts"
+    .replace(/^\d[\d,]*\s+(?:vacant\s+)?/i, "").replace(/\s+(?:vacant\s+)?posts?\b(?=\s*$|,)/gi, "")
+    .replace(/[,\s–-]*\b20\d\d(?:-\d{2,4})?\b/g, "")
+    // terms of the engagement, not the job ("Driver on Hire basis", "Law Clerks (temporary engagement)")
+    .replace(/\s+on\s+(?:a\s+)?(?:purely\s+)?[\w-]+(?:\s+[\w-]+)?\s+basis\b/gi, "")
+    .replace(/\s*\([^()]*\b(?:engagement|basis|notification|advertisement)\b[^()]*\)/gi, "")
+    .replace(/\s{2,}/g, " ").trim());
+  // the notice's own post names when it lists one to three (the stored short title is often cut: "Deputy
+  // Commissioner of Endowments in A.P. Charitable…")
+  const names = [...new Set((job.posts || []).map((p) => clean(p.postName || "")).filter((n) => n.length >= 3))];
+  const candidates = [
+    names.length >= 1 && names.length <= 3 ? names.join(", ") : "",
+    clean(seoPost(job, seoBody(job)) || ""),
+    clean(rowTitle(job).replace(/\s*…\s*$/, "")),
+    names.length > 3 ? `${names.slice(0, 3).join(", ")} and more` : "",
+  ];
+  // the notice's wording, not a job ("Engagement on basis", "Detailed advertisement for selection")
+  const NOT_A_JOB = /\b(advertisement|engagement|notification|notice|selection|drive|recruitment)\b|\bthe year\b|^(at|in|of|for|on|the)\b|^graduate-level$/i;
+  return candidates.find((t) => t.length >= 3 && t.length <= 90 && !NOT_A_JOB.test(t)) || job.title;
+}
+
+/** The employer for Google: the department an exam body recruits for ("Karnataka Examinations Authority (for
+ *  Department of Industries and Commerce)" -> "Department of Industries and Commerce, Government of Karnataka"),
+ *  else the organisation as the notice names it. People search the department ("karnataka fire department
+ *  recruitment", "department of industries and commerce karnataka recruitment"). */
+export function hiringOrganization(job: JobNotification): string {
+  const org = (job.organization || "").trim();
+  const forDept = org.match(/\(\s*for\s+(?:the\s+)?([^()]{4,120})\)/i);
+  if (!forDept) return org;
+  const dept = forDept[1].trim();
+  const state = job.isCentral || job.stateSlug === "central" ? "" : getStateBySlug(job.stateSlug)?.name || "";
+  return state && !new RegExp(state, "i").test(dept) ? `${dept}, Government of ${state}` : dept;
 }
 
 /** Search title of a job page, e.g. "Karnataka KEA Fire Fighter Recruitment 2026: 460 Posts, Last Date 22 Dec". */

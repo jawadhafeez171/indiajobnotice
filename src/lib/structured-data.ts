@@ -2,7 +2,7 @@ import { JobNotification, hasJobPosting, lastDayEnd, getJobAgeCutoffDate, format
 import { getStateBySlug } from "@/config/states";
 import { getJobTaxonomyLinks } from "@/lib/internal-links";
 import { formatDate } from "@/lib/utils";
-import { salaryRange, jobSeoDescription } from "@/lib/seo";
+import { salaryRange, jobSeoDescription, jobPostingTitle, hiringOrganization } from "@/lib/seo";
 import { termsLabel } from "@/components/jobs/JobListCard";
 
 export interface FAQItem {
@@ -128,7 +128,8 @@ export function generateJobStructuredData(job: JobNotification, canonicalUrl: st
   const primaryEntity = !isClosed
     ? {
         "@type": "JobPosting",
-        title: job.title,
+        // the job alone, as Google asks (4 Dec: it was the whole notice title)
+        title: jobPostingTitle(job),
         description: jobPostingDescription(job),
         // a fixed date: the notice's own start date, else the day the site added it
         datePosted: new Date(job.notificationDate || job.applicationStartDate || job.lastVerifiedDate || "2026-10-30").toISOString(),
@@ -137,9 +138,10 @@ export function generateJobStructuredData(job: JobNotification, canonicalUrl: st
         validThrough: job.applicationEndDate ? lastDayEnd(job.applicationEndDate) : undefined,
         ...(employmentType(job) ? { employmentType: employmentType(job) } : {}),
         // no sameAs: the apply or notice link is not the body's own website
+        // the employer: the department an exam body recruits for, else the organisation
         hiringOrganization: {
           "@type": "Organization",
-          name: job.organization,
+          name: hiringOrganization(job),
         },
         jobLocation: {
           "@type": "Place",
