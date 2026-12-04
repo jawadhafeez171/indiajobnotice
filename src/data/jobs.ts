@@ -593,7 +593,10 @@ export const NO_LAST_DATE_DAYS = 21;
 export function hasJobPosting(job: JobNotification, now = nowMs()): boolean {
   if (isJobApplicationClosed(job, now)) return false;
   if (job.applicationEndDate) return true;
-  const issued = (job.notificationDate || job.publishedAt || "").slice(0, 10);
+  // admit cards or results out: applications are over, whatever the notice left open (the agent's rule too)
+  if ((job.stages || []).length) return false;
+  // the notice's own date, else the day we published it in India (publishedAt is a UTC timestamp; 4 Dec audit)
+  const issued = (job.notificationDate || "").slice(0, 10) || istDate(job.publishedAt);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(issued)) return false;
   return now <= Date.parse(lastDayEnd(issued)) + NO_LAST_DATE_DAYS * 86400000;
 }
