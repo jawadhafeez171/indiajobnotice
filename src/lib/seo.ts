@@ -1,6 +1,7 @@
 import { JobNotification, formatAgeRange, isJobApplicationClosed, todayIST } from "@/data/jobs";
 import { cleanTitle, opensWithBoilerplate, qualificationLabel, rowTitle, withoutAdvtNo } from "@/components/jobs/JobListCard";
 import { payRange, PayRange } from "@/lib/pay";
+import { getStateBySlug } from "@/config/states";
 
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const dayMon = (iso: string) => `${Number(iso.slice(8, 10))} ${MON[Number(iso.slice(5, 7)) - 1]}`;
@@ -80,11 +81,142 @@ function tidy(t: string): string {
   return s;
 }
 
-/** Search title of a job page, e.g. "KEA Junior Engineer (Civil) Recruitment 2026: 31 Posts, Last Date 26 Nov".
- *  Open: the last date always (what people click for), the number of posts when there is room, the name cut at a
- *  word when it must be (at least ~40 characters of it). Closed: the name whole, then the year and the posts.
- *  No second year when the name has one ("RPSC … - 2025" was "… - 2025 … 2026"). */
+// Search titles (4 Dec, owner: "maximise SEO"). Search Console, Oct–Dec: the words most searched with a job page were
+// "2026", "recruitment", the state's name ("karnataka" third), "notification", "last date". The 25 Nov titles dropped
+// "Recruitment" whenever the name was long (156 of 243 open titles: "Ministry of Finance Member 2026", shown 206 times
+// for "ministry of finance recruitment"), never named the state ("KEA Fire Station Officer" for "fire station officer
+// recruitment karnataka"), cut inside hyphenated words ("KEA Assistant Public" for Prosecutor-cum-…) and led with
+// codes nobody searches (PDSJ, OPDDJ, SUPAUL for district courts). Shape now:
+//   "<State> <Body> <Post> Recruitment 2026: <N> Posts, Last Date <d Mon>"
+// shortened in this order until it fits: posts count, state, the post's asides, later posts of a list, a word cut.
+// "Recruitment" (or "Notification" for an examination) and the last date of an open notice always stay.
+
+// up to ~70 characters: Google shows about 60-65 and reads the rest; the site name after it may go
+const SEO_TITLE_MAX = 70;
+
+// codes people search as they are; other short codes are the agent's initials ("CUST", "UOC", "PDSJ")
+const KNOWN_CODES = new Set(("UPSC SSC IBPS RRB RRC KVS NVS ESIC EPFO AIIMS ISRO DRDO BARC CSIR ICAR ICMR IIT NIT IISER IIM " +
+  "CRPF BSF CISF ITBP SSB NSG ICG NDA BHEL BEL BEML HAL SAIL GAIL ONGC NTPC NHPC NLC IOCL BPCL HPCL CIL SCCL NMDC " +
+  "MIDHANI ECIL NPCIL CPRI NAL SBI RBI NABARD SIDBI LIC GIC NIACL UIIC FCI CWC AAI DMRC BMRC KMRL CMRL NHM NHAI " +
+  "KEA KPSC KSP KPTCL BESCOM HESCOM MESCOM GESCOM KSRTC BMTC KSEB TNPSC TNUSRB TRB MRB TNPDCL APPSC APSLPRB " +
+  "TSPSC TGPSC TSLPRB TGSLPRB MHSRB BPSC BSSC BPSSC CSBC BTSC WBPSC WBSSC WBPRB MPSC MPESB UPPSC UPSSSC UPPRPB " +
+  "RPSC RSMSSB HPSC HSSC PPSC PSSSB GPSC GSSSB OPSC OSSC OSSSC JPSC JSSC CGPSC UKPSC UKSSSC HPPSC HPRCA DSSSB " +
+  "APSC SLPRB ADRE NPSC MPSC TPSC JKSSB JKPSC").split(" "));
+
+/** The body as searched: a code people know, else its own short name ("University of Calicut", "Kolkata Police",
+ *  "Vaishali District Court"), else the code. */
+function seoBody(job: JobNotification): string {
+  const code = (job.orgShortCode || "").split(" · ")[0].trim();
+  const org = (job.organization || "").trim();
+  if (code && (KNOWN_CODES.has(code) || org.includes(`(${code})`))) return code;
+  // district courts: the district, which is what people search ("patna civil court clerk")
+  if (/\b(district|sessions?)\s*(&|and)?\s*(sessions?\s+)?(judge|court)|civil court|district legal services/i.test(org)) {
+    const place = org.split(/,\s*/).slice(1).join(", ").replace(/\s+at\s+.*$/i, "").replace(/^(district|distt\.?)\s+/i, "").trim();
+    if (place && place.length <= 20 && /^[A-Za-z .-]+$/.test(place)) {
+      return /legal services/i.test(org) ? `${place} DLSA` : `${place} District Court`;
+    }
+  }
+  const label = balanced(org.split(/,\s+/)[0]).replace(/^the\s+/i, "").trim();
+  if (label.length >= 3 && label.length <= 28 && !/^(govt|government|office|o\/o)\b/i.test(label)) return label;
+  return code || label;
+}
+
+/** The post as the list row names it, ready for a search title: no "Recruitment"/"Walk-in" (the title adds its own),
+ *  "Gr. II" as "Grade II", no stray script or repeated codes; null when no Latin post name is left. */
+function seoPost(job: JobNotification, body: string): string | null {
+  const code = (job.orgShortCode || "").split(" · ")[0].trim();
+  // the stored short title, as the 25 Nov titles used it; the list row's name only when that has no English post
+  // (the full notice title gives "460 Fire Fighter posts", "An Opportunity", "Interview Notice")
+  const latin = (s: string) => (tidy(s).replace(/\(.*?\)/g, " ").match(/[A-Za-z]{3,}/g) || [])
+    .filter((w) => w !== code && !/^(advt|advertisement|notification|notice|recruitment|no)$/i.test(w)).length > 0;
+  const short = tidy(seoName(job));
+  let t = latin(short.startsWith(code + " ") ? short.slice(code.length + 1) : short) ? short : tidy(rowTitle(job).replace(/\s*…\s*$/, ""));
+  // "(Industrial Extension Officer)" left alone in brackets after the Kannada name went
+  t = t.replace(new RegExp(`^(${code.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s+)?\\(([^()]+)\\)$`), "$1$2");
+  t = t.replace(/^\d[\d,]*\s+(vacant\s+)?/i, "").replace(/\s+(vacant\s+)?posts?$/i, "");
+  t = t.replace(/\bwalk[\s-]?in(\s+interview)?s?\b/gi, " ").replace(/\b(direct\s+)?recruitment\s*(of|for|to)?\b/gi, " ")
+    .replace(/\bGr\.?\s*(?=(I{1,3}|IV|V|\d)\b)/g, "Grade ").replace(/-\s*\d\s*$/, "")
+    .replace(/\s*[-–]?\s*\b20\d\d(-\d{2,4})?\b\s*$/, "")
+    // the row's grey line says these; "Full Time" is not a post ("ESIC Full Time Recruitment")
+    .replace(/\b(full[- ]time\s*\/\s*part[- ]time|full[- ]time|part[- ]time)\s*/gi, "").replace(/\bcontractual\s+/gi, "")
+    .replace(/\s*,?\s*\badvt\.?(\s*no\.?)?[\s/]*$/i, "").replace(/\s*,?\s*post\s+code\s*$/i, "");
+  for (const name of [code, body]) {
+    if (!name) continue;
+    t = t.split(` at ${name}`).join("").split(` of ${name}`).join("").split(` in ${name}`).join("");
+    if (t.toLowerCase().startsWith(name.toLowerCase() + " ")) t = t.slice(name.length + 1);
+  }
+  t = tidy(t.replace(/\s{2,}/g, " ").replace(/\s+,/g, ",").trim()).replace(/\s+(vacant\s+)?posts?$/i, "");
+  return latin(t) && t.length >= 3 ? t : null;
+}
+
+/** Shorter forms of a post name, longest first: asides in brackets gone, the employer/place after "in"/"at" gone,
+ *  fewer posts of a list ("Clerk, Stenographer, Peon" -> "Clerk, Stenographer"), "-cum-" halves kept whole. */
+function shorterPosts(post: string): string[] {
+  const out = [post];
+  const add = (s: string) => { s = tidy(s.replace(/\s{2,}/g, " ").trim()); if (s.length >= 4 && !out.includes(s)) out.push(s); };
+  // what follows the post: its group, the department or school ("Junior Research Fellow Department of Ocean Studies")
+  add(post.replace(/[,\s]*\bgroup[\s-]*[a-d]\b(\s+posts?)?/gi, ""));
+  for (const p of [...out]) add(p.replace(/[,\s]+(department|dept\.?|school|centre|center|division)\s+of\s+.*$/i, ""));
+  for (const p of [...out]) add(p.replace(/\s*\([^()]{9,}\)/g, ""));
+  for (const p of [...out]) add(p.replace(/\s*\([^()]*\)/g, ""));
+  for (const p of [...out]) add(p.replace(/\s+(in|at|under|for|on)\s+(the\s+)?[A-Z].*$/, ""));
+  for (const p of [...out]) {
+    // "SR-Obs/Gynae" is one post: a slash between two short words joins them
+    const parts = p.replace(/\b(\w{1,5})\/(\w{1,5})\b/g, "$1\u0000$2").split(/\s*(?:,|\/|;|\s&\s|\sand\s)\s*/)
+      .filter(Boolean).map((x) => x.replace(/\u0000/g, "/"));
+    for (let n = parts.length - 1; n >= 1; n--) add(parts.slice(0, n).join(", "));
+    add(p.replace(/[\s-]+cum[\s-]+.*$/i, ""));
+  }
+  // last resort: what comes after "of" ("Special Judicial Magistrate of Second Class")
+  for (const p of [...out]) if (/^\S+\s+\S+.*\sof\s/.test(p)) add(p.replace(/\s+of\s+.*$/i, ""));
+  return out;
+}
+
+/** Search title of a job page, e.g. "Karnataka KEA Fire Fighter Recruitment 2026: 460 Posts, Last Date 22 Dec". */
 export function jobSeoTitle(job: JobNotification): string {
+  const body = seoBody(job);
+  const code = (job.orgShortCode || "").split(" · ")[0].trim();
+  const post = seoPost(job, body);
+  if (!post) return jobSeoTitleOld(job);
+  // the year the notice's name prints ("2027", "2026-27"); none added when the post keeps one ("Exam-2026 in CAPFs")
+  const printed = (tidy(seoName(job)).match(/\b20\d\d(-\d{2,4})?\b/) || [])[0];
+  const year = /\b20\d\d\b/.test(post) ? "" : printed || jobYear(job);
+  const state = job.isCentral || job.stateSlug === "central" ? "" : getStateBySlug(job.stateSlug)?.name || "";
+  const exam = /\bexam(ination)?s?\b/i.test(post);
+  const kind = exam ? "Notification" : "Recruitment";
+  const posts = job.totalVacancies ? `${job.totalVacancies.toLocaleString("en-IN")} Post${job.totalVacancies === 1 ? "" : "s"}` : "";
+  const open = !isJobApplicationClosed(job);
+  const last = job.applicationEndDate && open ? `${job.isWalkIn ? "Walk-in" : "Last Date"} ${dayMon(job.applicationEndDate)}` : "";
+  const tails = (last ? [[posts, last], [last]] : [[posts], []]).map((f) => f.filter(Boolean)).map((f) => (f.length ? `: ${f.join(", ")}` : ""));
+  const names = (p: string) => {
+    // "Kerala Police Police Constable": the body's last word is not said twice
+    const lastWord = body.split(" ").pop() || "";
+    const joined = body && p.toLowerCase().startsWith(lastWord.toLowerCase() + " ") && body.includes(" ") ? `${body}${p.slice(lastWord.length)}` : `${body} ${p}`;
+    // as whole words: "ESI" is inside "Resident"
+    const has = (t: string, w: string) => new RegExp(`(^|[^A-Za-z])${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^A-Za-z])`, "i").test(t);
+    const bodyPost = body && !has(p, body) ? joined : p;
+    const withState = state && !has(bodyPost, state) ? `${state} ${bodyPost}` : bodyPost;
+    // a long body name ("Kerala State Housing Board") gives way to its code when nothing else fits
+    const codePost = code && code !== body && body.length > code.length && !has(p, code) ? `${code} ${p}` : bodyPost;
+    return [withState, bodyPost, codePost];
+  };
+  const forms = shorterPosts(post);
+  // the posts count goes before the state; the state before the post's own words
+  for (const p of forms) {
+    for (const n of names(p)) {
+      for (const tail of tails) {
+        const t = `${n} ${kind}${year ? ` ${year}` : ""}${tail}`;
+        if (t.length <= SEO_TITLE_MAX) return t;
+      }
+    }
+  }
+  // still long: the shortest form whole, a little over (Google reads all of it and shows "…"; a name cut inside a
+  // phrase, "KEA Assistant Public", says less than one that runs on)
+  return `${names(forms[forms.length - 1])[1]} ${kind}${year ? ` ${year}` : ""}${tails[tails.length - 1]}`;
+}
+
+/** The 25 Nov titles, for a notice whose post has no English name ("KEA ಜವಳಿ ತನಿಖಾಧಿಕಾರಿ"). */
+function jobSeoTitleOld(job: JobNotification): string {
   const base = tidy(seoName(job));
   const year = jobYear(job);
   const kind = /recruitment|notification|walk[\s-]?in/i.test(base) ? "" : job.isWalkIn ? " Walk-in" : " Recruitment";
@@ -140,7 +272,9 @@ export function jobSeoDescription(job: JobNotification): string {
   const age = job.ageKnown !== false && job.maxAge > 0 ? formatAgeRange(job, "years").replace(/^Up to/, "up to") : "";
   const elig = (q: string, a: string) => ([q, a && `age ${a}`].filter(Boolean).length
     ? ` Eligibility: ${[q, a && `age ${a}`].filter(Boolean).join(", ")}.` : "");
-  const tails = [" Fee, selection process and the official notification.", " Fee and the official notification.", ""];
+  // "how to apply" is searched with notices (4 Dec, Search Console); not "online": walk-ins and posted forms exist
+  const tails = [" Fee, selection process, how to apply and the official notification.", " Fee, how to apply and the official notification.",
+    " Fee and the official notification.", ""];
   const lead = (w: string) => (facts ? `${w}: ${facts}.` : `${w}.`);
   for (const [w, e] of [[who, elig(qual, age)], [who, elig(qual, "")], [name, elig(qual, age)], [name, elig(qual, "")], [name, ""]]) {
     for (const t of tails) {
