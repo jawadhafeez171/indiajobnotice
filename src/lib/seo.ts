@@ -103,6 +103,16 @@ const KNOWN_CODES = new Set(("UPSC SSC IBPS RRB RRC KVS NVS ESIC EPFO AIIMS ISRO
   "RPSC RSMSSB HPSC HSSC PPSC PSSSB GPSC GSSSB OPSC OSSC OSSSC JPSC JSSC CGPSC UKPSC UKSSSC HPPSC HPRCA DSSSB " +
   "APSC SLPRB ADRE NPSC MPSC TPSC JKSSB JKPSC").split(" "));
 
+// posts searched by their short form ("kea fda", "vao kk", "jrf")
+const SHORT_FORMS: [RegExp, string][] = [
+  [/\bFirst Division Assistants?\b/i, "FDA"], [/\bSecond Division Assistants?\b/i, "SDA"],
+  [/\bVillage Administrat(ive|ion) Officers?\b/i, "VAO"], [/\bPanchayat Development Officers?\b/i, "PDO"],
+  [/\bLower Division Clerks?\b/i, "LDC"], [/\bUpper Division Clerks?\b/i, "UDC"], [/\bMulti[- ]Tasking Staff\b/i, "MTS"],
+  [/\bJunior Research Fellows?\b/i, "JRF"], [/\bSenior Research Fellows?\b/i, "SRF"], [/\bData Entry Operators?\b/i, "DEO"],
+  [/\bJunior Engineers?\b/i, "JE"], [/\bAssistant Engineers?\b/i, "AE"], [/\bTrained Graduate Teachers?\b/i, "TGT"],
+  [/\bPost Graduate Teachers?\b/i, "PGT"], [/\bPrimary Teachers?\b/i, "PRT"],
+];
+
 /** The body as searched: a code people know, else its own short name ("University of Calicut", "Kolkata Police",
  *  "Vaishali District Court"), else the code. */
 function seoBody(job: JobNotification): string {
@@ -131,12 +141,21 @@ function seoPost(job: JobNotification, body: string): string | null {
     .filter((w) => w !== code && !/^(advt|advertisement|notification|notice|recruitment|no)$/i.test(w)).length > 0;
   const short = tidy(seoName(job));
   let t = latin(short.startsWith(code + " ") ? short.slice(code.length + 1) : short) ? short : tidy(rowTitle(job).replace(/\s*…\s*$/, ""));
+  // the post the notice itself is named for ("Recruitment to First Division Assistant and equivalent Group-C posts,
+  // 2026 (RPC)"), when the stored short title is a list of its posts or cut short: KEA's 2,163-post FDA notice was
+  // "KEA Accounts Assistant, Warden Recruitment 2026" (4 Dec)
+  const named = (job.title || "").match(/\b[Rr]ecruitment\s+(?:to|of|for)\s+(?:the\s+)?(?:posts?\s+of\s+)?([A-Z][A-Za-z.'\s-]{3,50}?)(?=\s+and\s+(?:other\s+)?equivalent\b|\s+posts?\b|\s*[,(]|$)/);
+  if (named && /,|…/.test(cleanTitle(job)) && !short.toLowerCase().startsWith(`${code} ${named[1]}`.toLowerCase())) {
+    const cadre = (job.title.match(/\((KK|RPC|HK|NKK|Non-KK)\)/i) || [])[0] || "";
+    t = `${named[1].trim()}${cadre ? ` ${cadre}` : ""}`;
+  }
   // "(Industrial Extension Officer)" left alone in brackets after the Kannada name went
   t = t.replace(new RegExp(`^(${code.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s+)?\\(([^()]+)\\)$`), "$1$2");
   t = t.replace(/^\d[\d,]*\s+(vacant\s+)?/i, "").replace(/\s+(vacant\s+)?posts?$/i, "");
   t = t.replace(/\bwalk[\s-]?in(\s+interview)?s?\b/gi, " ").replace(/\b(direct\s+)?recruitment\s*(of|for|to)?\b/gi, " ")
-    .replace(/\bGr\.?\s*(?=(I{1,3}|IV|V|\d)\b)/g, "Grade ").replace(/-\s*\d\s*$/, "")
-    .replace(/\s*[-–]?\s*\b20\d\d(-\d{2,4})?\b\s*$/, "")
+    .replace(/\bGr\.?\s*(?=(I{1,3}|IV|V|\d)\b)/g, "Grade ").replace(/\s+-\s*\d\s*$/, "")
+    // notification numbers ("662/2022") and a year at the end
+    .replace(/\s*\b\d{1,4}\/20\d\d\b/g, "").replace(/\s*[-–]?\s*\b20\d\d(-\d{2,4})?\b\s*$/, "")
     // the row's grey line says these; "Full Time" is not a post ("ESIC Full Time Recruitment")
     .replace(/\b(full[- ]time\s*\/\s*part[- ]time|full[- ]time|part[- ]time)\s*/gi, "").replace(/\bcontractual\s+/gi, "")
     .replace(/\s*,?\s*\badvt\.?(\s*no\.?)?[\s/]*$/i, "").replace(/\s*,?\s*post\s+code\s*$/i, "");
@@ -176,11 +195,14 @@ function shorterPosts(post: string): string[] {
 export function jobSeoTitle(job: JobNotification): string {
   const body = seoBody(job);
   const code = (job.orgShortCode || "").split(" · ")[0].trim();
-  const post = seoPost(job, body);
+  let post = seoPost(job, body);
   if (!post) return jobSeoTitleOld(job);
+  // a year inside the name ("First Division Assistant, 2026 (KK)") goes to its place after "Recruitment"
+  const inner = post.match(/,?\s+(20\d\d(?:-\d{2,4})?)(?=\s*\(|\s*$)/);
+  if (inner) post = tidy(post.replace(inner[0], "").replace(/\s{2,}/g, " ").trim());
   // the year the notice's name prints ("2027", "2026-27"); none added when the post keeps one ("Exam-2026 in CAPFs")
-  const printed = (tidy(seoName(job)).match(/\b20\d\d(-\d{2,4})?\b/) || [])[0];
-  const year = /\b20\d\d\b/.test(post) ? "" : printed || jobYear(job);
+  const printed = (tidy(seoName(job)).match(/(?<![/\d])\b20\d\d(-\d{2,4})?\b/) || [])[0];
+  const year = /\b20\d\d\b/.test(post) ? "" : inner?.[1] || printed || jobYear(job);
   const state = job.isCentral || job.stateSlug === "central" ? "" : getStateBySlug(job.stateSlug)?.name || "";
   const exam = /\bexam(ination)?s?\b/i.test(post);
   const kind = exam ? "Notification" : "Recruitment";
@@ -200,13 +222,19 @@ export function jobSeoTitle(job: JobNotification): string {
     const codePost = code && code !== body && body.length > code.length && !has(p, code) ? `${code} ${p}` : bodyPost;
     return [withState, bodyPost, codePost];
   };
-  const forms = shorterPosts(post);
+  // the short form people search beside the name ("KEA FDA recruitment"), when there is room
+  const abbr = SHORT_FORMS.find(([re, a]) => re.test(post as string) && !new RegExp(`\\b${a}\\b`).test(post as string));
+  // not before a bracket of its own ("Junior Engineer (Civil)" stays), except the KK/RPC cadre
+  const abbrFits = abbr && !new RegExp(`${abbr[0].source}\\s*\\((?!KK|RPC|HK|NKK|Non-KK)`, "i").test(post);
+  const withAbbr = abbr && abbrFits ? post.replace(abbr[0], (m) => `${m} (${abbr[1]})`) : "";
+  const forms = withAbbr ? [withAbbr, ...shorterPosts(post)] : shorterPosts(post);
   // the posts count goes before the state; the state before the post's own words
   for (const p of forms) {
     for (const n of names(p)) {
       for (const tail of tails) {
         const t = `${n} ${kind}${year ? ` ${year}` : ""}${tail}`;
-        if (t.length <= SEO_TITLE_MAX) return t;
+        // the short form's few extra characters are worth it ("KEA First Division Assistant (FDA) (KK) …")
+        if (t.length <= SEO_TITLE_MAX + (p === withAbbr ? 5 : 0)) return t;
       }
     }
   }
