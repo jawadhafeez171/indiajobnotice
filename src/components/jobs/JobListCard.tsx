@@ -317,7 +317,37 @@ function rowTitleRaw(job: JobNotification): string {
     const shortNoCode = code && (short === code || short.startsWith(code + " ")) ? short.slice(code.length + 1) : short;
     t = postList || (shortNoCode.length >= 6 ? shortNoCode : withNo);
   }
+  t = englishName(t);
   return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+// Indic scripts (Devanagari to Sinhala) with joiners and the spaces between their words
+const INDIC_RUN = /[ऀ-෿][ऀ-෿‌‍\s.]*/g;
+// how a notice says its group and cadre, which the row shows on its own ("· Kalyana Karnataka (KK)")
+// only at the end of the name, where nothing else depends on it ("… under Kalyana Karnataka Region (371-J …)" stays)
+const GROUP_AND_REGION = [
+  /,?\s*(?:in\s+(?:the\s+)?)?(?:kalyana[\s-]*karnataka|rest\s+of\s+karnataka)\s+region\s*$/i,
+  /\s+(?:vacant\s+)?posts?\s+in\s+group[\s-]*[a-d]\s*$/i,
+];
+/**
+ * The English name when the notice gives one beside the regional name ("ಜವಳಿ ತನಿಖಾಧಿಕಾರಿ (Textile Inspector)" ->
+ * "Textile Inspector"), without the group and region wording the row says apart ("Textile Inspector posts in
+ * Group-C, Kalyana-Karnataka region" -> "Textile Inspector"). 4 Dec, owner: the two halves of KEA's Textile
+ * Inspector recruitment read as two different jobs. A name with no English is left as it is.
+ */
+export function englishName(t: string): string {
+  let s = t;
+  const latin = s.replace(INDIC_RUN, " ");
+  // English words of a name ("more" of "+3 more" is not one): none -> the regional name stays
+  const words = (latin.replace(/\+\d+\s+more\b/gi, " ").match(/[A-Za-z]{3,}/g) || []);
+  if (words.length && latin.trim() !== s.trim()) {
+    s = latin.replace(/\(\s*[,;/-]*\s*\)/g, " ").replace(/\s{2,}/g, " ").trim().replace(/^[\s,;:–—/-]+/, "")
+      .replace(/^\(([^()]*)\)/, "$1").replace(/\(\s*$/, "").trim();
+  }
+  const before = s;
+  for (const re of GROUP_AND_REGION) s = s.replace(re, " ");
+  s = s.replace(/\s+([,)])/g, "$1").replace(/\s{2,}/g, " ").replace(/^[\s,;:–—-]+|[\s,;:–—(-]+$/g, "").trim();
+  return s.length >= 4 ? s : before;
 }
 
 /** "in 3 days" / "Tomorrow" / "Today" for an exam date. */
