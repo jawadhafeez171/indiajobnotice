@@ -650,17 +650,35 @@ const slashes = (v: React.ReactNode) =>
     ? v.split("/").map((part, i) => <React.Fragment key={i}>{i > 0 && <>/<wbr /></>}{part}</React.Fragment>)
     : v;
 
+// Labels that were H3 headings before the page became one table (20 Nov): the first of each kind is a heading again,
+// looking exactly like the other labels (5 Dec, owner's choice). Searches ask for them: "fire station officer
+// qualification in karnataka" was the site's most-shown search.
+const HEADING_KINDS: [string, RegExp][] = [
+  ["age", /^Age limit\b/], ["qual", /^Qualification\b/], ["fee", /^Application fee$/], ["apply", /^How to apply$/],
+];
+
 function Rows({ rows }: { rows: Row[] }) {
   const th = "px-2.5 sm:px-3 py-2.5 text-left text-[13px] sm:text-sm [overflow-wrap:break-word]";
   const td = "px-2.5 sm:px-3 py-2.5 text-[15px] leading-snug [overflow-wrap:break-word]";
+  const used = new Set<string>();
+  const heading = (r: Row) => {
+    if (typeof r.label !== "string" || r.stack) return false;
+    const kind = HEADING_KINDS.find(([, re]) => re.test(r.label as string))?.[0];
+    if (!kind || used.has(kind)) return false;
+    used.add(kind);
+    return true;
+  };
+  // an H3 that looks like the label around it
+  const label = (r: Row, text: React.ReactNode) =>
+    heading(r) ? <h3 className="m-0 inline [font:inherit] [color:inherit]">{text}</h3> : text;
   return (
     <>
       {rows.map((r) => r.sub ? (
         <tr key={r.key}>
-          <th colSpan={2} scope="colgroup" className="bg-subtle px-3 py-2 text-left text-[13px] font-bold text-ink">{r.label}</th>
+          <th colSpan={2} scope="colgroup" className="bg-subtle px-3 py-2 text-left text-[13px] font-bold text-ink">{label(r, r.label)}</th>
         </tr>
       ) : r.value === null ? (
-        <tr key={r.key}><th colSpan={2} scope="colgroup" className="px-3 pt-3 pb-1 text-left text-[13px]">{r.label}</th></tr>
+        <tr key={r.key}><th colSpan={2} scope="colgroup" className="px-3 pt-3 pb-1 text-left text-[13px]">{label(r, r.label)}</th></tr>
       ) : (
         <React.Fragment key={r.key}>
           {r.stack && (
@@ -673,7 +691,7 @@ function Rows({ rows }: { rows: Row[] }) {
             </tr>
           )}
           <tr className={`align-top ${r.stack ? "hidden sm:table-row" : ""} ${r.strong ? "bg-saffron-tint" : ""}`}>
-            <th scope="row" lang="en" className={`${th} hyphens-auto ${r.strong ? "font-bold text-ink" : "font-normal text-ink-2"}`}>{slashes(r.label)}</th>
+            <th scope="row" lang="en" className={`${th} hyphens-auto ${r.strong ? "font-bold text-ink" : "font-normal text-ink-2"}`}>{label(r, slashes(r.label))}</th>
             <td className={`${td} ${r.strong ? "text-base font-semibold text-ink" : "text-ink"}`}>{r.value}</td>
           </tr>
         </React.Fragment>
