@@ -336,7 +336,16 @@ export default async function StateHomePage({ params }: PageProps) {
 
         {ownOpen && <StateBoardsSection stateSlug={state.slug} stateName={state.name} compact />}
         {/* every open notice as a plain link (for crawlers and printing), after everything a reader decides on */}
-        {ownOpen && <OpenJobLinks jobs={listJobs} heading={`All open ${state.name} government job notifications`} />}
+        {/* ...and the state's recruitments under way, which the tabs load in the browser (6 Dec: restored links) */}
+        <OpenJobLinks
+          jobs={ownOpen ? listJobs : []}
+          heading={`All ${state.name} government job notifications`}
+          more={[
+            { label: "Exams and admit cards", jobs: underWay.filter((j) => j.status === "ADMIT_CARD_OUT" || nextExamDate(j) !== null) },
+            { label: "Results", jobs: underWay.filter((j) => j.status === "RESULT_OUT") },
+            { label: "Other recruitments under way", jobs: underWayRest },
+          ]}
+        />
       </main>
 
       <Footer openStates />
