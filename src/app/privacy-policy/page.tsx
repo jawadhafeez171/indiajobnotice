@@ -78,7 +78,7 @@ export default function PrivacyPolicyPage() {
               or by blocking cookies in your browser settings. We also use Vercel Web Analytics, which counts page views without cookies.
             </li>
             <li>
-              <strong>Account (optional):</strong> If you sign in, we keep your email address, your name and profile picture address when you sign in with Google, the date the account was made, and the IDs of the jobs you save. Sign-in codes are sent by email through Resend, our email provider. To limit abuse we record, for one day, when a code was sent or a wrong code was entered, with the email address and IP address. You can delete your account on the Your account page; your email, name and the saved jobs kept with the account are then removed.
+              <strong>Account (optional):</strong> Signing in is with Google. If you sign in, we keep the email address, name and profile picture address Google gives us, the date the account was made, and the IDs of the jobs you save. You can delete your account on the Your account page; your email, name and the saved jobs kept with the account are then removed.
             </li>
             <li>
               <strong>Direct Correspondence:</strong> If you contact our editorial team via email (e.g., to report an errata or request assistance), we may retain your email address and message history solely to reply and correct the circular. We never share or sell correspondence lists.

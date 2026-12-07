@@ -1,4 +1,4 @@
--- Accounts (8 Dec 2026, owner's choice): optional sign-in (Google or a code by email, Auth.js) and saved jobs
+-- Accounts (8 Dec 2026, owner's choice): optional sign-in (Google, Auth.js) and saved jobs
 -- kept with the account. Run once as the database owner (the agent's DATABASE_URL); safe to run again.
 -- The site reaches these tables as role site_app (ACCOUNTS_DATABASE_URL), which can touch nothing else.
 -- The role itself is made by hand: CREATE ROLE site_app LOGIN PASSWORD '...';
@@ -52,20 +52,11 @@ CREATE TABLE IF NOT EXISTS saved_jobs (
   PRIMARY KEY (user_id, job_id)
 );
 
--- sign-in limits: codes sent and wrong codes per email address / IP, kept one day
-CREATE TABLE IF NOT EXISTS auth_attempts (
-  id BIGSERIAL PRIMARY KEY,
-  key TEXT NOT NULL,
-  kind TEXT NOT NULL,
-  at TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-CREATE INDEX IF NOT EXISTS auth_attempts_key ON auth_attempts (kind, key, at);
-
 -- Supabase's public API sees none of it; site_app sees only these tables
 DO $$
 DECLARE t TEXT;
 BEGIN
-  FOREACH t IN ARRAY ARRAY['users', 'accounts', 'sessions', 'verification_token', 'saved_jobs', 'auth_attempts'] LOOP
+  FOREACH t IN ARRAY ARRAY['users', 'accounts', 'sessions', 'verification_token', 'saved_jobs'] LOOP
     EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t);
     EXECUTE format('REVOKE ALL ON %I FROM PUBLIC', t);
     IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN EXECUTE format('REVOKE ALL ON %I FROM anon', t); END IF;
@@ -75,4 +66,7 @@ BEGIN
     EXECUTE format('CREATE POLICY site_app_all ON %I FOR ALL TO site_app USING (true) WITH CHECK (true)', t);
   END LOOP;
 END $$;
-GRANT USAGE, SELECT ON SEQUENCE users_id_seq, accounts_id_seq, sessions_id_seq, auth_attempts_id_seq TO site_app;
+GRANT USAGE, SELECT ON SEQUENCE users_id_seq, accounts_id_seq, sessions_id_seq TO site_app;
+
+-- the email-code sign-in was dropped the same day (owner's choice)
+DROP TABLE IF EXISTS auth_attempts;

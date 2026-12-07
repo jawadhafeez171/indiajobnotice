@@ -17,18 +17,16 @@ export default async function AccountPage() {
   const id = Number(session?.user?.id);
   if (!Number.isInteger(id) || id <= 0) redirect("/signin");
   const db = accountsPool();
-  const [user, saved, linked] = await Promise.all([
+  const [user, saved] = await Promise.all([
     db.query("SELECT name, email, created_at FROM users WHERE id = $1", [id]),
     db.query("SELECT count(*)::int AS n FROM saved_jobs WHERE user_id = $1", [id]),
-    db.query("SELECT provider FROM accounts WHERE \"userId\" = $1", [id]),
   ]);
   if (!user.rowCount) redirect("/signin");
   const u = user.rows[0] as { name: string | null; email: string; created_at: Date };
-  const google = linked.rows.some((r) => r.provider === "google");
   const rows: [string, string][] = [
     ["Email", u.email],
     ...(u.name ? [["Name", u.name] as [string, string]] : []),
-    ["Signs in with", google ? "Google or an email code" : "An email code"],
+    ["Signs in with", "Google"],
     ["Saved jobs", String(saved.rows[0].n)],
     ["Account made", dateIST(new Date(u.created_at))],
   ];

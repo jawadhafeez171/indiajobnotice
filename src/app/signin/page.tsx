@@ -4,8 +4,7 @@ import { Navbar } from "@/components/common/Navbar";
 import { Footer } from "@/components/common/Footer";
 import { SignInForm } from "@/components/account/SignInForm";
 
-// Sign in (8 Dec 2026, owner's choice): optional; it keeps saved jobs on every device. Google, or a 6-digit code
-// by email. Not for search.
+// Sign in (8 Dec 2026, owner's choice): optional; it keeps saved jobs on every device. Google only. Not for search.
 export const metadata = {
   title: "Sign in",
   description: "Sign in to India Job Notice to keep your saved jobs on every device.",
@@ -33,7 +32,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
         </p>
         <SignInForm next={next} error={error} />
         <p className="mt-8 text-[13px] text-muted leading-relaxed">
-          We keep only your email address, your name (from Google) and the jobs you save. You can delete your account at any
+          We keep only your email address and name from Google, and the jobs you save. You can delete your account at any
           time. See the <a href="/privacy-policy" className="text-navy underline">privacy policy</a>.
         </p>
       </main>
