@@ -8,7 +8,7 @@ import { AdminNav, Bar, Section, Stat, Table } from "@/components/admin/AdminUI"
 export const dynamic = "force-dynamic";
 
 // the agent's monthly limit for model spend (EXTRACT_MONTHLY_CAP_USD on the server)
-const CAP = Number(process.env.ADMIN_SPEND_CAP || 12);
+const CAP = Number(process.env.ADMIN_SPEND_CAP || 20);
 
 /** review_reasons is stored as a JSON list of sentences */
 function reasons(raw: string | null): string {
