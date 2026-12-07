@@ -683,10 +683,13 @@ export function JobRow({ job, exam, action, title, showStage = false, note, hide
   const engagement = engagementLabel(job);
   // the posts figure comes first and is never cut (1 Dec critique: "Departmental · 1,1…"); the words after it give way
   const posts = job.totalVacancies ? `${job.totalVacancies.toLocaleString("en-IN")} post${job.totalVacancies === 1 ? "" : "s"}` : null;
+  // the state is shown on phones too (8 Dec, owner): it comes right after the posts, before the words that may be cut;
+  // not when the body's label already names it ("APPSC · Andhra Pradesh")
+  const place = hidePlace ? null : placeLabel(job);
   const meta = [
     { text: showStage ? style.label : null },
+    { text: place && !job.orgShortCode.includes(place) ? place : null },
     { text: engagement, strong: true },
-    { text: hidePlace ? null : placeLabel(job), wide: true },
     { text: termsLabel(job), wide: true },
   ].filter((m) => m.text);
   // line 3, who can apply, never cut off (30 Nov re-critique: 29% of phone rows lost the age to "…")
@@ -716,7 +719,8 @@ export function JobRow({ job, exam, action, title, showStage = false, note, hide
                 const firstOnPhone = !posts && !m.wide && meta.slice(0, i).every((x) => x.wide);
                 return (
                   <span key={m.text} className={m.wide ? "hidden sm:inline" : undefined}>
-                    {(posts || i > 0) && (firstOnPhone ? <span className="hidden sm:inline"> · </span> : " · ")}
+                    {/* a no-break space first: the line's own box drops a plain leading space ("160 posts· AP") */}
+                    {(posts || i > 0) && (firstOnPhone ? <span className="hidden sm:inline">{" · "}</span> : " · ")}
                     {"strong" in m && m.strong ? <b className="font-semibold text-ink-2">{m.text}</b> : m.text}
                   </span>
                 );
