@@ -24,7 +24,7 @@ export const metadata: Metadata = {
 };
 
 export default function PrivacyPolicyPage() {
-  const lastUpdated = "November 24, 2026";
+  const lastUpdated = "December 8, 2026";
 
   return (
     <div className="min-h-screen flex flex-col bg-canvas">
@@ -65,7 +65,7 @@ export default function PrivacyPolicyPage() {
             1. Information We Collect
           </h2>
           <p>
-            IndiaJobNotice.com is engineered for anonymous, friction-free browsing. We do not require users to register accounts, share phone numbers, or submit identity proofs (such as Aadhaar, PAN, or voter IDs) to read gazettes or use our eligibility tools.
+            Everything on IndiaJobNotice.com can be used without an account. Signing in is optional and only keeps your saved jobs on every device. We never ask for phone numbers or identity proofs (such as Aadhaar, PAN, or voter IDs).
           </p>
           <ul className="list-disc pl-5 space-y-2 text-xs text-ink-2">
             <li>
@@ -76,6 +76,9 @@ export default function PrivacyPolicyPage() {
               <a href="https://policies.google.com/technologies/partner-sites" className="text-navy underline" target="_blank" rel="noopener noreferrer">How Google uses information from sites that use its services</a>. You can block it with the{" "}
               <a href="https://tools.google.com/dlpage/gaoptout" className="text-navy underline" target="_blank" rel="noopener noreferrer">Google Analytics opt-out browser add-on</a>{" "}
               or by blocking cookies in your browser settings. We also use Vercel Web Analytics, which counts page views without cookies.
+            </li>
+            <li>
+              <strong>Account (optional):</strong> If you sign in, we keep your email address, your name and profile picture address when you sign in with Google, the date the account was made, and the IDs of the jobs you save. Sign-in codes are sent by email through Resend, our email provider. To limit abuse we record, for one day, when a code was sent or a wrong code was entered, with the email address and IP address. You can delete your account on the Your account page; your email, name and the saved jobs kept with the account are then removed.
             </li>
             <li>
               <strong>Direct Correspondence:</strong> If you contact our editorial team via email (e.g., to report an errata or request assistance), we may retain your email address and message history solely to reply and correct the circular. We never share or sell correspondence lists.
@@ -137,7 +140,10 @@ export default function PrivacyPolicyPage() {
           </p>
           <ul className="list-disc pl-5 space-y-1.5 text-xs text-ink-2">
             <li>
-              <strong>Pinned Notices (Watchlist):</strong> When you click the bookmark pin on a notification, that ID is saved locally on your device via <code>localStorage</code> so you can review saved circulars. This never leaves your device and is not transmitted to our servers.
+              <strong>Saved jobs:</strong> When you save a job, its ID is kept on your device via <code>localStorage</code>. If you are not signed in, it never leaves your device. If you are signed in, the list is also kept with your account so it is the same on every device.
+            </li>
+            <li>
+              <strong>Sign-in cookies:</strong> When you sign in, we set a cookie that keeps you signed in (for up to 60 days, or until you sign out) and a small cookie that tells our pages to load your account. They are not used for advertising or tracking.
             </li>
             <li>
               <strong>State Filter Preferences:</strong> Used to remember your preferred state or district hub for rapid navigation.

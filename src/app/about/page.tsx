@@ -48,7 +48,7 @@ export default function AboutPage() {
             {/* the first thing a careful reader asks: is this the government, and will it ask for money */}
             <p className="flex max-w-prose items-start gap-2 rounded-lg border border-saffron-line bg-saffron-tint px-3 py-2.5 text-sm text-ink">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-saffron" aria-hidden />
-              <span><b>Not a government website.</b> Free to use, no sign-up; jobs you save stay on your own phone. We never ask for money or bank details.</span>
+              <span><b>Not a government website.</b> Free to use, and nothing needs an account; signing in only keeps your saved jobs on every device. We never ask for money or bank details.</span>
             </p>
           </div>
         </section>

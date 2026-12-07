@@ -10,6 +10,7 @@ import { BrandLogo } from "./BrandLogo";
 import { StateSelectorModal } from "./StateSelectorModal";
 import { StateQuickStrip } from "./StateQuickStrip";
 import { WatchlistDrawer } from "./WatchlistDrawer";
+import { AccountButton, AccountMenuRow } from "@/components/account/AccountButton";
 import { TelegramLogo, WhatsAppLogo, InstagramLogo, YouTubeLogo, INSTAGRAM_URL, YOUTUBE_URL } from "./SocialIcons";
 import { useWatchlist } from "@/lib/watchlist";
 import { getStateBySlug } from "@/config/states";
@@ -145,7 +146,7 @@ export function Navbar({ currentStateSlug, compact = false }: Props) {
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <div className="flex items-center justify-between gap-3 h-16">
             {/* Logo */}
-            <a href={getCentralPortalUrl()} className="flex flex-col justify-center min-h-[48px] min-w-0 shrink group hover:opacity-95" title="India Job Notice home">
+            <a href={getCentralPortalUrl()} className="flex flex-col justify-center min-h-[48px] min-w-0 shrink xl:shrink-0 group hover:opacity-95" title="India Job Notice home">
               <BrandLogo variant="light" height={22} sizeClass="h-[17px] sm:h-[22px]" />
               <span className="mt-0.5 text-[11px] sm:text-[12px] leading-none font-semibold tracking-wide text-on-navy whitespace-nowrap">
                 Verified government job alerts
@@ -153,7 +154,7 @@ export function Navbar({ currentStateSlug, compact = false }: Props) {
             </a>
 
             {/* Desktop Navigation */}
-            <nav className="hidden lg:flex items-center gap-0.5 xl:gap-2 text-[13px] xl:text-sm text-white/90 font-semibold">
+            <nav className="hidden lg:flex items-center gap-0.5 xl:gap-1 2xl:gap-2 text-[13px] xl:text-sm text-white/90 font-semibold">
               <a
                 href={jobsHref}
                 aria-current={onJobs ? "page" : undefined}
@@ -205,11 +206,12 @@ export function Navbar({ currentStateSlug, compact = false }: Props) {
                   href={TELEGRAM}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-1.5 px-3 min-h-[40px] rounded-lg border border-white/35 text-white hover:bg-white/10 transition-colors whitespace-nowrap"
+                  className="flex items-center justify-center gap-1.5 w-10 xl:w-auto xl:px-3 min-h-[40px] rounded-lg border border-white/35 text-white hover:bg-white/10 transition-colors whitespace-nowrap"
                   title="Free job alerts on Telegram"
+                  aria-label="Free job alerts on Telegram"
                 >
                   <TelegramLogo className="w-4 h-4 text-[#5BB8F0]" />
-                  <span>Telegram</span>
+                  <span className="hidden xl:inline" aria-hidden>Telegram</span>
                 </a>
                 <a
                   href={INSTAGRAM_URL}
@@ -234,6 +236,7 @@ export function Navbar({ currentStateSlug, compact = false }: Props) {
                     </span>
                   )}
                 </button>
+                <AccountButton />
               </span>
             </nav>
 
@@ -372,6 +375,9 @@ export function Navbar({ currentStateSlug, compact = false }: Props) {
                   )}
                   <ChevronRight className="w-4 h-4 text-faint" />
                 </button>
+              </li>
+              <li>
+                <AccountMenuRow onNavigate={close} />
               </li>
             </ul>
 
