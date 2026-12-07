@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireAdmin, whenIST, dayLabel, todayIST, usd } from "@/lib/admin";
 import { accountsPool } from "@/lib/accounts-db";
 import { AdminNav, Bar, Section, Stat, Table } from "@/components/admin/AdminUI";
@@ -119,7 +120,7 @@ export default async function AdminHealth() {
         </Section>
       </div>
 
-      <Section title="Waiting for approval" note={<>{waiting > pending.rowCount! ? `The newest ${pending.rowCount} of ${waiting}. ` : ""}Approve or reject them on <a href="/admin/notices" className="text-navy underline">Notices</a> or in Telegram.</>}>
+      <Section title="Waiting for approval" note={<>{waiting > pending.rowCount! ? `The newest ${pending.rowCount} of ${waiting}. ` : ""}Approve or reject them on <Link prefetch={false} href="/admin/notices" className="text-navy underline">Notices</Link> or in Telegram.</>}>
         <Table head={["Item", "Notice", "State", "Why held", "Made"]}
           rows={pending.rows.map((r) => [r.discovered_item_id ?? r.id, <span key="t"><b>{r.title}</b><br /><span className="text-muted">{r.organisation}</span></span>,
             r.state_slug, <span key="w" className="text-[13px] text-ink-2">{reasons(r.review_reasons)}</span>, whenIST(r.created_at)])}

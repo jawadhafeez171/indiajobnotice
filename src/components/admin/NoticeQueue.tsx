@@ -94,6 +94,7 @@ export function NoticeQueue({ rows, mode }: { rows: QueueRow[]; mode: "pending" 
               <div className="flex flex-wrap gap-x-4 text-[13px]">
                 <a href={r.pdf} target="_blank" rel="noopener noreferrer" className="text-navy underline">Official notice</a>
                 {r.page && <a href={r.page} target="_blank" rel="noopener noreferrer" className="text-navy underline">Job page</a>}
+                <a href={`/admin/notices/${r.item}`} className="text-navy underline font-semibold">Edit facts</a>
               </div>
             </div>
             <div className="flex shrink-0 flex-col gap-1.5">
