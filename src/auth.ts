@@ -7,8 +7,17 @@ import { accountsPool } from "@/lib/accounts-db";
 // are signed cookies (JWT), so a page view needs no database call; the database holds users, their linked Google
 // accounts and saved jobs.
 
+// Google's tokens are not kept: we never call Google for the user, so only the link to the Google account is stored
+const base = PostgresAdapter(accountsPool());
+const adapter: typeof base = {
+  ...base,
+  linkAccount: (account) => base.linkAccount!({
+    ...account, access_token: undefined, refresh_token: undefined, id_token: undefined, expires_at: undefined, scope: undefined,
+  }),
+};
+
 export const { handlers, auth, signIn, signOut } = NextAuth({
-  adapter: PostgresAdapter(accountsPool()),
+  adapter,
   session: { strategy: "jwt", maxAge: 60 * 24 * 60 * 60 },
   pages: { signIn: "/signin", error: "/signin" },
   providers: [Google],
