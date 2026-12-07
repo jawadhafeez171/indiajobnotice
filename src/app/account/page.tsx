@@ -4,6 +4,7 @@ import { accountsPool } from "@/lib/accounts-db";
 import { Navbar } from "@/components/common/Navbar";
 import { Footer } from "@/components/common/Footer";
 import { AccountActions } from "@/components/account/AccountActions";
+import { adminEmail } from "@/lib/admin";
 
 // Your account (8 Dec 2026): what is kept, sign out, delete. Not for search.
 export const metadata = { title: "Your account", robots: { index: false, follow: false } };
@@ -47,6 +48,11 @@ export default async function AccountPage() {
           Jobs you save on any phone or computer where you are signed in are kept here.{" "}
           <a href="/my-jobs" className="text-navy underline">Open My jobs</a>
         </p>
+        {(await adminEmail()) && (
+          <p className="mt-4 text-sm">
+            <a href="/admin" className="font-bold text-navy underline">Admin pages</a>
+          </p>
+        )}
         <AccountActions />
       </main>
       <Footer />
