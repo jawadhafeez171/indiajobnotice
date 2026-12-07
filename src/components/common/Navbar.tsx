@@ -206,12 +206,11 @@ export function Navbar({ currentStateSlug, compact = false }: Props) {
                   href={TELEGRAM}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center justify-center gap-1.5 w-10 xl:w-auto xl:px-3 min-h-[40px] rounded-lg border border-white/35 text-white hover:bg-white/10 transition-colors whitespace-nowrap"
+                  className="flex items-center justify-center w-10 min-h-[40px] rounded-lg border border-white/35 text-white hover:bg-white/10 transition-colors"
                   title="Free job alerts on Telegram"
                   aria-label="Free job alerts on Telegram"
                 >
                   <TelegramLogo className="w-4 h-4 text-[#5BB8F0]" />
-                  <span className="hidden xl:inline" aria-hidden>Telegram</span>
                 </a>
                 <a
                   href={INSTAGRAM_URL}
@@ -225,13 +224,13 @@ export function Navbar({ currentStateSlug, compact = false }: Props) {
                 </a>
                 <button
                   onClick={() => setIsWatchlistOpen(true)}
-                  className="relative flex items-center gap-1.5 px-3 min-h-[40px] rounded-lg border border-white/35 text-white hover:bg-white/10 transition-colors whitespace-nowrap"
+                  className="relative flex items-center justify-center w-10 min-h-[40px] rounded-lg border border-white/35 text-white hover:bg-white/10 transition-colors"
                   title="Jobs you saved"
+                  aria-label={savedCount > 0 ? `Saved jobs (${savedCount})` : "Saved jobs"}
                 >
                   <Bookmark className={`w-4 h-4 ${savedCount > 0 ? "fill-saffron-bright text-saffron-bright" : ""}`} />
-                  <span>Saved</span>
                   {savedCount > 0 && (
-                    <span className="px-1.5 py-0.5 rounded-full text-[11px] font-bold bg-saffron-solid text-white leading-none">
+                    <span className="absolute -top-1.5 -right-1.5 min-w-4 h-4 px-1 rounded-full bg-saffron-solid text-white text-[10px] font-bold flex items-center justify-center leading-none" aria-hidden>
                       {savedCount}
                     </span>
                   )}

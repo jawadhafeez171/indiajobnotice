@@ -32,9 +32,9 @@ export function AccountButton() {
   }
   return (
     <Link prefetch={false} href={signInHref(path)} title="Sign in to keep your saved jobs on every device" aria-label="Sign in"
-      className="flex items-center justify-center gap-1.5 w-10 2xl:w-auto 2xl:px-3 min-h-[40px] rounded-lg border border-white/35 text-white hover:bg-white/10 transition-colors whitespace-nowrap">
+      className="flex items-center justify-center gap-1.5 px-3.5 min-h-[40px] rounded-lg border border-white/35 text-white hover:bg-white/10 transition-colors whitespace-nowrap">
       <UserRound className="w-4 h-4" aria-hidden />
-      <span className="hidden 2xl:inline">Sign in</span>
+      <span>Sign in</span>
     </Link>
   );
 }
