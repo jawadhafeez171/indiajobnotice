@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 // Plain building blocks for the admin pages: a stat, a section and a bordered table (the site's own tokens).
 
-export function AdminNav({ here }: { here: "users" | "health" }) {
+export function AdminNav({ here }: { here: "users" | "notices" | "health" }) {
   const tab = (href: string, label: string, on: boolean) => (
     <Link prefetch={false} href={href} aria-current={on ? "page" : undefined}
       className={`px-3.5 min-h-[40px] flex items-center rounded-lg text-sm font-bold ${on ? "bg-navy-solid text-white" : "border border-line bg-surface text-ink hover:border-navy"}`}>
@@ -13,6 +13,7 @@ export function AdminNav({ here }: { here: "users" | "health" }) {
   return (
     <nav className="flex flex-wrap gap-2" aria-label="Admin pages">
       {tab("/admin", "Users", here === "users")}
+      {tab("/admin/notices", "Notices", here === "notices")}
       {tab("/admin/health", "Agent health", here === "health")}
     </nav>
   );

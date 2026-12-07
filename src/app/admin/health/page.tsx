@@ -119,7 +119,7 @@ export default async function AdminHealth() {
         </Section>
       </div>
 
-      <Section title="Waiting for approval" note={`${waiting > pending.rowCount! ? `The newest ${pending.rowCount} of ${waiting}. ` : ""}Approve or reject in Telegram for now; buttons here come in the next step.`}>
+      <Section title="Waiting for approval" note={<>{waiting > pending.rowCount! ? `The newest ${pending.rowCount} of ${waiting}. ` : ""}Approve or reject them on <a href="/admin/notices" className="text-navy underline">Notices</a> or in Telegram.</>}>
         <Table head={["Item", "Notice", "State", "Why held", "Made"]}
           rows={pending.rows.map((r) => [r.discovered_item_id ?? r.id, <span key="t"><b>{r.title}</b><br /><span className="text-muted">{r.organisation}</span></span>,
             r.state_slug, <span key="w" className="text-[13px] text-ink-2">{reasons(r.review_reasons)}</span>, whenIST(r.created_at)])}
