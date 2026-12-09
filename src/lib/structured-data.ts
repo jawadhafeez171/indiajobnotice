@@ -101,6 +101,12 @@ function employmentType(job: JobNotification): string | undefined {
   return "FULL_TIME";
 }
 
+/** When the page's facts last changed (the agent records it), else the day the notice was read. */
+function modifiedIso(job: JobNotification): string {
+  const at = Date.parse((job.modifiedAt || "").replace(" ", "T").replace(/([+-]\d\d)$/, "$1:00"));
+  return Number.isNaN(at) ? new Date(job.lastVerifiedDate || "2026-10-23").toISOString() : new Date(at).toISOString();
+}
+
 export function generateJobStructuredData(job: JobNotification, canonicalUrl: string) {
   // closed, or open-ended and long issued: no JobPosting (a stale posting is penalised by Google for Jobs)
   const isClosed = !hasJobPosting(job);
@@ -133,7 +139,7 @@ export function generateJobStructuredData(job: JobNotification, canonicalUrl: st
         description: jobPostingDescription(job),
         // a fixed date: the notice's own start date, else the day the site added it
         datePosted: new Date(job.notificationDate || job.applicationStartDate || job.lastVerifiedDate || "2026-10-30").toISOString(),
-        dateModified: new Date(job.lastVerifiedDate || "2026-10-23").toISOString(),
+        dateModified: modifiedIso(job),
         // the end of the last day in India; open-ended notices end NO_LAST_DATE_DAYS after issue (hasJobPosting)
         validThrough: job.applicationEndDate ? lastDayEnd(job.applicationEndDate) : undefined,
         ...(employmentType(job) ? { employmentType: employmentType(job) } : {}),
@@ -170,7 +176,7 @@ export function generateJobStructuredData(job: JobNotification, canonicalUrl: st
         name: job.title,
         description: jobSeoDescription(job),
         url: canonicalUrl,
-        dateModified: new Date(job.lastVerifiedDate || "2026-10-23").toISOString(),
+        dateModified: modifiedIso(job),
       };
 
   return {

@@ -5,7 +5,7 @@ import { Navbar } from "@/components/common/Navbar";
 import { Footer } from "@/components/common/Footer";
 import { JobDetailView } from "@/components/jobs/JobDetailView";
 import { usesJobPageV2 } from "@/config/job-page-v2";
-import { getJobCanonicalPath, getActiveOpportunities } from "@/data/jobs";
+import { getJobCanonicalPath, getActiveOpportunities, jobCard } from "@/data/jobs";
 import { getJobPage } from "@/lib/jobs-store";
 import { withBoard } from "@/lib/boards";
 import { jobSeoTitle, jobSeoDescription } from "@/lib/seo";
@@ -78,9 +78,9 @@ export default async function StateJobPage({ params }: Props) {
         <JobDetailView
           job={withBoard(job, allJobs)}
           stateSlug={resolvedParams.state}
-          activeJobs={getActiveOpportunities(allJobs, job.id, job.category, job.stateSlug, 3)}
-          related={getGenuinelyRelatedOpportunities(allJobs, job, 4)}
-          siblings={getSiblingNotices(allJobs, job)}
+          activeJobs={getActiveOpportunities(allJobs, job.id, job.category, job.stateSlug, 3).map(jobCard)}
+          related={getGenuinelyRelatedOpportunities(allJobs, job, 4).map((r) => ({ ...r, job: jobCard(r.job) }))}
+          siblings={getSiblingNotices(allJobs, job).map(jobCard)}
           blocks={usesJobPageV2(job.slug)}
         />
       </main>

@@ -71,12 +71,12 @@ async function loadJobs(): Promise<JobNotification[]> {
     console.warn("JOBS_DATABASE_URL is not set: no jobs to show");
     return [];
   }
-  const rows = await conn<{ data: string; at: string | null; source: string | null }[]>`
-    select n.data, coalesce(n.published_at, n.created_at)::text as at, s.slug as source
+  const rows = await conn<{ data: string; at: string | null; changed: string | null; source: string | null }[]>`
+    select n.data, coalesce(n.published_at, n.created_at)::text as at, n.site_changed_at::text as changed, s.slug as source
     from notices n left join site_sources s on s.id = n.source_id where n.status = 'published'
     order by coalesce(n.published_at, n.created_at) desc`;
   const jobs = rows.map((r) => ({ ...(JSON.parse(r.data) as JobNotification), publishedAt: r.at || undefined,
-    ...(r.source ? { source: r.source } : {}) }));
+    ...(r.changed ? { modifiedAt: r.changed } : {}), ...(r.source ? { source: r.source } : {}) }));
   if (dev) await saveSnapshot(jobs);
   return jobs;
 }
@@ -96,12 +96,13 @@ async function loadOne(slug: string): Promise<JobNotification | null> {
   if (dev) return (await loadJobs()).find((j) => j.slug.toLowerCase() === slug.toLowerCase()) || null;
   const conn = db();
   if (!conn) return null;
-  const rows = await conn<{ data: string; at: string | null; source: string | null }[]>`
-    select n.data, coalesce(n.published_at, n.created_at)::text as at, s.slug as source
+  const rows = await conn<{ data: string; at: string | null; changed: string | null; source: string | null }[]>`
+    select n.data, coalesce(n.published_at, n.created_at)::text as at, n.site_changed_at::text as changed, s.slug as source
     from notices n left join site_sources s on s.id = n.source_id
     where n.status = 'published' and lower(n.slug) = lower(${slug}) limit 1`;
   const r = rows[0];
-  return r ? { ...(JSON.parse(r.data) as JobNotification), publishedAt: r.at || undefined, ...(r.source ? { source: r.source } : {}) } : null;
+  return r ? { ...(JSON.parse(r.data) as JobNotification), publishedAt: r.at || undefined,
+    ...(r.changed ? { modifiedAt: r.changed } : {}), ...(r.source ? { source: r.source } : {}) } : null;
 }
 
 const cachedJob = (slug: string) => dev ? loadOne(slug)

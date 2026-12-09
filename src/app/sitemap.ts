@@ -45,6 +45,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     latestDay(
       [
         istDate(job.publishedAt),
+        istDate(job.modifiedAt),
         verifiedDay(job.lastVerifiedDate),
         ...(job.stages || []).map((s) => s.date),
       ],

@@ -8,6 +8,8 @@ import {
 } from "@/data/permanent-categories";
 
 import { YEAR } from "@/lib/year";
+import { getJobPostBreakdown } from "@/lib/exam-details";
+import { hiringOrganization } from "@/lib/seo";
 export interface TaxonomyLink {
   label: string;
   href: string;
@@ -261,9 +263,35 @@ export function getJobTaxonomyLinks(job: JobNotification): {
   return result;
 }
 
+/** Words that say nothing about the work on their own ("Assistant", "Grade", "Officer"): two posts sharing only these
+ *  are not alike. */
+const GENERIC_POST_WORDS = new Set((
+  "post posts grade group officer officers assistant assistants senior junior general various recruitment cadre level " +
+  "class division first second third staff technical non trainee trainees executive manager deputy chief head state " +
+  "service services department other and the for of in at to on local rest parent residual direct regular contract " +
+  "contractual vacancy vacancies backlog special supervisor associate member specialist").split(" "));
+
+/** The post names of a notice (its title when it lists none), normalised: "fire fighter", "staff nurse". */
+function postKeys(job: JobNotification): { names: Set<string>; words: Set<string> } {
+  const raw = getJobPostBreakdown(job).map((p) => p.postName);
+  const names = (raw.length ? raw : [job.shortTitle || job.title])
+    .map((n) => n.toLowerCase().replace(/\([^)]*\)/g, " ").replace(/\s+-\s+.*$/, "").replace(/[^a-z ]+/g, " ").replace(/\s+/g, " ").trim())
+    .filter(Boolean);
+  const words = new Set(names.flatMap((n) => n.split(" ")).filter((w) => w.length >= 4 && !GENERIC_POST_WORDS.has(w)));
+  return { names: new Set(names), words };
+}
+
+/** "same" when a post name matches, "similar" when they share a word that names the work (nurse, constable, fire). */
+function postLikeness(a: ReturnType<typeof postKeys>, b: ReturnType<typeof postKeys>): "same" | "similar" | null {
+  for (const n of a.names) if (b.names.has(n)) return "same";
+  for (const w of a.words) if (b.words.has(w)) return "similar";
+  return null;
+}
+
 /**
  * Returns genuinely related opportunities for a given job.
- * Scored by matching:
+ * Scored by matching (9 Dec, owner's job-page plan: the post and the department before the exam body):
+ * 0. Same or similar post within the same reach (Tier 0), then the same department an exam body recruits for
  * 1. Same recruiting commission / organisation (Tier 1)
  * 2. Same state administration (Tier 2)
  * 3. Same category / sector (Tier 3)
@@ -278,6 +306,9 @@ export function getGenuinelyRelatedOpportunities(
   // someone on an open notice is looking for jobs to apply to: only open (or opening) ones, never past
   // recruitments' results (11 Nov, owner's choice); a closed notice's page may still show its body's others
   const currentOpen = isOpenOrOpening(currentJob);
+  const posts = postKeys(currentJob);
+  const dept = hiringOrganization(currentJob).trim().toLowerCase();
+  const ownDept = dept !== currentJob.organization.trim().toLowerCase();   // an exam body recruiting for a department
 
   for (const candidate of jobs) {
     if (candidate.id === currentJob.id) continue;
@@ -293,7 +324,19 @@ export function getGenuinelyRelatedOpportunities(
     const sameOrg = generic
       ? candidate.organization.trim().toLowerCase() === currentJob.organization.trim().toLowerCase()
       : candidate.orgShortCode.toUpperCase() === currentJob.orgShortCode.toUpperCase();
-    if (sameOrg && currentJob.orgShortCode !== "Central") {
+    // the same reach: central with central, a state's with the same state's, or an all-India job on a state page
+    const reachable = candidate.isCentral === currentJob.isCentral
+      ? currentJob.isCentral || candidate.stateSlug === currentJob.stateSlug
+      : currentOpen && candidate.isCentral;
+    const like = reachable ? postLikeness(posts, postKeys(candidate)) : null;
+    const sameDept = ownDept && hiringOrganization(candidate).trim().toLowerCase() === dept;
+    // 0. Same or similar post, then the same department (another exam body or another round)
+    if (like || sameDept) {
+      score += like === "same" ? 60 : sameDept ? 55 : 52;
+      reason = like === "same" ? "Same post" : sameDept ? "Same department" : "Similar post";
+      type = sameOrg ? "organisation" : "sector";
+    }
+    else if (sameOrg && currentJob.orgShortCode !== "Central") {
       score += 50;
       reason = "Same organisation";
       type = "organisation";

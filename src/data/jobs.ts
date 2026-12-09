@@ -96,6 +96,9 @@ export interface JobNotification {
   currentStage?: string;
   /** When the site published this notice (database time), set by the loader. */
   publishedAt?: string;
+  /** When the facts this page shows last changed (the agent's notices.site_changed_at), set by the loader; absent when
+   *  unchanged since publishing. */
+  modifiedAt?: string;
   /** The agent's source that found it (its board page groups notices by this), set by the loader. */
   source?: string;
   /** Its board's page here, worked out by the server for the job page (the board list stays out of the browser). */
@@ -610,6 +613,28 @@ export function getJobBySlug(jobs: JobNotification[], slug: string): JobNotifica
 }
 
 /** Taking applications, or will from a stated date: a job people can still apply to. */
+/**
+ * A job as a link card on another job's page (related, open elsewhere, the other notice of a round): its page
+ * facts are left out, since every prop of the page is sent to the browser a second time (9 Dec: the four
+ * related jobs were 38 KB of the Fire Fighter page's 124 KB copy). Stages keep only what cards link to.
+ */
+export function jobCard(job: JobNotification): JobNotification {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { details, posts, howToApply, reservation, ageLimits, exams, updates, verificationSource, ...rest } = job;
+  return {
+    ...rest,
+    qualifications: [],
+    selectionProcess: [],
+    keyHighlights: [],
+    syllabusSummary: "",
+    salary: "",
+    ageRelaxation: "",
+    applicationFeeText: undefined,
+    ageLimitText: undefined,
+    stages: [...getStages(job, "admit_card"), ...getStages(job, "result")],
+  };
+}
+
 export function isOpenOrOpening(job: Pick<JobNotification, "status">): boolean {
   return job.status === "APPLY_OPEN" || job.status === "LAST_DATE_NEAR" || job.status === "UPCOMING";
 }
