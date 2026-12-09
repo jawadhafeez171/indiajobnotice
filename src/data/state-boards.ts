@@ -271,6 +271,7 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
      "board": "arunachal-pradesh-public-service-commission",
      "sources": [
       "arunachal-psc",
+      "arunachal-psc-advertisements",
       "arunachal-psc-notifications",
       "arunachal-psc-results"
      ]
@@ -287,7 +288,9 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
      "sources": [
       "apssb",
       "apssb-admit-cards",
+      "apssb-advertisement",
       "apssb-answer-keys",
+      "apssb-notice",
       "apssb-results"
      ]
     }
@@ -301,7 +304,8 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
      "url": "https://arunpol.nic.in/",
      "board": "arunachal-pradesh-police",
      "sources": [
-      "arunachal-police"
+      "arunachal-police",
+      "arunachal-police-advert"
      ]
     }
    ]
@@ -360,7 +364,8 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
      "url": "https://sebaonline.org/",
      "board": "adre",
      "sources": [
-      "assam-slrc"
+      "assam-slrc",
+      "assam-slrc-notifications"
      ]
     }
    ]
@@ -440,7 +445,8 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
      "url": "https://www.apdcl.org/",
      "board": "assam-power-distribution-co",
      "sources": [
-      "apdcl"
+      "apdcl",
+      "apdcl-career"
      ]
     },
     {
@@ -593,10 +599,11 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
    "bodies": [
     {
      "name": "Bihar Public Service Commission",
-     "url": "https://bpsc.bihar.gov.in/advertisement/",
+     "url": "https://bpsc.bihar.gov.in/whats-new/",
      "board": "bihar-public-service-commission",
      "sources": [
-      "bpsc"
+      "bpsc",
+      "bpsc-whats-new"
      ]
     }
    ]
@@ -628,6 +635,7 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
      "sources": [
       "btsc",
       "btsc-admit-cards",
+      "btsc-important-notices",
       "btsc-latest",
       "btsc-recruitments",
       "btsc-results"
@@ -668,7 +676,8 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
      "url": "https://csbc.bihar.gov.in/",
      "board": "central-selection-board-of-constable-bihar",
      "sources": [
-      "csbc"
+      "csbc",
+      "csbc-newsgroup"
      ]
     }
    ]
@@ -1056,7 +1065,11 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
      "url": "https://psc.cg.gov.in/",
      "board": "chhattisgarh-public-service-commission",
      "sources": [
-      "cgpsc"
+      "cgpsc",
+      "cgpsc-advertisement",
+      "cgpsc-modelanswer",
+      "cgpsc-notifications",
+      "cgpsc-result"
      ]
     }
    ]
@@ -1082,7 +1095,9 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
      "url": "https://cgpolice.gov.in/",
      "board": "chhattisgarh-police",
      "sources": [
-      "cg-police"
+      "cg-police",
+      "cg-police-advertisement",
+      "cg-police-result"
      ]
     }
    ]
@@ -1338,7 +1353,9 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
      "url": "https://dsssb.delhi.gov.in/",
      "board": "delhi-subordinate-services-selection-board",
      "sources": [
-      "dsssb"
+      "dsssb",
+      "dsssb-latest-result",
+      "dsssb-vacancies"
      ]
     }
    ]
@@ -1427,7 +1444,8 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
      "board": "goa-staff-selection-commission",
      "sources": [
       "goa-ssc",
-      "goa-ssc-results"
+      "goa-ssc-results",
+      "goa-ssc-selection-list"
      ]
     }
    ]
@@ -1455,7 +1473,9 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
      "url": "https://gpsc.gujarat.gov.in/",
      "board": "gujarat-public-service-commission",
      "sources": [
-      "gpsc"
+      "gpsc",
+      "gpsc-dashboard",
+      "gpsc-newseventlist"
      ]
     }
    ]
@@ -1468,7 +1488,9 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
      "url": "https://gpssb.gujarat.gov.in/advertisement-list.htm",
      "board": "gujarat-panchayat-service-selection-board",
      "sources": [
-      "gpssb"
+      "gpssb",
+      "gpssb-final-selection-list",
+      "gpssb-provisional-merit-list"
      ]
     },
     {
@@ -1746,7 +1768,10 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
      "url": "https://hpsc.gov.in/",
      "board": "haryana-public-service-commission",
      "sources": [
-      "hpsc"
+      "hpsc",
+      "hpsc-admit-card",
+      "hpsc-exam-schedule",
+      "hpsc-results"
      ]
     }
    ]
@@ -1759,7 +1784,9 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
      "url": "https://www.hssc.gov.in/",
      "board": "haryana-staff-selection-commission",
      "sources": [
-      "hssc"
+      "hssc",
+      "hssc-publicnotice",
+      "hssc-result"
      ]
     }
    ]
@@ -2342,7 +2369,9 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
      "url": "https://jkssb.nic.in/",
      "board": "j-and-k-services-selection-board",
      "sources": [
-      "jkssb"
+      "jkssb",
+      "jkssb-advertisement",
+      "jkssb-whatsnew"
      ]
     }
    ]
@@ -2597,6 +2626,14 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
      ]
     },
     {
+     "name": "Karnataka State Fire and Emergency Services",
+     "url": "https://ksfes.karnataka.gov.in/165/recruitments-/kn",
+     "board": "karnataka-state-fire-and-emergency-services",
+     "sources": [
+      "ksfes-recruitment"
+     ]
+    },
+    {
      "name": "Karnataka State Police",
      "url": "https://ksp-recruitment.in/",
      "board": "karnataka-state-police",
@@ -2628,6 +2665,48 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
      "board": "karnataka-school-education",
      "sources": [
       "karnataka-school-edu"
+     ]
+    },
+    {
+     "name": "Karnataka Veterinary, Animal and Fisheries Sciences University",
+     "url": "https://kvafsu.edu.in/teaching_posts.html",
+     "board": "karnataka-veterinary-animal-and-fisheries-sciences-university",
+     "sources": [
+      "kvafsu-contract",
+      "kvafsu-nonteaching",
+      "kvafsu-teaching"
+     ]
+    },
+    {
+     "name": "Rani Channamma University Belagavi",
+     "url": "https://rcub.ac.in/announcements.php",
+     "board": "rani-channamma-university-belagavi",
+     "sources": [
+      "rcub-announcements"
+     ]
+    },
+    {
+     "name": "Tumkur University",
+     "url": "https://tumkuruniversity.ac.in/category/announcements/",
+     "board": "tumkur-university",
+     "sources": [
+      "tumkur-univ-announcements"
+     ]
+    },
+    {
+     "name": "University of Agricultural Sciences Bangalore",
+     "url": "https://www.uasbangalore.edu.in/en/recruitments/",
+     "board": "university-of-agricultural-sciences-bangalore",
+     "sources": [
+      "uas-bangalore-recruitment"
+     ]
+    },
+    {
+     "name": "University of Agricultural Sciences Raichur",
+     "url": "https://uasraichur.karnataka.gov.in/354/%E0%B2%B9%E0%B3%8A%E0%B2%B8%20%E0%B2%A8%E0%B3%87%E0%B2%AE%E0%B2%95%E0%B2%BE%E0%B2%A4%E0%B2%BF/kn",
+     "board": "university-of-agricultural-sciences-raichur",
+     "sources": [
+      "uas-raichur-recruitment"
      ]
     }
    ]
@@ -2668,6 +2747,14 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
      ]
     },
     {
+     "name": "Bangalore Water Supply and Sewerage Board",
+     "url": "https://bwssb.karnataka.gov.in/212/recruitment/kn",
+     "board": "bangalore-water-supply-and-sewerage-board",
+     "sources": [
+      "bwssb-recruitment"
+     ]
+    },
+    {
      "name": "CESC Mysore",
      "url": "https://cescmysore.karnataka.gov.in/13/recruitment/en",
      "board": "cesc-mysore",
@@ -2689,6 +2776,14 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
      "board": "hescom",
      "sources": [
       "hescom"
+     ]
+    },
+    {
+     "name": "K-RIDE (Rail Infrastructure Development Co. Karnataka)",
+     "url": "https://kride.in/careers-in-k-ride/",
+     "board": "k-ride-rail-infrastructure-development-co-karnataka",
+     "sources": [
+      "kride-careers"
      ]
     },
     {
@@ -2721,6 +2816,22 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
      "board": "karnataka-rural-development-and-panchayat-raj",
      "sources": [
       "karnataka-rdpr"
+     ]
+    },
+    {
+     "name": "Karnataka State Financial Corporation",
+     "url": "https://ksfc.karnataka.gov.in/26/recruitment/kn",
+     "board": "karnataka-state-financial-corporation",
+     "sources": [
+      "ksfc-recruitment"
+     ]
+    },
+    {
+     "name": "Karnataka Urban Water Supply and Drainage Board",
+     "url": "https://kuwsdb.karnataka.gov.in/37/recruitments/kn",
+     "board": "karnataka-urban-water-supply-and-drainage-board",
+     "sources": [
+      "kuwsdb-recruitment"
      ]
     },
     {
@@ -3002,7 +3113,10 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
       "kerala-psc-interviews",
       "kerala-psc-keys-omr",
       "kerala-psc-keys-online",
-      "kerala-psc-notifications"
+      "kerala-psc-latest",
+      "kerala-psc-notifications",
+      "kerala-psc-otv",
+      "kerala-psc-shortlists"
      ]
     }
    ]
@@ -3440,10 +3554,11 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
     },
     {
      "name": "MahaGenco",
-     "url": "https://mahagenco.in/career-advertisement",
+     "url": "https://mahagenco.in/announcements",
      "board": "mahagenco",
      "sources": [
-      "mahagenco"
+      "mahagenco",
+      "mahagenco-announcements"
      ]
     },
     {
@@ -3916,6 +4031,9 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
       "meghalaya-psc-answer-keys",
       "meghalaya-psc-interview-results",
       "meghalaya-psc-interviews",
+      "meghalaya-psc-notifications-viewmarks",
+      "meghalaya-psc-programmes-actual",
+      "meghalaya-psc-programmes-tentative",
       "meghalaya-psc-screening",
       "meghalaya-psc-screening-results"
      ]
@@ -3965,7 +4083,8 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
      "url": "https://meecl.nic.in/index.php/recruitment/",
      "board": "meecl-meghalaya-power",
      "sources": [
-      "meecl"
+      "meecl",
+      "meecl-latest-news"
      ]
     }
    ]
@@ -4015,6 +4134,9 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
      "board": "mizoram-public-service-commission",
      "sources": [
       "mizoram-psc",
+      "mizoram-psc-admit-cards",
+      "mizoram-psc-advertisement",
+      "mizoram-psc-answer-key-ng",
       "mizoram-psc-answer-keys",
       "mizoram-psc-results-2026",
       "mizoram-psc-results-g",
@@ -4584,6 +4706,8 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
      "board": "nagaland-public-service-commission",
      "sources": [
       "nagaland-psc",
+      "nagaland-psc-advertisement",
+      "nagaland-psc-latest-updates",
       "nagaland-psc-notifications",
       "nagaland-psc-results"
      ]
@@ -5269,7 +5393,11 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
      "url": "https://rpsc.rajasthan.gov.in/",
      "board": "rajasthan-public-service-commission",
      "sources": [
-      "rpsc"
+      "rpsc",
+      "rpsc-advertisements",
+      "rpsc-answer-keys",
+      "rpsc-examdashboard",
+      "rpsc-results"
      ]
     }
    ]
@@ -5765,10 +5893,11 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
     },
     {
      "name": "Telangana State Cooperative Apex Bank",
-     "url": "https://tgcab.bank.in/careers/apex-bank",
+     "url": "https://tgcab.bank.in/notifications",
      "board": "telangana-state-cooperative-apex-bank",
      "sources": [
-      "tgcab-apex"
+      "tgcab-apex",
+      "tgcab-apex-notifications"
      ]
     }
    ]
@@ -6732,8 +6861,10 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
      "sources": [
       "tripura-psc",
       "tripura-psc-admit-cards",
+      "tripura-psc-advertisement",
       "tripura-psc-answer-keys",
       "tripura-psc-notice-board",
+      "tripura-psc-notifications",
       "tripura-psc-results"
      ]
     }
@@ -6846,7 +6977,8 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
      "url": "https://uppsc.up.nic.in/",
      "board": "up-public-service-commission",
      "sources": [
-      "uppsc"
+      "uppsc",
+      "uppsc-notifications"
      ]
     }
    ]
@@ -6880,7 +7012,8 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
      "url": "https://uppbpb.gov.in/",
      "board": "up-police-recruitment-and-promotion-board",
      "sources": [
-      "upprpb"
+      "upprpb",
+      "upprpb-notice"
      ]
     }
    ]
@@ -7512,7 +7645,9 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
      "url": "https://psc.uk.gov.in/",
      "board": "uttarakhand-public-service-commission",
      "sources": [
-      "ukpsc"
+      "ukpsc",
+      "ukpsc-recruitment",
+      "ukpsc-results"
      ]
     }
    ]
@@ -7525,7 +7660,9 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
      "url": "https://sssc.uk.gov.in/",
      "board": "uttarakhand-subordinate-service-selection-commission",
      "sources": [
-      "uksssc"
+      "uksssc",
+      "uksssc-recruitment-notification",
+      "uksssc-result-answer-keys"
      ]
     }
    ]
@@ -7548,10 +7685,11 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
    "bodies": [
     {
      "name": "Power Transmission Corporation of Uttarakhand (PTCUL)",
-     "url": "https://ptcul.org/recruitment-notice",
+     "url": "https://ptcul.org/latest-news",
      "board": "ptcul",
      "sources": [
-      "ptcul"
+      "ptcul",
+      "ptcul-latest-news"
      ]
     }
    ]
@@ -7656,12 +7794,14 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
    "bodies": [
     {
      "name": "West Bengal Public Service Commission",
-     "url": "https://psc.wb.gov.in/",
+     "url": "https://psc.wb.gov.in/results.jsp",
      "board": "west-bengal-public-service-commission",
      "sources": [
       "wbpsc",
       "wbpsc-announcements",
       "wbpsc-answer-keys",
+      "wbpsc-interview",
+      "wbpsc-recommendation",
       "wbpsc-results"
      ]
     }
