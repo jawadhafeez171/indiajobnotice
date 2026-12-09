@@ -1,7 +1,7 @@
-"use client";
-
+// Made on the server (9 Dec: hydrating the whole page kept phones busy for 3-5 s); the parts that need the
+// browser are small client islands (JobPageIslands): save, the phone apply bar, day counts, the status badge.
 import { safeJson } from "@/lib/json-ld";
-import React, { useEffect, useRef, useState } from "react";
+import React from "react";
 import Link from "next/link";
 import {
   Building2,
@@ -12,15 +12,13 @@ import {
   ArrowLeft,
   Ban,
   ShieldCheck,
-  Bookmark,
 } from "lucide-react";
 import { JobNotification } from "@/data/jobs";
-import { JobStatusBadge } from "./JobStatusBadge";
-import { formatDate, cn, getDaysRemaining } from "@/lib/utils";
+import { formatDate, cn } from "@/lib/utils";
+import { DaysLeft, LiveStatusBadge, OpensIn, PhaseCheck, PhoneApplyBar, SaveJobButton } from "./JobPageIslands";
 import { WhatsAppLogo } from "@/components/common/SocialIcons";
 import { getStateBySlug } from "@/config/states";
 import { ReservedAdSlot } from "@/components/ads/ReservedAdSlot";
-import { useWatchlist } from "@/lib/watchlist";
 import { generateGoogleCalendarUrl } from "@/lib/calendar";
 import { hasPostsCard, hasSelection } from "./ExecutiveNotificationDigest";
 import { datesHeading, documentOnly, glanceFacts, hasEligibility, hasFeeSection, opensLater } from "./JobFactSections";
@@ -66,30 +64,7 @@ export function JobDetailView({ job, stateSlug, activeJobs, related, siblings = 
   const taxonomy = getJobTaxonomyLinks(job);
   const verificationMeta = getJobVerificationMeta(job);
   const applyHost = hostOf(job.applyOnlineUrl);
-  const daysLeft = job.applicationEndDate ? getDaysRemaining(job.applicationEndDate) : -1;
   const facts = glanceFacts(job);
-
-  // Watchlist
-  const { isSaved, toggleSave, isLoaded } = useWatchlist();
-  const saved = isLoaded ? isSaved(job.id) : false;
-
-  // On phones, the last date and Apply stay in reach whenever the panel's buttons are off screen
-  const actionsRef = useRef<HTMLDivElement>(null);
-  const [actionsGone, setActionsGone] = useState(false);
-  useEffect(() => {
-    const el = actionsRef.current;
-    if (!el || isClosed || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver(([e]) => setActionsGone(!e.isIntersecting && e.boundingClientRect.top < 0));
-    io.observe(el);
-    return () => io.disconnect();
-  }, [isClosed]);
-  // the back-to-top button moves up while the bar shows (ScrollToTop)
-  useEffect(() => {
-    document.body.dataset.applyBar = actionsGone ? "1" : "";
-    return () => {
-      delete document.body.dataset.applyBar;
-    };
-  }, [actionsGone]);
 
   const deadlineCalendarUrl = generateGoogleCalendarUrl({
     title: `Last date: ${job.shortTitle}`,
@@ -163,26 +138,14 @@ export function JobDetailView({ job, stateSlug, activeJobs, related, siblings = 
           {job.inProgress && isClosed && stageSummary(job) ? (
             <span className="min-w-0 truncate rounded bg-navy-tint px-2 py-1 text-xs font-bold text-navy">{stageSummary(job)}</span>
           ) : (
-            <JobStatusBadge
+            <LiveStatusBadge
               className="shrink-0"
               status={isClosed && job.status !== "RESULT_OUT" && job.status !== "ADMIT_CARD_OUT" ? "APPLICATIONS_CLOSED" : job.status}
+              end={job.applicationEndDate}
+              start={job.isWalkIn ? undefined : job.applicationStartDate}
             />
           )}
-          <button
-            type="button"
-            onClick={() => toggleSave(job.id)}
-            aria-pressed={saved}
-            aria-label={saved ? "Saved. Remove from saved jobs" : "Save this job on this device"}
-            className={cn(
-              "ml-auto shrink-0 w-10 h-10 sm:w-auto sm:px-3 rounded-lg border text-xs font-bold transition-colors flex items-center justify-center gap-1.5 print:hidden",
-              saved
-                ? "bg-saffron-tint text-saffron border-saffron-line"
-                : "bg-surface text-muted border-line hover:border-navy hover:text-navy"
-            )}
-          >
-            <Bookmark className={cn("w-4 h-4", saved && "fill-saffron-bright")} aria-hidden />
-            <span className="hidden sm:inline">{saved ? "Saved" : "Save"}</span>
-          </button>
+          <SaveJobButton jobId={job.id} />
         </div>
 
         {/* the name people search as the heading; the notice's own title, with its regional wording, under it
@@ -221,13 +184,16 @@ export function JobDetailView({ job, stateSlug, activeJobs, related, siblings = 
                   <dt className="text-xs text-muted">{f.label}</dt>
                   <dd className={cn("text-sm font-semibold text-ink leading-snug", f.strong && "text-[15px] font-bold")}>
                     {f.href ? <a href={f.href} className="-my-3 inline-block py-[13px] hover:text-navy hover:underline underline-offset-2">{f.value}</a> : f.value}
-                    {f.note && <span className={cn("block text-xs font-semibold", f.note === "Closed" ? "text-muted" : daysLeft >= 0 && daysLeft <= 7 ? "text-saffron" : "text-green")}>{f.note}</span>}
+                    {/* the day count is worked out again in the browser: this HTML may be from an earlier day */}
+                    {f.note && (f.note === "Closed" || !job.applicationEndDate
+                      ? <span className="block text-xs font-semibold text-muted">{f.note}</span>
+                      : <DaysLeft block date={job.applicationEndDate} className="text-xs" />)}
                   </dd>
                 </div>
               ))}
             </dl>}
 
-            <div ref={actionsRef} className="space-y-2.5 print:hidden">
+            <div id="job-actions" className="space-y-2.5 print:hidden">
               {isClosed ? (
                 <p className="flex items-center justify-center gap-2 px-4 py-3 rounded-lg bg-subtle border border-line text-muted font-bold text-sm text-center">
                   <Ban className="w-4 h-4 shrink-0" aria-hidden />
@@ -237,7 +203,7 @@ export function JobDetailView({ job, stateSlug, activeJobs, related, siblings = 
                 <p className="flex flex-col items-center justify-center px-4 py-2.5 rounded-lg bg-navy-tint text-center">
                   <span className="inline-flex items-center gap-2 font-bold text-sm text-navy">
                     <Clock className="w-4 h-4" aria-hidden />
-                    Opens {formatDate(opens)}{getDaysRemaining(opens) > 0 ? ` · in ${getDaysRemaining(opens)} day${getDaysRemaining(opens) === 1 ? "" : "s"}` : ""}
+                    Opens {formatDate(opens)}<OpensIn date={opens} />
                   </span>
                   {applyHost && <span className="text-[12px] font-medium text-ink-2">on {applyHost}</span>}
                 </p>
@@ -292,6 +258,8 @@ export function JobDetailView({ job, stateSlug, activeJobs, related, siblings = 
 
         {/* The facts, in the order a candidate checks them */}
         <div className="lg:col-start-1 lg:row-start-2 min-w-0 mt-8 space-y-9">
+          {/* a page made before applications closed or opened and not yet rebuilt says so */}
+          <PhaseCheck closed={isClosed} opens={opens} end={job.applicationEndDate} start={job.applicationStartDate} walkIn={job.isWalkIn} />
           {isClosed && !job.inProgress && (
             <ClosedRecruitmentAlert job={job} stateSlug={stateSlug} activeJobs={activeJobs} />
           )}
@@ -331,60 +299,17 @@ export function JobDetailView({ job, stateSlug, activeJobs, related, siblings = 
 
       {/* Phones: the last date and Apply (or when applications open), once the panel's buttons have scrolled away */}
       {!isClosed && (
-        <div
-          aria-hidden={!actionsGone}
-          className={cn(
-            "md:hidden fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 backdrop-blur-sm px-4 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] shadow-[0_-4px_12px_rgba(0,0,0,0.08)] transition-transform duration-200 ease-out print:hidden",
-            actionsGone ? "translate-y-0" : "translate-y-full"
-          )}
-        >
-          <div className="flex items-center gap-3">
-            <p className="flex-1 min-w-0 text-xs text-muted leading-tight">
-              {opens ? (
-                <>
-                  <span className="block font-bold text-sm text-ink">Opens {formatDate(opens)}</span>
-                  {job.applicationEndDate && `Last date ${formatDate(job.applicationEndDate)}`}
-                </>
-              ) : job.applicationEndDate ? (
-                <>
-                  <span className="block font-bold text-sm text-ink">
-                    {job.isWalkIn ? "Walk-in" : "Last date"} {formatDate(job.applicationEndDate)}
-                  </span>
-                  {daysLeft >= 0 && (
-                    <span className={cn("font-semibold", daysLeft <= 7 ? "text-saffron" : "text-green")}>
-                      {daysLeft === 0 ? "Closes today" : `${daysLeft} day${daysLeft === 1 ? "" : "s"} left`}
-                    </span>
-                  )}
-                </>
-              ) : (
-                <span className="block font-bold text-sm text-ink truncate">{job.shortTitle}</span>
-              )}
-            </p>
-            {opens ? (
-              <a
-                href={job.officialPdfUrl}
-                target="_blank"
-                rel="noreferrer"
-                tabIndex={actionsGone ? 0 : -1}
-                className="shrink-0 inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-lg border-2 border-navy bg-surface text-navy font-bold text-sm"
-              >
-                <FileText className="w-4 h-4" aria-hidden />
-                Notification
-              </a>
-            ) : (
-              <a
-                href={job.applyOnlineUrl}
-                target="_blank"
-                rel="noreferrer"
-                tabIndex={actionsGone ? 0 : -1}
-                className="shrink-0 inline-flex items-center gap-1.5 min-h-[44px] px-5 rounded-lg bg-saffron-solid hover:bg-saffron-strong text-white font-bold text-sm"
-              >
-                <ExternalLink className="w-4 h-4" aria-hidden />
-                Apply online
-              </a>
-            )}
-          </div>
-        </div>
+        <PhoneApplyBar
+          targetId="job-actions"
+          opens={opens}
+          opensLabel={opens ? formatDate(opens) : ""}
+          end={job.applicationEndDate || undefined}
+          endLabel={job.applicationEndDate ? formatDate(job.applicationEndDate) : undefined}
+          walkIn={job.isWalkIn}
+          shortTitle={job.shortTitle}
+          applyUrl={job.applyOnlineUrl}
+          pdfUrl={job.officialPdfUrl}
+        />
       )}
     </div>
   );

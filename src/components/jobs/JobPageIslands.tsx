@@ -1,0 +1,196 @@
+"use client";
+
+/**
+ * The parts of a job page that need the browser (9 Dec, owner: "fix the hydration blocking time with client islands").
+ * The page itself is made on the server; only these small pieces run in the browser.
+ *
+ * Time: a job page's HTML can be from an earlier day (it is rebuilt when its notice changes, and at midnight when
+ * it closes or opens). While the page hydrates these render with the time the HTML was made (nowMs, pinned by
+ * ClockPin), so the text matches; right after, they work out the counts again from the real time.
+ */
+import React, { useEffect, useState, useSyncExternalStore } from "react";
+import { Bookmark, ExternalLink, FileText, ChevronDown } from "lucide-react";
+import { nowMs } from "@/lib/clock";
+import { useWatchlist } from "@/lib/watchlist";
+import { JobStatus } from "@/data/jobs";
+import { JobStatusBadge } from "./JobStatusBadge";
+
+const cn = (...xs: (string | false | null | undefined)[]) => xs.filter(Boolean).join(" ");
+
+/** The day in India of a moment, YYYY-MM-DD. */
+function istDay(ms: number): string {
+  return new Date(ms + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
+}
+
+/** Days from a day (India) to a date; negative once it has passed. */
+function daysTo(date: string, today: string): number {
+  return Math.round((Date.parse(date.slice(0, 10)) - Date.parse(today)) / 86400000);
+}
+
+const noSubscribe = () => () => {};
+
+/** Today in India: the HTML's own day while hydrating (so the text matches), the real day right after. */
+function useToday(): string {
+  return useSyncExternalStore(noSubscribe, () => istDay(Date.now()), () => istDay(nowMs()));
+}
+
+/** "13 days left" / "Closes today" / "Closed", coloured by how close the date is. */
+export function DaysLeft({ date, className = "", block = false }: { date: string; className?: string; block?: boolean }) {
+  const left = daysTo(date, useToday());
+  if (left < 0) return <span className={cn(block && "block", "font-normal text-muted", className)}>Closed</span>;
+  return (
+    <span className={cn(block && "block", "font-semibold", left <= 7 ? "text-saffron" : "text-green", className)}>
+      {left === 0 ? "Closes today" : `${left} day${left === 1 ? "" : "s"} left`}
+    </span>
+  );
+}
+
+/** " · in 3 days" before applications open; nothing on the day itself or after. */
+export function OpensIn({ date }: { date: string }) {
+  const left = daysTo(date, useToday());
+  return left > 0 ? <>{` · in ${left} day${left === 1 ? "" : "s"}`}</> : null;
+}
+
+/** The status badge, "Closing soon" from seven days before the last date. */
+export function LiveStatusBadge({ status, end, start, className }: { status: JobStatus; end?: string; start?: string; className?: string }) {
+  const today = useToday();
+  let shown = status;
+  if (status === "APPLY_OPEN" || status === "LAST_DATE_NEAR" || status === "UPCOMING") {
+    if (end && end.slice(0, 10) < today) shown = "APPLICATIONS_CLOSED";
+    else if (start && start.slice(0, 10) > today) shown = "UPCOMING";
+    else if (end) shown = daysTo(end, today) <= 7 ? "LAST_DATE_NEAR" : "APPLY_OPEN";
+    else if (status === "UPCOMING" && start) shown = "APPLY_OPEN";
+  }
+  return <JobStatusBadge className={className} status={shown} />;
+}
+
+/**
+ * When the page was made before applications closed or opened and has not been rebuilt yet (the midnight rebuild
+ * missed it), a line says how things stand now. Nothing otherwise.
+ */
+export function PhaseCheck({ closed, opens, end, start, walkIn }: { closed: boolean; opens: string; end?: string; start?: string; walkIn?: boolean }) {
+  const today = useToday();
+  const fmt = (d: string) => new Date(`${d.slice(0, 10)}T00:00:00Z`).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" });
+  let text = "";
+  if (!closed && end && end.slice(0, 10) < today) text = `${walkIn ? "The walk-in date" : "The last date to apply"} (${fmt(end)}) has passed.`;
+  else if (opens && start && start.slice(0, 10) <= today) text = `Applications opened on ${fmt(start)}.`;
+  if (!text) return null;
+  return <p role="status" className="rounded-lg border border-saffron-line bg-saffron-tint px-4 py-3 text-sm font-semibold text-ink">{text}</p>;
+}
+
+/** Save on this device (and the account, when signed in). */
+export function SaveJobButton({ jobId }: { jobId: string }) {
+  const { isSaved, toggleSave, isLoaded } = useWatchlist();
+  const saved = isLoaded ? isSaved(jobId) : false;
+  return (
+    <button
+      type="button"
+      onClick={() => toggleSave(jobId)}
+      aria-pressed={saved}
+      aria-label={saved ? "Saved. Remove from saved jobs" : "Save this job on this device"}
+      className={cn(
+        "ml-auto shrink-0 w-10 h-10 sm:w-auto sm:px-3 rounded-lg border text-xs font-bold transition-colors flex items-center justify-center gap-1.5 print:hidden",
+        saved ? "bg-saffron-tint text-saffron border-saffron-line" : "bg-surface text-muted border-line hover:border-navy hover:text-navy"
+      )}
+    >
+      <Bookmark className={cn("w-4 h-4", saved && "fill-saffron-bright")} aria-hidden />
+      <span className="hidden sm:inline">{saved ? "Saved" : "Save"}</span>
+    </button>
+  );
+}
+
+interface BarProps {
+  /** id of the panel whose buttons this bar stands in for */
+  targetId: string;
+  opens: string;
+  opensLabel: string;
+  end?: string;
+  endLabel?: string;
+  walkIn?: boolean;
+  shortTitle: string;
+  applyUrl: string;
+  pdfUrl: string;
+}
+
+/** Phones: the last date and Apply (or when applications open), once the panel's buttons have scrolled away. */
+export function PhoneApplyBar({ targetId, opens, opensLabel, end, endLabel, walkIn, shortTitle, applyUrl, pdfUrl }: BarProps) {
+  const [gone, setGone] = useState(false);
+  useEffect(() => {
+    const el = document.getElementById(targetId);
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([e]) => setGone(!e.isIntersecting && e.boundingClientRect.top < 0));
+    io.observe(el);
+    return () => io.disconnect();
+  }, [targetId]);
+  // the back-to-top button moves up while the bar shows (ScrollToTop)
+  useEffect(() => {
+    document.body.dataset.applyBar = gone ? "1" : "";
+    return () => {
+      delete document.body.dataset.applyBar;
+    };
+  }, [gone]);
+  return (
+    <div
+      aria-hidden={!gone}
+      className={cn(
+        "md:hidden fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 backdrop-blur-sm px-4 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] shadow-[0_-4px_12px_rgba(0,0,0,0.08)] transition-transform duration-200 ease-out print:hidden",
+        gone ? "translate-y-0" : "translate-y-full"
+      )}
+    >
+      <div className="flex items-center gap-3">
+        <p className="flex-1 min-w-0 text-xs text-muted leading-tight">
+          {opens ? (
+            <>
+              <span className="block font-bold text-sm text-ink">Opens {opensLabel}</span>
+              {end && `Last date ${endLabel}`}
+            </>
+          ) : end ? (
+            <>
+              <span className="block font-bold text-sm text-ink">
+                {walkIn ? "Walk-in" : "Last date"} {endLabel}
+              </span>
+              <DaysLeft date={end} />
+            </>
+          ) : (
+            <span className="block font-bold text-sm text-ink truncate">{shortTitle}</span>
+          )}
+        </p>
+        {opens ? (
+          <a href={pdfUrl} target="_blank" rel="noreferrer" tabIndex={gone ? 0 : -1}
+            className="shrink-0 inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-lg border-2 border-navy bg-surface text-navy font-bold text-sm">
+            <FileText className="w-4 h-4" aria-hidden />
+            Notification
+          </a>
+        ) : (
+          <a href={applyUrl} target="_blank" rel="noreferrer" tabIndex={gone ? 0 : -1}
+            className="shrink-0 inline-flex items-center gap-1.5 min-h-[44px] px-5 rounded-lg bg-saffron-solid hover:bg-saffron-strong text-white font-bold text-sm">
+            <ExternalLink className="w-4 h-4" aria-hidden />
+            Apply online
+          </a>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * "Show all 12 rows": the extra rows or list items are in the HTML already (marked data-more=<group>, hidden), so
+ * search engines see them; this button only shows and hides them.
+ */
+export function ShowMore({ group, more, less = "Show fewer" }: { group: string; more: string; less?: string }) {
+  const [open, setOpen] = useState(false);
+  const toggle = () => {
+    const next = !open;
+    document.querySelectorAll<HTMLElement>(`[data-more="${CSS.escape(group)}"]`).forEach((el) => {
+      el.hidden = !next;
+    });
+    setOpen(next);
+  };
+  return (
+    <button type="button" onClick={toggle} aria-expanded={open}
+      className="mt-1 inline-flex min-h-[44px] items-center gap-1.5 text-sm font-bold text-navy hover:text-saffron">
+      <ChevronDown className={cn("h-4 w-4 transition-transform", open && "rotate-180")} aria-hidden />
+      {open ? less : more}
+    </button>
+  );
+}

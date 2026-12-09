@@ -39,6 +39,9 @@ async function saveSnapshot(jobs: JobNotification[]): Promise<void> {
 }
 
 const dev = process.env.NODE_ENV === "development";
+// a production build on this PC (JOBS_LOCAL_SNAPSHOT=1 next build): every page from .local/jobs-snapshot.json, not
+// the database (9 Dec: each state page loaded the whole 5 MB list from Supabase and the pooler dropped the build)
+const localSnapshot = process.env.JOBS_LOCAL_SNAPSHOT === "1";
 
 // The agent writes every published notice to R2 (private) on each change, gzipped: loading that instead of the
 // database keeps the site off Supabase's egress allowance (9 Nov: ~280 full loads a day, ~1.2 MB each).
@@ -59,7 +62,7 @@ async function loadFromR2(): Promise<JobNotification[] | null> {
 }
 
 async function loadJobs(): Promise<JobNotification[]> {
-  if (dev) {
+  if (dev || localSnapshot) {
     const saved = await readSnapshot();
     if (saved) return saved;
   } else {
@@ -93,7 +96,7 @@ const cachedJobs = dev ? loadJobs : unstable_cache(loadJobs, ["published-jobs"],
 const cachedJobsDaily = dev ? loadJobs : unstable_cache(loadJobs, ["published-jobs-daily"], { tags: ["jobs-daily"], revalidate: 86400 });
 
 async function loadOne(slug: string): Promise<JobNotification | null> {
-  if (dev) return (await loadJobs()).find((j) => j.slug.toLowerCase() === slug.toLowerCase()) || null;
+  if (dev || localSnapshot) return (await loadJobs()).find((j) => j.slug.toLowerCase() === slug.toLowerCase()) || null;
   const conn = db();
   if (!conn) return null;
   const rows = await conn<{ data: string; at: string | null; changed: string | null; source: string | null }[]>`

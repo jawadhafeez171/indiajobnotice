@@ -1,6 +1,4 @@
-"use client";
-
-import React, { useState } from "react";
+import React from "react";
 import Link from "next/link";
 import { ChevronDown, ExternalLink } from "lucide-react";
 import { JobNotification, ageText, formatFee, getJobCanonicalPath, isJobApplicationClosed, payText, qualificationsOf, selectionOf } from "@/data/jobs";
@@ -13,6 +11,7 @@ import { CopyLink, Linked, datesHeading, datesOf, documentOnly, hasEligibility, 
 import { PageRef } from "./NoticeTables";
 import { hasPostsCard, hasSelection } from "./ExecutiveNotificationDigest";
 import { sectionLead } from "@/lib/job-summary";
+import { ShowMore } from "./JobPageIslands";
 
 // The whole job as one table of two columns: what the fact is, and the fact (owner's choice, 20 Nov: the layout
 // candidates know from notice boards). Heading rows across both columns split it into the page's sections and
@@ -469,9 +468,9 @@ function fee(job: JobNotification): Section | null {
   const rows: Row[] = [];
   if (d.fees?.length) {
     rows.push(subhead("fee", "Application fee"));
-    for (const f of d.fees) {
+    for (const [i, f] of d.fees.entries()) {
       const extra = f.text && f.text.replace(/\.00?(?!\d)/g, "").replace(/[₹\s,/-]|rs\.?|\(?non-refundable\)?|only/gi, "") !== String(f.amount ?? "");
-      rows.push({ key: `fee-${f.category}`, label: f.category, value: (
+      rows.push({ key: `fee-${i}-${f.category}`, label: f.category, value: (
         <>{f.amount === 0 ? <b className="text-green">No fee</b> : f.amount ? <b className="text-base text-ink tabular-nums">{rupees(f.amount)}</b> : f.text}
           {extra && f.amount !== null && feeNote(f.text) && !restates(feeNote(f.text), f.category) && <> <span className="text-[13px] text-ink-2">({feeNote(f.text)})</span></>} <PageRef job={job} page={f.page} /></>
       ) });
@@ -490,13 +489,13 @@ function fee(job: JobNotification): Section | null {
   if (facts.feePaymentMode?.value) rows.push({ key: "pay", label: "How to pay", value: <>{facts.feePaymentMode.value} <PageRef job={job} page={facts.feePaymentMode.page} /></> });
 
   if (d.applySteps?.length) {
-    rows.push({ key: "steps", label: "How to apply", value: <Numbered job={job} items={d.applySteps.map((x) => ({ text: x.step, page: x.page }))} /> });
+    rows.push({ key: "steps", label: "How to apply", value: <Numbered id="steps" job={job} items={d.applySteps.map((x) => ({ text: x.step, page: x.page }))} /> });
   } else {
     rows.push({ key: "apply", label: "How to apply", value: <Linked text={job.howToApply?.trim() || "Apply on the official website. The steps are in the official notification."} /> });
   }
   const docs = d.documents || [];
   if (docs.length) {
-    rows.push({ key: "docs", label: "Documents to keep ready", value: <Numbered job={job} items={docs.map((x) => ({ text: x.document, page: x.page }))} /> });
+    rows.push({ key: "docs", label: "Documents to keep ready", value: <Numbered id="docs" job={job} items={docs.map((x) => ({ text: x.document, page: x.page }))} /> });
   }
   const help: Row[] = [];
   if (facts.helplinePhone?.value) {
@@ -531,7 +530,7 @@ function selection(job: JobNotification): Section | null {
   const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
   const rows: Row[] = !stages.length ? [] : stages.length === 1
     ? [{ key: "s0", label: "Selection", value: cap(stages[0]) }]
-    : [{ key: "stages", label: "Selection stages", value: <Numbered job={job} items={stages.map((t) => ({ text: cap(t), page: 0 }))} /> }];
+    : [{ key: "stages", label: "Selection stages", value: <Numbered id="stages" job={job} items={stages.map((t) => ({ text: cap(t), page: 0 }))} /> }];
   const pattern = d.examPattern || [];
   const more: Row[] = [];
   let groupCount = 0;
@@ -625,21 +624,17 @@ function links(job: JobNotification): Section {
 // --- the table -----------------------------------------------------------------------------------------
 
 /** Steps, documents or stages: one row, the list in the value cell; more than 8 open on a tap. */
-function Numbered({ job, items }: { job: JobNotification; items: { text: string; page: number }[] }) {
-  const [all, setAll] = useState(false);
-  const shown = all ? items : items.slice(0, FIRST);
+function Numbered({ id, job, items }: { id: string; job: JobNotification; items: { text: string; page: number }[] }) {
   return (
     <>
       <ol className="list-decimal space-y-1.5 pl-5 marker:font-semibold marker:text-navy">
-        {shown.map((x, i) => <li key={i} className="pl-0.5">{x.text} <PageRef job={job} page={x.page} /></li>)}
+        {items.map((x, i) => (
+          <li key={i} className="pl-0.5" {...(i >= FIRST ? { "data-more": `list-${id}`, hidden: true } : {})}>
+            {x.text} <PageRef job={job} page={x.page} />
+          </li>
+        ))}
       </ol>
-      {items.length > FIRST && (
-        <button type="button" onClick={() => setAll((v) => !v)} aria-expanded={all}
-          className="mt-1 inline-flex min-h-[44px] items-center gap-1.5 text-sm font-bold text-navy hover:text-saffron">
-          <ChevronDown className={`h-4 w-4 transition-transform ${all ? "rotate-180" : ""}`} aria-hidden />
-          {all ? "Show fewer" : `Show all ${items.length}`}
-        </button>
-      )}
+      {items.length > FIRST && <ShowMore group={`list-${id}`} more={`Show all ${items.length}`} />}
     </>
   );
 }
@@ -658,7 +653,9 @@ const HEADING_KINDS: [string, RegExp][] = [
 ];
 
 /** blocks: the section-block layout (phase 2): on phones each row is its label above its value, said once */
-function Rows({ rows, blocks = false }: { rows: Row[]; blocks?: boolean }) {
+function Rows({ rows, blocks = false, more }: { rows: Row[]; blocks?: boolean; more?: string }) {
+  // rows past the first few: in the HTML, hidden until "Show all" (ShowMore)
+  const hide = more ? { "data-more": more, hidden: true } : {};
   const th = `px-2.5 sm:px-3 py-2.5 text-left text-[13px] sm:text-sm [overflow-wrap:break-word] ${blocks ? "max-sm:block max-sm:w-auto max-sm:px-3 max-sm:pb-0.5" : ""}`;
   const td = `px-2.5 sm:px-3 py-2.5 text-[15px] leading-snug [overflow-wrap:break-word] ${blocks ? "max-sm:block max-sm:px-3 max-sm:pt-0" : ""}`;
   const used = new Set<string>();
@@ -675,23 +672,23 @@ function Rows({ rows, blocks = false }: { rows: Row[]; blocks?: boolean }) {
   return (
     <>
       {rows.map((r) => r.sub ? (
-        <tr key={r.key}>
+        <tr key={r.key} {...hide}>
           <th colSpan={2} scope="colgroup" className="bg-subtle px-3 py-2 text-left text-[13px] font-bold text-ink">{label(r, r.label)}</th>
         </tr>
       ) : r.value === null ? (
-        <tr key={r.key}><th colSpan={2} scope="colgroup" className="px-3 pt-3 pb-1 text-left text-[13px]">{label(r, r.label)}</th></tr>
+        <tr key={r.key} {...hide}><th colSpan={2} scope="colgroup" className="px-3 pt-3 pb-1 text-left text-[13px]">{label(r, r.label)}</th></tr>
       ) : (
         <React.Fragment key={r.key}>
           {r.stack && !blocks && (
             // phones: the post name across the table, its facts under it
-            <tr className="align-top sm:hidden">
+            <tr className="align-top sm:hidden" {...hide}>
               <th scope="row" colSpan={2} lang="en" className={`${th} font-normal`}>
                 <span className="block text-[15px] font-semibold text-ink">{slashes(r.label)}</span>
                 <span className="mt-1 block text-[15px] text-ink">{r.value}</span>
               </th>
             </tr>
           )}
-          <tr className={`align-top ${r.stack && !blocks ? "hidden sm:table-row" : ""} ${blocks ? "max-sm:block max-sm:py-1.5" : ""} ${r.strong ? "bg-saffron-tint" : ""}`}>
+          <tr {...hide} className={`align-top ${r.stack && !blocks ? "hidden sm:table-row" : ""} ${blocks ? "max-sm:block max-sm:py-1.5" : ""} ${r.strong ? "bg-saffron-tint" : ""}`}>
             <th scope="row" lang="en" className={`${th} hyphens-auto ${r.strong ? "font-bold text-ink" : "font-normal text-ink-2"} ${blocks && r.stack ? "max-sm:font-semibold max-sm:text-ink max-sm:text-[15px]" : ""}`}>{label(r, slashes(r.label))}</th>
             <td className={`${td} ${r.strong ? "text-base font-semibold text-ink" : "text-ink"}`}>{r.value}</td>
           </tr>
@@ -701,21 +698,16 @@ function Rows({ rows, blocks = false }: { rows: Row[]; blocks?: boolean }) {
   );
 }
 
-function GroupRows({ g, blocks = false }: { g: Group; blocks?: boolean }) {
-  const [open, setOpen] = useState(false);
+function GroupRows({ g, id, blocks = false }: { g: Group; id: string; blocks?: boolean }) {
   const total = [...g.rows, ...(g.more || [])].filter((r) => !r.sub && !r.info).length;
   return (
     <>
       <Rows rows={g.rows} blocks={blocks} />
-      {g.more && open ? <Rows rows={g.more} blocks={blocks} /> : null}
+      {g.more && <Rows rows={g.more} blocks={blocks} more={`rows-${id}`} />}
       {g.more && (
         <tr className="print:hidden">
           <td colSpan={2} className="px-3 py-0.5">
-            <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open}
-              className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-bold text-navy hover:text-saffron">
-              <ChevronDown className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden />
-              {open ? "Show fewer" : g.moreLabel || `Show all ${total} ${g.noun || "rows"}`}
-            </button>
+            <ShowMore group={`rows-${id}`} more={g.moreLabel || `Show all ${total} ${g.noun || "rows"}`} />
           </td>
         </tr>
       )}
@@ -732,8 +724,8 @@ function SectionBody({ s }: { s: Section }) {
           <h2 className="font-serif text-lg font-bold text-navy">{s.title}</h2>
         </th>
       </tr>
-      <GroupRows g={{ rows: s.rows, more: s.more, noun: s.noun, moreLabel: s.moreLabel }} />
-      {(s.after || []).map((g, i) => <GroupRows key={i} g={g} />)}
+      <GroupRows id={s.id} g={{ rows: s.rows, more: s.more, noun: s.noun, moreLabel: s.moreLabel }} />
+      {(s.after || []).map((g, i) => <GroupRows key={i} id={`${s.id}-${i}`} g={g} />)}
     </tbody>
   );
 }
@@ -765,8 +757,8 @@ export function JobFactBlocks({ job }: { job: JobNotification }) {
                   <col />
                 </colgroup>
                 <tbody className="max-sm:block [&>tr]:border-b [&>tr]:border-line [&>tr:last-child]:border-b-0 max-sm:[&>tr]:block max-sm:[&>tr>*]:block">
-                  <GroupRows blocks g={{ rows: s.rows, more: s.more, noun: s.noun, moreLabel: s.moreLabel }} />
-                  {(s.after || []).map((g, i) => <GroupRows blocks key={i} g={g} />)}
+                  <GroupRows blocks id={s.id} g={{ rows: s.rows, more: s.more, noun: s.noun, moreLabel: s.moreLabel }} />
+                  {(s.after || []).map((g, i) => <GroupRows blocks key={i} id={`${s.id}-${i}`} g={g} />)}
                 </tbody>
               </table>
             </div>

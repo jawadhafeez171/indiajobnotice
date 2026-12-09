@@ -239,3 +239,9 @@ h1, h2, h3 { text-wrap: balance; }
   .bg-instagram:hover,
   .bg-instagram:active { filter: brightness(1.08); }
 }
+
+/* Job pages: rows and list items past the first few, in the HTML but hidden until "Show all" (JobPageIslands
+   ShowMore). Layout classes such as sm:table-row would otherwise show them. */
+[data-more][hidden] {
+  display: none !important;
+}

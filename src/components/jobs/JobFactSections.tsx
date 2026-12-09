@@ -7,6 +7,7 @@ import {
 import { formatDate, getDaysRemaining } from "@/lib/utils";
 import { getJobCategoryMatrix, CategoryStatutoryMatrixItem } from "@/lib/exam-details";
 import { AgeCheck } from "./AgeCheck";
+import { DaysLeft } from "./JobPageIslands";
 import { qualificationLabel } from "./JobListCard";
 import {
   ApplySteps, DataTable, DocumentsList, FeeTable, Helpline, OtherConditions, PageRef, PhysicalTable, RelaxationTable, extraDates,
@@ -281,11 +282,8 @@ export function datesOf(job: JobNotification): { steps: Step[]; update?: NonNull
       <>
         {end ? formatDate(end) : "See notification"}
         {end && !closed && daysLeft >= 0 && " "}
-        {end && !closed && daysLeft >= 0 && (
-          <span className={`ml-2 whitespace-nowrap font-semibold ${daysLeft <= 7 ? "text-saffron" : "text-green"}`}>
-            {daysLeft === 0 ? "Closes today" : `${daysLeft} day${daysLeft === 1 ? "" : "s"} left`}
-          </span>
-        )}
+        {/* counted again in the browser: the page may be from an earlier day */}
+        {end && !closed && daysLeft >= 0 && <DaysLeft date={end} className="ml-2 whitespace-nowrap" />}
         {end && closed && <span className="ml-2 whitespace-nowrap font-normal text-muted">closed</span>}
       </>
     ),
