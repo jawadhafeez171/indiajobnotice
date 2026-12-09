@@ -1,6 +1,7 @@
 // Which job pages use the section-block layout with an intro paragraph (owner's job-page plan, phase 2, 9 Dec 2026).
-// Tried first on a representative group, compared in Search Console against the rest, then widened.
-// Env JOB_PAGE_V2 overrides the list: "all", "none", or slugs separated by commas. Reverting is that env alone.
+// Tried first on a representative group (9 Dec), then on every job page (10 Dec, owner's choice).
+// Env JOB_PAGE_V2 overrides: "none" (back to the one-table layout), "test" (the group below only), or slugs
+// separated by commas. Reverting is that env alone.
 
 const TEST_GROUP = [
   "kea-fire-fighter-47992",                                            // uniformed, physical tables, KK/RPC round
@@ -16,9 +17,9 @@ const TEST_GROUP = [
 ];
 
 export function usesJobPageV2(slug: string): boolean {
-  const env = (process.env.JOB_PAGE_V2 || "").trim();
+  const env = (process.env.JOB_PAGE_V2 || "all").trim();
   if (env === "all") return true;
   if (env === "none") return false;
-  const slugs = env ? env.split(",").map((s) => s.trim()) : TEST_GROUP;
+  const slugs = env === "test" ? TEST_GROUP : env.split(",").map((s) => s.trim());
   return slugs.includes(slug);
 }

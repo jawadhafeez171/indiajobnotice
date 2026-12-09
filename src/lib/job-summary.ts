@@ -9,8 +9,13 @@ import { ageSummary, feeSummary, opensLater } from "@/components/jobs/JobFactSec
 import { qualificationLabel } from "@/components/jobs/JobListCard";
 
 const list = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
-const lowerFirst = (t: string) => (/^[A-Z][a-z]/.test(t) && !/^[A-Z][a-z]+[A-Z]/.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t);
-const stop = (t: string) => (/[.!?)]$/.test(t) ? t : `${t}.`);
+// names that keep their capital inside a sentence ("the Kannada language test", not "the kannada")
+const PROPER = /^(Kannada|Hindi|English|Tamil|Telugu|Malayalam|Marathi|Bengali|Bangla|Gujarati|Punjabi|Odia|Oriya|Urdu|Assamese|Konkani|Sanskrit|Nepali|Manipuri|Mizo|Khasi|Garo|Bodo|Sindhi|Dogri|Kashmiri|Indian|India|Karnataka|Kerala|Kalyana)\b/;
+// a name in title case stays as it is ("Physical Standard Test"); "Compulsory Kannada language test" may lower its first word
+const titleCase = (t: string) => { const w = t.split(/\s+/)[1] || ""; return /^[A-Z][a-z]/.test(w) && !PROPER.test(w); };
+const lowerFirst = (t: string) =>
+  (/^[A-Z][a-z]/.test(t) && !/^[A-Z][a-z]+[A-Z]/.test(t) && !PROPER.test(t) && !titleCase(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t);
+const stop = (t: string) => (/[.!?]\)?$/.test(t) ? t : `${t}.`);
 
 /** Post names fit for a sentence: English, short, without a shared " - Government" tail. */
 function postNames(job: JobNotification): string[] {
@@ -25,6 +30,7 @@ function postsPhrase(job: JobNotification): string {
   const count = n > 0 ? n.toLocaleString("en-IN") : "";
   if (!count) return names.length && names.length <= 3 ? `posts of ${list(names)}` : "posts";
   if (names.length === 1) return n === 1 ? `one ${names[0]} post` : `${count} ${names[0]} posts`;
+  if (n === 1 && !names.length) return "one post";
   if (names.length >= 2 && names.length <= 3) return `${count} post${n === 1 ? "" : "s"} of ${list(names)}`;
   if (names.length > 3) return `${count} posts, including ${list(names.slice(0, 2))}`;
   return `${count} post${n === 1 ? "" : "s"}`;
@@ -33,6 +39,9 @@ function postsPhrase(job: JobNotification): string {
 /** "the Karnataka Examinations Authority (KEA)" when the notice was posted by another body than the employer. */
 function postedBy(job: JobNotification): string {
   const board = job.boardName?.trim();
+  // only a body that runs recruitments for others (KEA, a PSC, a selection board); not the courts of a state, a
+  // state portal or the employer's own site under another name ("District courts in Assam", "Govt of Meghalaya")
+  if (!board || !/\b(commission|examinations? authority|selection board|recruitment board|services board|recruitment cell)\b/i.test(board)) return "";
   const words = (t: string) => new Set(t.toLowerCase().match(/[a-z]{3,}/g) || []);
   const org = words(job.organization);
   if (!board || job.organization.toLowerCase().startsWith(board.toLowerCase()) || [...words(board)].every((w) => org.has(w))) return "";
@@ -92,9 +101,24 @@ function qualificationPhrase(job: JobNotification): string {
  * Two to four sentences under the heading: who recruits, how many posts and through which body, the application
  * window, and while applications are open, the qualification, age limit and fee.
  */
+/** The notice's name without the body in front of it: "Sr. Teacher (Sec. Edu.) Comp. Exam - 2025 (English)". */
+function noticeName(job: JobNotification): string {
+  const m = job.title.match(/^(.*?)\s+[–—:-]\s+(.+)$/);
+  return m && job.organization.toLowerCase().startsWith(m[1].toLowerCase().slice(0, 12)) ? m[2].trim() : job.title.trim();
+}
+
 export function jobIntro(job: JobNotification): string {
   const by = postedBy(job);
-  const out = [`${job.organization} has notified ${postsPhrase(job)}${by ? `, recruited through ${by}` : ""}.`];
+  const out: string[] = [];
+  if (job.totalVacancies > 0 || postNames(job).length) {
+    out.push(`${job.organization} has notified ${postsPhrase(job)}${by ? `, recruited through ${by}` : ""}.`);
+  } else {
+    // a recruitment followed for its later documents (admit cards, results), or a notice that gives no posts
+    out.push(job.inProgress
+      ? stop(`This page follows ${job.organization}'s recruitment for ${noticeName(job)}`)
+      : stop(`${job.organization} has published a recruitment notice: ${noticeName(job)}`));
+    if (job.inProgress && job.currentStage) out.push(stop(`Where it stands: ${lowerFirst(job.currentStage.replace(/\s*·\s*/g, "; "))}`));
+  }
   out.push(datesSentence(job));
   if (!isJobApplicationClosed(job)) {
     const who = [qualificationPhrase(job), agePhrase(job)].filter(Boolean);
@@ -122,11 +146,15 @@ export function sectionLead(job: JobNotification, id: string): string {
     const next = (job.exams || []).filter((e) => e.precision === "day" && e.date >= today && !/\bage\b|reckon/i.test(e.stage || ""))
       .sort((a, b) => a.date.localeCompare(b.date))[0];
     if (next) {
-      const st = (next.stage || "").trim();
+      // a stage printed in Hindi or another script: the English the notice gives in brackets, else "the exam"
+      const raw = (next.stage || "").trim();
+      const st = /[\u0900-\u0dff]/.test(raw) ? ((raw.match(/\(([^()\u0900-\u0dff]{3,})\)/) || [])[1] || "").trim() : raw;
       const name = !st ? "The exam" : /exam|test|interview|viva|cbt/i.test(st) ? `The ${lowerFirst(st)}` : `The ${st} exam`;
       out.push(`${name} is on ${formatDate(next.date)}${next.tentative ? " (tentative)" : ""}.`);
     }
-    const later = (d.dates || []).filter((x) => !x.date && x.event).map((x) => x.event);
+    // events still to be dated, named briefly ("Physical Standard Test"); a sentence copied as an event is left out
+    const later = (d.dates || []).filter((x) => !x.date && x.event && x.event.length <= 60 && !/\b(within|from the date|days|to be sent)\b/i.test(x.event))
+      .map((x) => lowerFirst(x.event.replace(/\s+dates?\b(?=\s*(\(|$))/i, "")));
     if (later.length) out.push(`The notice does not yet give dates for the ${list(later.slice(0, 2))}.`);
     return out.join(" ");
   }
@@ -141,7 +169,8 @@ export function sectionLead(job: JobNotification, id: string): string {
   if (id === "eligibility") {
     const out: string[] = [];
     if (job.ageAsOn) out.push(`Age is counted on ${formatDate(job.ageAsOn)}.`);
-    const rel = (d.ageRelaxations || []).filter((r) => r.category && r.years > 0);
+    // categories only: "One-time relaxation in upper age limit" names a relaxation, not who gets it
+    const rel = (d.ageRelaxations || []).filter((r) => r.category && r.years > 0 && !/relaxation|age limit|one.time/i.test(r.category));
     if (rel.length) out.push(`The notice relaxes the upper age limit for ${list(rel.slice(0, 3).map((r) => r.category))}${rel.length > 3 ? " and others" : ""}.`);
     if (d.physical?.length) out.push("Physical standards apply; they are listed below with the notice's page for each.");
     return out.join(" ");
