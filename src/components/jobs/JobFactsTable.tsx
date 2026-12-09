@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { ChevronDown, ExternalLink } from "lucide-react";
-import { JobNotification, ageText, formatFee, getJobCanonicalPath, isJobApplicationClosed, payText } from "@/data/jobs";
+import { JobNotification, ageText, formatFee, getJobCanonicalPath, isJobApplicationClosed, payText, qualificationsOf, selectionOf } from "@/data/jobs";
 import { formatDate } from "@/lib/utils";
 import { getJobPostBreakdown } from "@/lib/exam-details";
 import { getStateBySlug } from "@/config/states";
@@ -418,8 +418,7 @@ function eligibility(job: JobNotification): Section | null {
       </details>
     ) });
   }
-  const allQuals = (job.qualifications || []).map((q) => q.trim().replace(/[.;]+$/, "")).filter(Boolean);
-  const quals = allQuals.filter((q, i) => !allQuals.some((o, j) => j !== i && o.length > q.length && o.toLowerCase().startsWith(q.toLowerCase())));
+  const quals = qualificationsOf(job);
   const postQuals = new Set((job.posts || []).map((p) => p.qualification.trim()).filter(Boolean));
   const varies = (postQuals.size > 1 || quals.length > 1) && (job.posts || []).length > 1;
   rows.push({ key: "qual", label: "Qualification", value: varies
@@ -521,7 +520,7 @@ function selection(job: JobNotification): Section | null {
   if (!hasSelection(job)) return null;
   const d = job.details || {};
   const own = (d.selectionStages || []).map((s) => s.stage);
-  const stages = (own.length ? own : job.selectionProcess || []).map((t) => t.trim().replace(/[,;:.]+$/, "")).filter(Boolean)
+  const stages = selectionOf(job).map((t) => t.trim().replace(/[,;:.]+$/, "")).filter(Boolean)
     // older notices were stored cut at 120 characters, sometimes mid-word: say it continues in the notice
     .map((t) => {
       if (t.length < 118 || /[.)…]$/.test(t)) return t;

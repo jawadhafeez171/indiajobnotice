@@ -260,12 +260,14 @@ export function datesOf(job: JobNotification): { steps: Step[]; update?: NonNull
   const byDate = (d: string): When => (d.length === 7 ? (d < month ? "done" : "next") : d < today ? "done" : d === today ? "now" : "next");
 
   const steps: Step[] = [];
+  // the notice's own date first, also when it gives an application window (9 Dec, owner's plan: every milestone)
+  if (job.notificationDate && job.notificationDate !== job.applicationStartDate) {
+    steps.push({ key: "notice", label: "Notice dated", sortKey: job.notificationDate, when: "done",
+      value: formatDate(job.notificationDate) });
+  }
   if (job.applicationStartDate && !job.isWalkIn) {
     steps.push({ key: "open", label: "Applications open", sortKey: job.applicationStartDate,
       when: job.applicationStartDate <= today ? "done" : "next", value: formatDate(job.applicationStartDate) });
-  } else if (job.notificationDate) {
-    steps.push({ key: "notice", label: "Notice dated", sortKey: job.notificationDate, when: "done",
-      value: formatDate(job.notificationDate) });
   }
   const pastApplying = closed || (job.stages || []).length > 0;
   if (end || !pastApplying) steps.push({
@@ -334,8 +336,8 @@ export function datesOf(job: JobNotification): { steps: Step[]; update?: NonNull
   extraDates(job.details, [job.applicationStartDate, end, job.feeLastDate || "", job.notificationDate || "",
     job.examDate || "", ...(job.exams || []).map((e) => e.date)]).forEach((d, i) => {
     steps.push({
-      key: `notice-${i}`, label: d.event, sortKey: d.date, when: byDate(d.date),
-      value: d.date.length === 10 ? formatDate(d.date) : `${MONTHS[Number(d.date.slice(5, 7)) - 1]} ${d.date.slice(0, 4)}`,
+      key: `notice-${i}`, label: d.event, sortKey: d.date, when: d.date ? byDate(d.date) : "next",
+      value: !d.date ? "To be announced" : d.date.length === 10 ? formatDate(d.date) : `${MONTHS[Number(d.date.slice(5, 7)) - 1]} ${d.date.slice(0, 4)}`,
     });
   });
   // nothing ahead on the list yet: say what comes next, without guessing a date

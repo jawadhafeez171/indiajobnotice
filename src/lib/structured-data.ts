@@ -1,4 +1,4 @@
-import { JobNotification, hasJobPosting, lastDayEnd, getJobAgeCutoffDate, formatAgeRange, formatFee, ageText } from "@/data/jobs";
+import { JobNotification, hasJobPosting, lastDayEnd, getJobAgeCutoffDate, formatAgeRange, formatFee, ageText, qualificationsOf, selectionOf } from "@/data/jobs";
 import { getStateBySlug } from "@/config/states";
 import { getJobTaxonomyLinks } from "@/lib/internal-links";
 import { formatDate } from "@/lib/utils";
@@ -36,14 +36,14 @@ export function getJobFaqs(job: JobNotification): FAQItem[] {
     },
     {
       question: `What educational qualification is required for ${name}?`,
-      answer: job.qualifications.length
-        ? `As stated in the notification: ${job.qualifications.join("; ")}.`
+      answer: qualificationsOf(job).length
+        ? `As stated in the notification: ${qualificationsOf(job).join("; ")}.`
         : "The educational qualification is given in the official notification.",
     },
     {
       question: `What is the selection process and exam pattern?`,
-      answer: job.selectionProcess.length
-        ? `As stated in the notification: ${job.selectionProcess.join(" → ")}.`
+      answer: selectionOf(job).length
+        ? `As stated in the notification: ${selectionOf(job).join(" → ")}.`
         : "The selection process is given in the official notification.",
     },
     {
@@ -75,11 +75,11 @@ function jobPostingDescription(job: JobNotification): string {
   const facts: string[] = [];
   if (job.totalVacancies) facts.push(`Vacancies: ${job.totalVacancies.toLocaleString("en-IN")}`);
   if (job.posts?.length) facts.push(`Posts: ${job.posts.slice(0, 12).map((p) => `${p.postName}${p.vacancies ? ` (${p.vacancies})` : ""}`).join("; ")}`);
-  if (job.qualifications.length) facts.push(`Qualification: ${job.qualifications.join("; ")}`);
+  if (qualificationsOf(job).length) facts.push(`Qualification: ${qualificationsOf(job).join("; ")}`);
   if (job.ageLimitText?.trim() || (job.ageKnown !== false && job.maxAge)) facts.push(`Age limit: ${ageText(job)}`);
   if (job.salary) facts.push(`Pay: ${job.salary}`);
   if (formatFee(job) !== "See notification") facts.push(`Application fee: ${formatFee(job)}`);
-  if (job.selectionProcess.length) facts.push(`Selection: ${job.selectionProcess.join(", ")}`);
+  if (selectionOf(job).length) facts.push(`Selection: ${selectionOf(job).join(", ")}`);
   if (job.applicationEndDate) facts.push(`${job.isWalkIn ? "Walk-in date" : "Last date"}: ${formatDate(job.applicationEndDate)}`);
   if (facts.length) lines.push(`<ul>${facts.map((f) => `<li>${f}</li>`).join("")}</ul>`);
   lines.push("<p>Apply on the official website; see the official notification for full details.</p>");
@@ -160,7 +160,7 @@ export function generateJobStructuredData(job: JobNotification, canonicalUrl: st
           },
         } : {}),
         ...(job.advtNo ? { identifier: { "@type": "PropertyValue", name: job.organization, value: job.advtNo } } : {}),
-        qualifications: job.qualifications.join(", "),
+        qualifications: qualificationsOf(job).join(", "),
         // applications are made on the official website, not here
         directApply: false,
         url: canonicalUrl,

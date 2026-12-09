@@ -388,12 +388,15 @@ export function OtherConditions({ job, facts }: { job: JobNotification; facts: N
   );
 }
 
-/** Dates the notice gives that the timeline does not already show (correction window, admit card...). */
+/** Dates the notice gives that the timeline does not already show (correction window, admit card...). An event
+ * the notice says will be announced later (date "") is kept too, once (9 Dec: KEA Fire Fighter's "Physical standard
+ * and physical fitness tests: dates to be announced" was stored but never shown). */
 export function extraDates(details: JobDetails | undefined, shown: string[]): NonNullable<D["dates"]> {
   const have = new Set(shown.filter(Boolean));
   const seen = new Set<string>();
+  const dated = new Set((details?.dates || []).filter((d) => d.date).map((d) => d.event.toLowerCase()));
   return (details?.dates || []).filter((d) => {
-    if (!d.date || have.has(d.date)) return false;
+    if (d.date ? have.has(d.date) : dated.has(d.event.toLowerCase())) return false;
     const key = `${d.date}|${d.event.toLowerCase()}`;
     if (seen.has(key)) return false;
     seen.add(key);

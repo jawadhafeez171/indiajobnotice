@@ -530,6 +530,43 @@ export function payText(pay: string): string {
     .replace(/\d{4,}/g, (n) => Number(n).toLocaleString("en-IN"));
 }
 
+const SAME_WORDS = new Set(["passed", "pass", "a", "an", "the", "as", "of", "in", "from", "any", "recognised", "recognized"]);
+const wordSet = (t: string) => new Set((t.toLowerCase().match(/[a-z0-9]+/g) || []).filter((w) => !SAME_WORDS.has(w)));
+
+/**
+ * The notice's qualifications, each said once: one that says no more than another is left out ("SSLC or equivalent
+ * with Kannada language as a subject" beside "SSLC or equivalent passed with Kannada language as a subject"; KEA
+ * Fire Fighter, 9 Dec), the fuller wording kept. Same rule as the agent's publish.distinct.
+ */
+export function qualificationsOf(job: Pick<JobNotification, "qualifications">): string[] {
+  const xs = (job.qualifications || []).map((q) => q.replace(/\s+/g, " ").trim().replace(/[.;]+$/, "")).filter(Boolean);
+  const sets = xs.map(wordSet);
+  const within = (a: Set<string>, b: Set<string>) => [...a].every((w) => b.has(w));
+  return xs.filter((x, i) => !xs.some((o, j) => j !== i && within(sets[i], sets[j])
+    && (sets[i].size < sets[j].size || o.length > x.length || (o.length === x.length && j < i))));
+}
+
+/**
+ * The selection stages in order: the fuller read's (English since 9 Dec) when it has them, else the older field.
+ * The older field was split at ';' also inside brackets ("…(1:5 ratio per category" + "a merit list…)"): pieces
+ * are joined again while a bracket is open.
+ */
+export function selectionOf(job: Pick<JobNotification, "selectionProcess" | "details">): string[] {
+  const own = (job.details?.selectionStages || []).map((s) => s.stage).filter(Boolean);
+  if (own.length && !own.some((s) => /[ऀ-෿]/.test(s))) return own;
+  const out: string[] = [];
+  let open = 0;
+  for (const raw of job.selectionProcess || []) {
+    const s = raw.trim();
+    if (!s) continue;
+    if (open > 0 && out.length) out[out.length - 1] += `; ${s}`;
+    else out.push(s);
+    open += (s.match(/\(/g) || []).length - (s.match(/\)/g) || []).length;
+    if (open < 0) open = 0;
+  }
+  return out.length ? out : own;
+}
+
 /** The age limit as the notice words it (categories and relaxations included), else the range. */
 export function ageText(job: JobNotification): string {
   return job.ageLimitText?.trim() || formatAgeRange(job, "years");
