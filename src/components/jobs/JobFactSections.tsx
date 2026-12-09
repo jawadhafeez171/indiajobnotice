@@ -141,7 +141,7 @@ export function hasFeeSection(job: JobNotification): boolean {
 // --- the facts at a glance ------------------------------------------------------------------------
 
 /** The fee in a few words: "₹100", "₹250–₹750, by category", "₹100; some exempt", else "See below". */
-function feeSummary(job: JobNotification): string {
+export function feeSummary(job: JobNotification): string {
   const t = formatFee(job).replace(/\bRs\.?\s*/gi, "₹").trim();
   if (t.length <= 16) return t;
   const fees = (job.details?.fees || []).filter((f) => f.amount !== null) as { amount: number }[];
@@ -156,7 +156,7 @@ function feeSummary(job: JobNotification): string {
 }
 
 /** The age limit in a few words, from the printed limits: "18–27 years", "Up to 27 or 32 years, by post". */
-function ageSummary(job: JobNotification): string {
+export function ageSummary(job: JobNotification): string {
   const limits = job.ageLimits || [];
   if (limits.length) {
     const maxes = [...new Set(limits.map((l) => l.max))].sort((a, b) => a - b);
@@ -185,9 +185,11 @@ function ageSummary(job: JobNotification): string {
   const range = t.match(/\b(\d{2})\s*(?:to|-|–)\s*(\d{2})\s*years/i);
   if (range) return `${range[1]}–${range[2]} years`;
   // a printed minimum is not one of the upper limits
-  const minimum = t.match(/\bmin(?:imum)?\.?\s*(?:age\s*)?(?:of\s*)?(\d{2})/i);
+  // "Not less than 18 years" is a minimum too (NMDC, 9 Dec: the box said "Up to 18 years")
+  const minimum = t.match(/\b(?:min(?:imum)?\.?\s*(?:age\s*)?(?:of\s*)?|not\s+less\s+than\s+|at\s+least\s+)(\d{2})/i);
   const minAge = minimum ? Number(minimum[1]) : 0;
   const ages = [...new Set([...t.matchAll(/\b(\d{2})\s*years/gi)].map((m) => Number(m[1])))].filter((a) => a !== minAge).sort((a, b) => a - b);
+  if (minAge && !ages.length) return `At least ${minAge} years`;
   if (minAge && ages.length === 1) return `${minAge} to ${ages[0]} years`;
   // several printed upper limits: the lowest is the general one, the others are relaxations
   if (minAge && ages.length > 1) return `${minAge} to ${ages[0]} years (General; more for some)`;

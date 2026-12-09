@@ -24,7 +24,8 @@ import { useWatchlist } from "@/lib/watchlist";
 import { generateGoogleCalendarUrl } from "@/lib/calendar";
 import { hasPostsCard, hasSelection } from "./ExecutiveNotificationDigest";
 import { datesHeading, documentOnly, glanceFacts, hasEligibility, hasFeeSection, opensLater } from "./JobFactSections";
-import { JobFactsTable } from "./JobFactsTable";
+import { JobFactBlocks, JobFactsTable } from "./JobFactsTable";
+import { jobIntro } from "@/lib/job-summary";
 import { ClosedRecruitmentAlert } from "./ClosedRecruitmentAlert";
 import { NoticeTitle } from "./NoticeTitle";
 import { Breadcrumbs } from "@/components/common/Breadcrumbs";
@@ -42,6 +43,8 @@ interface Props {
   related: RelatedOpportunity[];
   /** The other notice of the same round (Karnataka: KK and RPC), from getSiblingNotices. */
   siblings?: JobNotification[];
+  /** the section-block layout with an intro paragraph (config/job-page-v2) */
+  blocks?: boolean;
 }
 
 /** "kea.kar.nic.in": where the Apply button leads, said before the visitor leaves. */
@@ -53,7 +56,7 @@ function hostOf(url: string): string {
   }
 }
 
-export function JobDetailView({ job, stateSlug, activeJobs, related, siblings = [] }: Props) {
+export function JobDetailView({ job, stateSlug, activeJobs, related, siblings = [], blocks = false }: Props) {
   const area = noticeArea(job);
   const sibling = siblings[0];
   const siblingArea = sibling ? noticeArea(sibling) : null;
@@ -193,6 +196,8 @@ export function JobDetailView({ job, stateSlug, activeJobs, related, siblings = 
         {!job.title.startsWith(job.organization) && (
           <p className="mt-2 text-sm text-ink-2 font-semibold">{job.organization}</p>
         )}
+        {/* what the notice's facts add up to (phase 2; built from the facts alone, lib/job-summary) */}
+        {blocks && <p className="mt-3 max-w-prose text-[15px] leading-relaxed text-ink">{jobIntro(job)}</p>}
 
         {/* Which of a round's two notices this is (Karnataka: KK and RPC), and where the other one is */}
         {area && sibling && siblingArea && (
@@ -303,8 +308,8 @@ export function JobDetailView({ job, stateSlug, activeJobs, related, siblings = 
             </ul>
           </nav>}
 
-          {/* the whole notice as one two-column table (owner's choice, 20 Nov) */}
-          <JobFactsTable job={job} />
+          {/* the whole notice as one two-column table (owner's choice, 20 Nov), or section blocks (9 Dec, phase 2) */}
+          {blocks ? <JobFactBlocks job={job} /> : <JobFactsTable job={job} />}
         </div>
       </div>
 

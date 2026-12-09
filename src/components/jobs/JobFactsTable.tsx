@@ -12,6 +12,7 @@ import { qualificationLabel } from "./JobListCard";
 import { CopyLink, Linked, datesHeading, datesOf, documentOnly, hasEligibility, hasFeeSection, opensLater } from "./JobFactSections";
 import { PageRef } from "./NoticeTables";
 import { hasPostsCard, hasSelection } from "./ExecutiveNotificationDigest";
+import { sectionLead } from "@/lib/job-summary";
 
 // The whole job as one table of two columns: what the fact is, and the fact (owner's choice, 20 Nov: the layout
 // candidates know from notice boards). Heading rows across both columns split it into the page's sections and
@@ -656,9 +657,10 @@ const HEADING_KINDS: [string, RegExp][] = [
   ["age", /^Age limit\b/], ["qual", /^Qualification\b/], ["fee", /^Application fee$/], ["apply", /^How to apply$/],
 ];
 
-function Rows({ rows }: { rows: Row[] }) {
-  const th = "px-2.5 sm:px-3 py-2.5 text-left text-[13px] sm:text-sm [overflow-wrap:break-word]";
-  const td = "px-2.5 sm:px-3 py-2.5 text-[15px] leading-snug [overflow-wrap:break-word]";
+/** blocks: the section-block layout (phase 2): on phones each row is its label above its value, said once */
+function Rows({ rows, blocks = false }: { rows: Row[]; blocks?: boolean }) {
+  const th = `px-2.5 sm:px-3 py-2.5 text-left text-[13px] sm:text-sm [overflow-wrap:break-word] ${blocks ? "max-sm:block max-sm:w-auto max-sm:px-3 max-sm:pb-0.5" : ""}`;
+  const td = `px-2.5 sm:px-3 py-2.5 text-[15px] leading-snug [overflow-wrap:break-word] ${blocks ? "max-sm:block max-sm:px-3 max-sm:pt-0" : ""}`;
   const used = new Set<string>();
   const heading = (r: Row) => {
     if (typeof r.label !== "string" || r.stack) return false;
@@ -680,7 +682,7 @@ function Rows({ rows }: { rows: Row[] }) {
         <tr key={r.key}><th colSpan={2} scope="colgroup" className="px-3 pt-3 pb-1 text-left text-[13px]">{label(r, r.label)}</th></tr>
       ) : (
         <React.Fragment key={r.key}>
-          {r.stack && (
+          {r.stack && !blocks && (
             // phones: the post name across the table, its facts under it
             <tr className="align-top sm:hidden">
               <th scope="row" colSpan={2} lang="en" className={`${th} font-normal`}>
@@ -689,8 +691,8 @@ function Rows({ rows }: { rows: Row[] }) {
               </th>
             </tr>
           )}
-          <tr className={`align-top ${r.stack ? "hidden sm:table-row" : ""} ${r.strong ? "bg-saffron-tint" : ""}`}>
-            <th scope="row" lang="en" className={`${th} hyphens-auto ${r.strong ? "font-bold text-ink" : "font-normal text-ink-2"}`}>{label(r, slashes(r.label))}</th>
+          <tr className={`align-top ${r.stack && !blocks ? "hidden sm:table-row" : ""} ${blocks ? "max-sm:block max-sm:py-1.5" : ""} ${r.strong ? "bg-saffron-tint" : ""}`}>
+            <th scope="row" lang="en" className={`${th} hyphens-auto ${r.strong ? "font-bold text-ink" : "font-normal text-ink-2"} ${blocks && r.stack ? "max-sm:font-semibold max-sm:text-ink max-sm:text-[15px]" : ""}`}>{label(r, slashes(r.label))}</th>
             <td className={`${td} ${r.strong ? "text-base font-semibold text-ink" : "text-ink"}`}>{r.value}</td>
           </tr>
         </React.Fragment>
@@ -699,13 +701,13 @@ function Rows({ rows }: { rows: Row[] }) {
   );
 }
 
-function GroupRows({ g }: { g: Group }) {
+function GroupRows({ g, blocks = false }: { g: Group; blocks?: boolean }) {
   const [open, setOpen] = useState(false);
   const total = [...g.rows, ...(g.more || [])].filter((r) => !r.sub && !r.info).length;
   return (
     <>
-      <Rows rows={g.rows} />
-      {g.more && open ? <Rows rows={g.more} /> : null}
+      <Rows rows={g.rows} blocks={blocks} />
+      {g.more && open ? <Rows rows={g.more} blocks={blocks} /> : null}
       {g.more && (
         <tr className="print:hidden">
           <td colSpan={2} className="px-3 py-0.5">
@@ -736,9 +738,47 @@ function SectionBody({ s }: { s: Section }) {
   );
 }
 
-export function JobFactsTable({ job }: { job: JobNotification }) {
-  const sections = [overview(job), dates(job), posts(job), eligibility(job), fee(job), selection(job), links(job)]
+function sectionsOf(job: JobNotification): Section[] {
+  return [overview(job), dates(job), posts(job), eligibility(job), fee(job), selection(job), links(job)]
     .filter((s): s is Section => Boolean(s && s.rows.length));
+}
+
+/**
+ * Section blocks (owner's choice, 9 Dec, phase 2; pages in config/job-page-v2): each section a real H2, a sentence
+ * or two of what its facts add up to (lib/job-summary, from the facts alone), then its own two-column table.
+ */
+export function JobFactBlocks({ job }: { job: JobNotification }) {
+  return (
+    <div className="space-y-9">
+      {sectionsOf(job).map((s) => {
+        const lead = sectionLead(job, s.id);
+        return (
+          <section key={s.id} aria-labelledby={s.id} className="scroll-mt-28 md:scroll-mt-36">
+            <h2 id={s.id} className="scroll-mt-28 md:scroll-mt-36 font-serif text-xl font-bold text-ink">{s.title}</h2>
+            {lead && <p className="mt-1.5 max-w-prose text-[15px] leading-relaxed text-ink-2">{lead}</p>}
+            <div className="mt-3 overflow-clip rounded-xl border border-line">
+              {/* phones: the table lays out as blocks, each row its label above its value across the full width */}
+              <table className="w-full table-fixed border-collapse bg-surface text-sm max-sm:block">
+                <caption className="sr-only">{s.title}</caption>
+                <colgroup className="max-sm:hidden">
+                  <col className="w-[34%] sm:w-[28%]" />
+                  <col />
+                </colgroup>
+                <tbody className="max-sm:block [&>tr]:border-b [&>tr]:border-line [&>tr:last-child]:border-b-0 max-sm:[&>tr]:block max-sm:[&>tr>*]:block">
+                  <GroupRows blocks g={{ rows: s.rows, more: s.more, noun: s.noun, moreLabel: s.moreLabel }} />
+                  {(s.after || []).map((g, i) => <GroupRows blocks key={i} g={g} />)}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
+export function JobFactsTable({ job }: { job: JobNotification }) {
+  const sections = sectionsOf(job);
   return (
     // overflow-clip, not hidden: rounded corners without breaking the sticky section headings
     <div className="overflow-clip rounded-xl border border-line">

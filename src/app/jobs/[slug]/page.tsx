@@ -4,6 +4,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { Navbar } from "@/components/common/Navbar";
 import { Footer } from "@/components/common/Footer";
 import { JobDetailView } from "@/components/jobs/JobDetailView";
+import { usesJobPageV2 } from "@/config/job-page-v2";
 import { getJobCanonicalPath, getActiveOpportunities } from "@/data/jobs";
 import { getJobPage } from "@/lib/jobs-store";
 import { withBoard } from "@/lib/boards";
@@ -74,6 +75,7 @@ export default async function JobPage({ params }: Props) {
           activeJobs={getActiveOpportunities(allJobs, job.id, job.category, job.stateSlug, 3)}
           related={getGenuinelyRelatedOpportunities(allJobs, job, 4)}
           siblings={getSiblingNotices(allJobs, job)}
+          blocks={usesJobPageV2(job.slug)}
         />
       </main>
       <Footer />
