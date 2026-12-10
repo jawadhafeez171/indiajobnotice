@@ -1,5 +1,4 @@
 import React from "react";
-import Link from "next/link";
 import { CalendarDays, ChevronRight } from "lucide-react";
 import { Navbar } from "@/components/common/Navbar";
 import { Footer } from "@/components/common/Footer";
@@ -14,20 +13,6 @@ import { AgeCheckLink } from "@/components/home/AgeCheckLink";
 import { homeListJobs, forFirstView } from "@/lib/list-jobs";
 import { tabCounts, matchesStatus, FIRST_TABS } from "@/lib/list-status";
 import { OpenJobLinks } from "@/components/jobs/OpenJobLinks";
-
-
-const MONTHS3 = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-/** "2 Nov, 18:52 IST" from a database timestamp. */
-function istStamp(ts: string): string | null {
-  const t = Date.parse(ts.replace(" ", "T").replace(/([+-]\d\d)$/, "$1:00"));
-  if (Number.isNaN(t)) return null;
-  const d = new Date(t + 5.5 * 3600 * 1000);
-  const hh = String(d.getUTCHours()).padStart(2, "0");
-  const mm = String(d.getUTCMinutes()).padStart(2, "0");
-  // no line break inside the day or the time
-  return `${d.getUTCDate()}\u00a0${MONTHS3[d.getUTCMonth()]}, ${hh}:${mm}\u00a0IST`;
-}
-
 
 // the year in the title follows the calendar (set when the page is built)
 const YEAR = new Date().getFullYear();
@@ -59,19 +44,12 @@ export default async function HomePage() {
   const allJobs = await getAllJobs();
   const listedJobs = getListingJobs(allJobs);
 
-  // when the newest notice was published (IST), for the proof line
-  const newest = allJobs.map((j) => j.publishedAt || "").sort().pop();
-  const latestAdded = newest ? istStamp(newest) : null;
-
   // one list: listed jobs plus recruitments under way, each once
   const listJobs = homeListJobs(allJobs);
   // the page carries only the first tabs' jobs and every tab's count; the rest load from /home-list when needed
   // (1 Dec: the whole list made the page 4.3 MB and Lighthouse scored it in the 60s)
   const counts = tabCounts(listJobs);
   const firstJobs = listJobs.filter((j) => FIRST_TABS.some((t) => matchesStatus(j, t))).map(forFirstView);
-  // the same count as the list's Open tab: applications open now (1 Dec: notices not open yet have their own
-  // Opening soon tab, so "open now" no longer counts them)
-  const openNow = listJobs.filter((j) => j.status === "APPLY_OPEN" || j.status === "LAST_DATE_NEAR").length;
 
   return (
     <div className="min-h-screen flex flex-col bg-canvas">
@@ -84,8 +62,8 @@ export default async function HomePage() {
       <Navbar currentStateSlug="central" />
 
       <main id="main-content" className="flex-1 w-full flex flex-col">
-      {/* Hero: heading, proof line and search on the navy band, centred at every width */}
-      {/* phones: a shorter band (11 Nov), the heading on one line and the proof line shown, so the list starts sooner */}
+      {/* Hero: heading, Telegram button and search on the navy band, centred at every width */}
+      {/* phones: a shorter band (11 Nov), the heading on one line and the Telegram button shown, so the list starts sooner */}
       <section className="on-dark relative overflow-hidden px-4 sm:px-6 pt-4 pb-2 sm:pt-7 sm:pb-4 md:pt-10 md:pb-6 bg-[linear-gradient(115deg,#061438_0%,#0B2862_58%,#103B83_100%)]">
         <HeroBackdrop />
         {/* text and search above the decoration */}
@@ -94,18 +72,18 @@ export default async function HomePage() {
           <h1 className="font-display text-[25px] sm:text-[34px] lg:text-[48px] font-bold text-white tracking-tight leading-[1.12] text-balance text-center first-letter:uppercase">
             <span className="hidden sm:inline">Latest </span>government jobs, <span className="text-[#FF841C]">verified</span>
           </h1>
-          {/* the proof line sits back: smaller, one muted blue, the count only a little brighter */}
-          <p className="mt-1 sm:mt-2 md:mt-3 text-[12px] sm:text-[13px] leading-normal text-[#B9C8E3] text-center">
-            <b className="font-medium text-[#C0D0E8]">{openNow} open now</b>
-            {/* each part keeps its "·", so a line never starts with one */}
-            {latestAdded && <> <span className="whitespace-nowrap">· updated</span> {latestAdded}</>}{" "}
-            <span className="whitespace-nowrap">
-              ·{" "}
-              <Link href="/editorial-policy" className="py-2.5 underline decoration-[#9FB3D6]/50 underline-offset-2 hover:text-white hover:decoration-white">
-                How we check notices
-              </Link>
-            </span>
-          </p>
+          {/* Telegram button in place of the proof line (10 Dec, owner's choice) */}
+          <div className="mt-2 sm:mt-3 md:mt-4 flex justify-center">
+            <a
+              href="https://t.me/india_jobnotice"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-2 min-h-[40px] px-4 rounded-full bg-[#1A7DB0] hover:bg-[#2290C9] text-white font-semibold text-[14px] shadow-sm ring-1 ring-white/15 transition-colors"
+            >
+              <TelegramLogo className="w-[18px] h-[18px] shrink-0" />
+              Join Telegram for job alerts
+            </a>
+          </div>
 
           {/* search sits in the hero: the first job is one screen closer */}
           <div className="mt-3 md:mt-6 max-w-2xl mx-auto">
