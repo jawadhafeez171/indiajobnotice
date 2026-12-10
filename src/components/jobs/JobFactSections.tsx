@@ -2,7 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { BellRing, CheckCircle2, ChevronDown, Circle, CircleDot, ExternalLink, FileText } from "lucide-react";
 import {
-  JobNotification, StageKind, ageText, formatFee, getJobCanonicalPath, isJobApplicationClosed, stageDatesText, stageEvent, stageText, todayIST,
+  JobNotification, StageKind, ageText, formatFee, getJobCanonicalPath, isJobApplicationClosed, announcedDates, stageDatesText, stageEvent, stageText, todayIST,
 } from "@/data/jobs";
 import { formatDate, getDaysRemaining } from "@/lib/utils";
 import { getJobCategoryMatrix, CategoryStatutoryMatrixItem } from "@/lib/exam-details";
@@ -304,7 +304,7 @@ export function datesOf(job: JobNotification): { steps: Step[]; update?: NonNull
       when: "done",
       value: s.date ? formatDate(s.date) : "Released",
       doc: { summary: stageText(s).main, url: s.url, page: KIND_PAGE[s.kind] ? `${base}/${KIND_PAGE[s.kind]}` : undefined, examDates: s.examDates, copyName: s.copyName,
-        datesText: (s.examDates || []).length ? `${stageEvent(s) ? `${stageEvent(s)}s` : "Exam / test"}: ${stageDatesText(s, formatDate)}` : "" },
+        datesText: announcedDates(s).length ? `${stageEvent(s) ? `${stageEvent(s)}s` : "Exam / test"}: ${stageDatesText(s, formatDate)}` : "" },
     });
   });
   if (job.exams?.length) {
@@ -346,7 +346,7 @@ export function datesOf(job: JobNotification): { steps: Step[]; update?: NonNull
     const open = Boolean(end) && !closed;
     // not every recruitment has an exam or an admit card (some select by marks): name no step the notice does not give
     steps.push({ key: "next", label: "Next stage", sortKey: "", when: "next",
-      value: open ? "To be announced on the official website after applications close" : "To be announced on the official website" });
+      value: open && !job.isWalkIn ? "To be announced on the official website after applications close" : "To be announced on the official website" });
   }
   // a date known only to the month goes after that month's days ("December 2026" after "11 Dec")
   const order = (k: string) => (!k ? "9999" : k.length === 7 ? `${k}-32` : k);

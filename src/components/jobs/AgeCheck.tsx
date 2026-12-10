@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useId, useMemo, useState } from "react";
+import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import { JobNotification, calculateAgeAtDate } from "@/data/jobs";
 import { formatDate } from "@/lib/utils";
 
@@ -16,7 +16,7 @@ const say = (total: number) => {
  * Date of birth -> age on the notice's own reckoning date -> within the printed limit for the chosen
  * post and category or not. Shown only when the notice gives both (nothing is assumed).
  */
-export function AgeCheck({ asOn, limits }: { asOn: string; limits: Limit[] }) {
+export function AgeCheck({ asOn, limits, heading = true }: { asOn: string; limits: Limit[]; heading?: boolean }) {
   const id = useId();
   const posts = useMemo(() => [...new Set(limits.map((l) => l.post))], [limits]);
   const [post, setPost] = useState(posts[0] ?? "");
@@ -40,10 +40,18 @@ export function AgeCheck({ asOn, limits }: { asOn: string; limits: Limit[] }) {
     }
   }
 
+  // the answer can sit below the screen on a phone once the date is picked: bring it into view
+  const answer = useRef<HTMLParagraphElement>(null);
+  const said = result?.text;
+  useEffect(() => {
+    if (said) answer.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, [said]);
+  const limitText = limit ? `${limit.min ? `${limit.min} to ${limit.max}` : `up to ${limit.max}`} years` : "";
+
   const field = "mt-1 block w-full min-h-[44px] rounded-lg border border-line bg-surface px-3 text-sm text-ink focus:border-navy";
   return (
     <div className="rounded-lg bg-subtle px-4 py-4 space-y-3">
-      <p className="text-sm font-bold text-ink">Check your age for this notice</p>
+      {heading && <p className="text-sm font-bold text-ink">Check your age for this notice</p>}
       <div className="grid gap-3 sm:grid-cols-3">
         <label className="text-xs font-semibold text-muted" htmlFor={`${id}-dob`}>
           Your date of birth
@@ -66,11 +74,11 @@ export function AgeCheck({ asOn, limits }: { asOn: string; limits: Limit[] }) {
           </label>
         )}
       </div>
-      <p aria-live="polite" className={`text-sm font-semibold ${result ? (result.ok ? "text-green" : "text-danger") : "text-muted font-normal"}`}>
-        {result ? result.text : `Age is counted as on ${formatDate(asOn)}, the date the notification gives.`}
+      <p ref={answer} aria-live="polite" className={`text-sm font-semibold ${result ? (result.ok ? "text-green" : "text-danger") : "text-muted font-normal"}`}>
+        {result ? result.text : `Age limit${category && cats.length > 1 ? ` for ${category}` : ""}: ${limitText}, counted as on ${formatDate(asOn)}.`}
       </p>
       <p className="text-xs text-muted">
-        Only the limits printed above are checked. Other relaxations (ex-servicemen, persons with disabilities,
+        Only the age limits printed in the notification are checked. Other relaxations (ex-servicemen, persons with disabilities,
         government employees…) are in the official notification.
       </p>
     </div>

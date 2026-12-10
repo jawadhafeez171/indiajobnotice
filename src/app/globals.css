@@ -245,3 +245,11 @@ h1, h2, h3 { text-wrap: balance; }
 [data-more][hidden] {
   display: none !important;
 }
+
+/* Job pages, phones only: rows folded behind a "Show" button (PhoneFold; 11 Dec critique). From sm (640 px) up they
+   always show. !important: the phone table layout sets display:block on every row. */
+@media (max-width: 639.98px) {
+  [data-fold]:not([data-fold-open]) { display: none !important; }
+  [data-fold-teaser][data-fold-open] { display: none !important; }
+  [data-phone-hide] { display: none !important; }
+}

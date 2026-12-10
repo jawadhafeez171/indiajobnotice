@@ -107,6 +107,15 @@ function noticeName(job: JobNotification): string {
   return m && job.organization.toLowerCase().startsWith(m[1].toLowerCase().slice(0, 12)) ? m[2].trim() : job.title.trim();
 }
 
+/** The intro split for phones (11 Dec critique): the first sentence (who recruits, for what), then the rest, which
+ * At a glance already says on a phone; an open notice only (a closed or followed one keeps it all). */
+export function jobIntroParts(job: JobNotification): { lead: string; rest: string } {
+  const full = jobIntro(job);
+  if (isJobApplicationClosed(job) || job.inProgress) return { lead: full, rest: "" };
+  const m = full.match(/^(.+?\.)\s+(?=[A-Z])/);
+  return m ? { lead: m[1], rest: full.slice(m[0].length) } : { lead: full, rest: "" };
+}
+
 export function jobIntro(job: JobNotification): string {
   const by = postedBy(job);
   const out: string[] = [];
@@ -137,10 +146,9 @@ export function sectionLead(job: JobNotification, id: string): string {
   if (id === "dates") {
     const out: string[] = [];
     const end = job.applicationEndDate;
-    if (end && !closed && !job.isWalkIn) {
-      out.push(job.feeLastDate && job.feeLastDate !== end
-        ? `Apply by ${formatDate(end)}; the fee can be paid until ${formatDate(job.feeLastDate)}.`
-        : `Apply by ${formatDate(end)}.`);
+    // the last date is in At a glance and highlighted in the table: said here only with the fee date beside it
+    if (end && !closed && !job.isWalkIn && job.feeLastDate && job.feeLastDate !== end) {
+      out.push(`Apply by ${formatDate(end)}; the fee can be paid until ${formatDate(job.feeLastDate)}.`);
     }
     const today = todayIST();
     const next = (job.exams || []).filter((e) => e.precision === "day" && e.date >= today && !/\bage\b|reckon/i.test(e.stage || ""))
@@ -176,11 +184,14 @@ export function sectionLead(job: JobNotification, id: string): string {
     return out.join(" ");
   }
   if (id === "fee") {
+    // the amounts are in At a glance and the table: the sentence only adds who pays nothing and how it is paid
     const fee = feeSummary(job);
     const mode = d.facts?.feePaymentMode?.value;
-    if (!fee || /^see /i.test(fee)) return "";
-    const base = /^no application fee$/i.test(fee) ? "There is no application fee" : `The fee is ${fee.replace(/; some exempt$/, ", with some candidates exempt")}`;
-    return `${base}${mode && /^online/i.test(mode) && !/^no /i.test(fee) ? ", paid online" : ""}.`;
+    if (!fee || /^see /i.test(fee) || /^no application fee$/i.test(fee)) return "";
+    const out: string[] = [];
+    if (/some exempt$/.test(fee)) out.push("Some candidates pay no fee; the table below shows who.");
+    if (mode && /^online/i.test(mode)) out.push("The fee is paid online.");
+    return out.join(" ");
   }
   if (id === "selection") {
     const stages = selectionOf(job);

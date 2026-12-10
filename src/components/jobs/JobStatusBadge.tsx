@@ -5,9 +5,11 @@ import { cn } from "@/lib/utils";
 interface Props {
   status: JobStatus;
   className?: string;
+  /** words in place of the status's own ("Walk-in on 22 Dec"), same colours */
+  label?: string;
 }
 
-export function JobStatusBadge({ status, className }: Props) {
+export function JobStatusBadge({ status, className, label }: Props) {
   const configs: Record<
     JobStatus,
     { label: string; bg: string; text: string; border: string }
@@ -62,7 +64,7 @@ export function JobStatusBadge({ status, className }: Props) {
         className
       )}
     >
-      {current.label}
+      {label || current.label}
     </span>
   );
 }

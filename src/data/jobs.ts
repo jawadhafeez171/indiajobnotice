@@ -278,9 +278,14 @@ export function stageEvent(s: JobStage): string {
   return INTERVIEW.test(`${s.title} ${s.summary || ""}`) ? "Interview" : "";
 }
 
+/** The exam / interview dates a document announces: not those before its own date (an earlier test it refers to). */
+export function announcedDates(s: JobStage): string[] {
+  return (s.examDates || []).filter((d) => !s.date || d >= s.date);
+}
+
 /** The dates a document announces, in words: "07 Dec 2026 – 12 Feb 2027" for a period, else a list. */
 export function stageDatesText(s: JobStage, fmt: (iso: string) => string): string {
-  const d = [...(s.examDates || [])].sort();
+  const d = [...announcedDates(s)].sort();
   if (s.dateSpan && d.length >= 2) return `${fmt(d[0])} – ${fmt(d[d.length - 1])}`;
   return d.map(fmt).join(", ");
 }
@@ -289,7 +294,10 @@ export function stageDatesText(s: JobStage, fmt: (iso: string) => string): strin
 export function stageText(s: JobStage): { main: string; original?: string } {
   // Devanagari to Sinhala: Hindi, Bengali, Gurmukhi, Gujarati, Odia, Tamil, Telugu, Kannada, Malayalam
   const notEnglish = /[ऀ-෿]/.test(s.title);
-  return notEnglish && s.summary ? { main: s.summary, original: s.title } : { main: s.title };
+  // a link text the site cut short ("…in Ernakulam Di", Kerala PSC): the summary, else the title to its last whole word
+  const long = s.title.length > 160;
+  if ((notEnglish || long) && s.summary) return { main: s.summary, original: s.title };
+  return { main: long ? `${s.title.slice(0, 150).replace(/[\s,;:(–-]+\S*$/, "")}…` : s.title };
 }
 
 export interface UpcomingExam {
@@ -393,11 +401,11 @@ export function stageSummary(job: JobNotification, today = todayIST()): string |
   const exam = nextExamDate(job, today);
   // an admit card or schedule whose exam has passed: say so, not "Admit card out"
   if (!exam && (last.kind === "admit_card" || last.kind === "schedule")) {
-    const held = (last.examDates || []).filter((d) => d < today).sort().pop();
+    // only dates the document announces: one dated before the document is an earlier test it refers to (KPSC's
+    // 08 Dec interview shortlist "based on the test held on 27-06-2026" said "Interviews held 27 Jun", 11 Dec)
+    const held = announcedDates(last).filter((d) => d < today).sort().pop();
     if (held) return `${stageEvent(last) ? `${stageEvent(last)}s` : "Exam"} held ${shortDay(held, today)} · result awaited`;
-    if (last.date && last.date <= today) {
-      return `${last.kind === "admit_card" ? "Admit card issued" : "Exam dates announced"} ${shortDay(last.date, today)}`;
-    }
+    if (last.kind === "admit_card" && last.date && last.date <= today) return `Admit card issued ${shortDay(last.date, today)}`;
   }
   const event = stageEvent(last);
   const parts = [last.shortlist ? "Shortlist out" : stageList(last) ? "Eligibility list out" : event && last.kind === "schedule" ? `${event} schedule out` : STAGE_LABEL[last.kind] || "Update"];
@@ -530,7 +538,9 @@ export function payText(pay: string): string {
   return pay
     .replace(/\bRs\.?\s*/gi, "₹")
     .replace(/^(\d)/, "₹$1")
-    .replace(/\d{4,}/g, (n) => Number(n).toLocaleString("en-IN"));
+    // amounts get Indian commas; a year (19xx/20xx before "revised", "scale", ")"...) stays as it is ("2024 revised scale", not "2,024"; KEA, 11 Dec)
+    .replace(/\d{4,}/g, (n, at: number, all: string) => (/^(19|20)\d\d$/.test(n) && !/₹\s*$/.test(all.slice(0, at))
+      && /^\s*(revised|scale|pay|rules?|onwards|\))/i.test(all.slice(at + n.length)) ? n : Number(n).toLocaleString("en-IN")));
 }
 
 const SAME_WORDS = new Set(["passed", "pass", "a", "an", "the", "as", "of", "in", "from", "any", "recognised", "recognized"]);

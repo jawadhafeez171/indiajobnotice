@@ -52,8 +52,14 @@ export function OpensIn({ date }: { date: string }) {
 }
 
 /** The status badge, "Closing soon" from seven days before the last date. */
-export function LiveStatusBadge({ status, end, start, className }: { status: JobStatus; end?: string; start?: string; className?: string }) {
+export function LiveStatusBadge({ status, end, start, className, walkIn }: { status: JobStatus; end?: string; start?: string; className?: string; walkIn?: boolean }) {
   const today = useToday();
+  // a walk-in has no applications to be open: the chip gives the day to come (11 Dec critique, NAMO)
+  if (walkIn && end && end.slice(0, 10) >= today) {
+    const left = daysTo(end, today);
+    const day = new Date(`${end.slice(0, 10)}T00:00:00Z`).toLocaleDateString("en-GB", { day: "2-digit", month: "short", timeZone: "UTC" });
+    return <JobStatusBadge className={className} status={left <= 7 ? "LAST_DATE_NEAR" : "APPLY_OPEN"} label={left === 0 ? "Walk-in today" : `Walk-in on ${day}`} />;
+  }
   let shown = status;
   if (status === "APPLY_OPEN" || status === "LAST_DATE_NEAR" || status === "UPCOMING") {
     if (end && end.slice(0, 10) < today) shown = "APPLICATIONS_CLOSED";
@@ -155,7 +161,14 @@ export function PhoneApplyBar({ targetId, opens, opensLabel, end, endLabel, walk
             <span className="block font-bold text-sm text-ink truncate">{shortTitle}</span>
           )}
         </p>
-        {opens ? (
+        {walkIn && !opens ? (
+          // a walk-in: the notice (date, venue, documents), not an online form (11 Dec critique)
+          <a href={pdfUrl} target="_blank" rel="noreferrer" tabIndex={gone ? 0 : -1}
+            className="shrink-0 inline-flex items-center gap-1.5 min-h-[44px] px-5 rounded-lg bg-saffron-solid hover:bg-saffron-strong text-white font-bold text-sm">
+            <FileText className="w-4 h-4" aria-hidden />
+            Walk-in notice
+          </a>
+        ) : opens ? (
           <a href={pdfUrl} target="_blank" rel="noreferrer" tabIndex={gone ? 0 : -1}
             className="shrink-0 inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-lg border-2 border-navy bg-surface text-navy font-bold text-sm">
             <FileText className="w-4 h-4" aria-hidden />
@@ -177,7 +190,7 @@ export function PhoneApplyBar({ targetId, opens, opensLabel, end, endLabel, walk
  * "Show all 12 rows": the extra rows or list items are in the HTML already (marked data-more=<group>, hidden), so
  * search engines see them; this button only shows and hides them.
  */
-export function ShowMore({ group, more, less = "Show fewer" }: { group: string; more: string; less?: string }) {
+export function ShowMore({ group, more, controls, less = "Show fewer" }: { group: string; more: string; controls?: string; less?: string }) {
   const [open, setOpen] = useState(false);
   const toggle = () => {
     const next = !open;
@@ -187,10 +200,35 @@ export function ShowMore({ group, more, less = "Show fewer" }: { group: string; 
     setOpen(next);
   };
   return (
-    <button type="button" onClick={toggle} aria-expanded={open}
+    <button type="button" onClick={toggle} aria-expanded={open} aria-controls={controls || undefined}
       className="mt-1 inline-flex min-h-[44px] items-center gap-1.5 text-sm font-bold text-navy hover:text-saffron">
       <ChevronDown className={cn("h-4 w-4 transition-transform", open && "rotate-180")} aria-hidden />
       {open ? less : more}
+    </button>
+  );
+}
+
+/**
+ * Phones only (11 Dec critique, owner's choice "fold on phones only"): rows marked data-fold=<group> are hidden on
+ * phones until this button is pressed (globals.css); `also` opens a "Show all" group too, so one press shows the lot.
+ * From sm up the rows are always shown and this button's row is not.
+ */
+export function PhoneFold({ group, open: openLabel, also, controls, less = "Show fewer" }: { group: string; open: string; also?: string; controls?: string; less?: string }) {
+  const [open, setOpen] = useState(false);
+  const toggle = () => {
+    const next = !open;
+    document.querySelectorAll<HTMLElement>(`[data-fold="${CSS.escape(group)}"], [data-fold-teaser="${CSS.escape(group)}"]`).forEach((el) => {
+      if (next) el.setAttribute("data-fold-open", "");
+      else el.removeAttribute("data-fold-open");
+    });
+    if (also) document.querySelectorAll<HTMLElement>(`[data-more="${CSS.escape(also)}"]`).forEach((el) => { el.hidden = !next; });
+    setOpen(next);
+  };
+  return (
+    <button type="button" onClick={toggle} aria-expanded={open} aria-controls={controls || undefined}
+      className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-bold text-navy hover:text-saffron">
+      <ChevronDown className={cn("h-4 w-4 transition-transform", open && "rotate-180")} aria-hidden />
+      {open ? less : openLabel}
     </button>
   );
 }

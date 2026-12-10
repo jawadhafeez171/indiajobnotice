@@ -23,7 +23,8 @@ import { generateGoogleCalendarUrl } from "@/lib/calendar";
 import { hasPostsCard, hasSelection } from "./ExecutiveNotificationDigest";
 import { datesHeading, documentOnly, glanceFacts, hasEligibility, hasFeeSection, opensLater } from "./JobFactSections";
 import { JobFactBlocks, JobFactsTable } from "./JobFactsTable";
-import { jobIntro } from "@/lib/job-summary";
+import { jobIntroParts } from "@/lib/job-summary";
+import { AgeCheck } from "./AgeCheck";
 import { ClosedRecruitmentAlert } from "./ClosedRecruitmentAlert";
 import { NoticeTitle } from "./NoticeTitle";
 import { Breadcrumbs } from "@/components/common/Breadcrumbs";
@@ -65,6 +66,10 @@ export function JobDetailView({ job, stateSlug, activeJobs, related, siblings = 
   const verificationMeta = getJobVerificationMeta(job);
   const applyHost = hostOf(job.applyOnlineUrl);
   const facts = glanceFacts(job);
+  const intro = blocks ? jobIntroParts(job) : null;
+  // a walk-in has no online form unless its notice gives one: the notice leads (11 Dec critique, NAMO)
+  const walkIn = Boolean(job.isWalkIn) && !isClosed;
+  const site = job.applyOnlineUrl && job.applyOnlineUrl !== job.officialPdfUrl ? job.applyOnlineUrl : "";
 
   const deadlineCalendarUrl = generateGoogleCalendarUrl({
     title: `Last date: ${job.shortTitle}`,
@@ -79,11 +84,11 @@ export function JobDetailView({ job, stateSlug, activeJobs, related, siblings = 
     : `/state/${stateSlug}/jobs/${job.slug}`;
   const canonicalUrl = `https://www.indiajobnotice.com${basePrefix}`;
   const structuredData = generateJobStructuredData(job, canonicalUrl);
-  const sections = [
+  const sections: { id: string; label: string; short?: string }[] = [
     { id: "dates", label: isClosed ? datesHeading(job) : "Dates" },
     ...(hasPostsCard(job) ? [{ id: "posts", label: "Posts" }] : []),
     ...(hasEligibility(job) ? [{ id: "eligibility", label: "Who can apply" }] : []),
-    ...(hasFeeSection(job) ? [{ id: "fee", label: "Fee and how to apply" }] : []),
+    ...(hasFeeSection(job) ? [{ id: "fee", label: "Fee and how to apply", short: "Fee" }] : []),
     ...(hasSelection(job) ? [{ id: "selection", label: "Selection" }] : []),
   ];
   const back = stateInfo
@@ -136,13 +141,14 @@ export function JobDetailView({ job, stateSlug, activeJobs, related, siblings = 
           </span>
           {/* a recruitment under way: where it stands ("Eligibility list out · 16 Oct"), not just "closed" */}
           {job.inProgress && isClosed && stageSummary(job) ? (
-            <span className="min-w-0 truncate rounded bg-navy-tint px-2 py-1 text-xs font-bold text-navy">{stageSummary(job)}</span>
+            <span className="min-w-0 rounded bg-navy-tint px-2 py-1 text-xs font-bold leading-snug text-navy">{stageSummary(job)}</span>
           ) : (
             <LiveStatusBadge
               className="shrink-0"
               status={isClosed && job.status !== "RESULT_OUT" && job.status !== "ADMIT_CARD_OUT" ? "APPLICATIONS_CLOSED" : job.status}
               end={job.applicationEndDate}
               start={job.isWalkIn ? undefined : job.applicationStartDate}
+              walkIn={job.isWalkIn}
             />
           )}
           <SaveJobButton jobId={job.id} />
@@ -155,7 +161,12 @@ export function JobDetailView({ job, stateSlug, activeJobs, related, siblings = 
           <p className="mt-2 text-sm text-ink-2 font-semibold">{job.organization}</p>
         )}
         {/* what the notice's facts add up to (phase 2; built from the facts alone, lib/job-summary) */}
-        {blocks && <p className="mt-3 max-w-prose text-[15px] leading-relaxed text-ink">{jobIntro(job)}</p>}
+        {/* phones: the first sentence only; the rest repeats At a glance just below (11 Dec critique) */}
+        {intro && (
+          <p className="mt-3 max-w-prose text-[15px] leading-relaxed text-ink">
+            {intro.lead}{intro.rest && <span className="max-sm:hidden"> {intro.rest}</span>}
+          </p>
+        )}
 
         {/* Which of a round's two notices this is (Karnataka: KK and RPC), and where the other one is */}
         {area && sibling && siblingArea && (
@@ -174,11 +185,11 @@ export function JobDetailView({ job, stateSlug, activeJobs, related, siblings = 
           {/* phones: a tighter box, a small label for the heading and the facts in a ruled two-column grid
               (11 Dec, owner: "sleeker"); wide screens keep the roomier panel */}
           <div className="rounded-xl border border-line bg-surface p-4 lg:p-5 shadow-2xs print:border-none print:shadow-none print:p-0">
-            {facts.length > 0 && <h2 className="text-[11px] lg:text-sm font-bold uppercase lg:normal-case tracking-[0.08em] lg:tracking-normal text-muted lg:text-ink">At a glance</h2>}
+            {facts.length > 0 && <h2 className="text-xs lg:text-sm font-bold uppercase lg:normal-case tracking-[0.08em] lg:tracking-normal text-muted lg:text-ink">At a glance</h2>}
             {facts.length > 0 && <dl className="mt-2 lg:mt-3 mb-4 lg:mb-5 grid grid-cols-2 gap-x-4 lg:gap-y-3 max-lg:[&>div]:border-t max-lg:[&>div]:border-line max-lg:[&>div]:py-1.5">
               {facts.map((f) => (
                 <div key={f.label} className="min-w-0">
-                  <dt className="text-[11.5px] lg:text-xs text-muted">{f.label}</dt>
+                  <dt className="text-xs text-muted">{f.label}</dt>
                   <dd className={cn("text-[13.5px] lg:text-sm font-semibold text-ink leading-snug", f.strong && "text-[14.5px] lg:text-[15px] font-bold")}>
                     {f.href ? <a href={f.href} className="-my-3 inline-block py-[13px] hover:text-navy hover:underline underline-offset-2">{f.value}</a> : f.value}
                     {/* the day count is worked out again in the browser: this HTML may be from an earlier day */}
@@ -189,7 +200,6 @@ export function JobDetailView({ job, stateSlug, activeJobs, related, siblings = 
                 </div>
               ))}
             </dl>}
-
             <div id="job-actions" className="space-y-2 lg:space-y-2.5 print:hidden">
               {isClosed ? (
                 <p className="flex items-center justify-center gap-2 px-4 py-3 rounded-lg bg-subtle border border-line text-muted font-bold text-sm text-center">
@@ -204,6 +214,19 @@ export function JobDetailView({ job, stateSlug, activeJobs, related, siblings = 
                   </span>
                   {applyHost && <span className="text-[12px] font-medium text-ink-2">on {applyHost}</span>}
                 </p>
+              ) : walkIn ? (
+                <a
+                  href={job.officialPdfUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex flex-col items-center justify-center px-6 py-2.5 rounded-lg bg-saffron-solid hover:bg-saffron-strong text-white shadow-xs transition-colors"
+                >
+                  <span className="inline-flex items-center gap-2 font-bold text-sm">
+                    <FileText className="w-4 h-4" aria-hidden />
+                    Walk-in notice
+                  </span>
+                  <span className="text-[12px] font-medium text-white">date, venue and documents to bring</span>
+                </a>
               ) : (
                 <a
                   href={job.applyOnlineUrl}
@@ -218,15 +241,27 @@ export function JobDetailView({ job, stateSlug, activeJobs, related, siblings = 
                   {applyHost && <span className="text-[12px] font-medium text-white">on {applyHost}</span>}
                 </a>
               )}
-              <a
-                href={job.officialPdfUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="flex items-center justify-center gap-2 px-5 py-3 rounded-lg border-2 border-navy bg-surface hover:bg-navy-tint text-navy font-bold text-sm transition-colors"
-              >
-                <FileText className="w-4 h-4" aria-hidden />
-                {documentOnly(job) ? "Latest official document" : "Official notification"}
-              </a>
+              {walkIn ? (site && (
+                <a
+                  href={site}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center justify-center gap-2 px-5 py-3 rounded-lg border-2 border-navy bg-surface hover:bg-navy-tint text-navy font-bold text-sm transition-colors"
+                >
+                  <ExternalLink className="w-4 h-4" aria-hidden />
+                  Official website{hostOf(site) ? `: ${hostOf(site)}` : ""}
+                </a>
+              )) : (
+                <a
+                  href={job.officialPdfUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center justify-center gap-2 px-5 py-3 rounded-lg border-2 border-navy bg-surface hover:bg-navy-tint text-navy font-bold text-sm transition-colors"
+                >
+                  <FileText className="w-4 h-4" aria-hidden />
+                  {documentOnly(job) ? "Latest official document" : "Official notification"}
+                </a>
+              )}
               <div className="flex flex-wrap items-center justify-center gap-x-5">
                 {!isClosed && job.applicationEndDate && (
                   <a href={deadlineCalendarUrl} target="_blank" rel="noreferrer" className={tertiary}>
@@ -245,6 +280,18 @@ export function JobDetailView({ job, stateSlug, activeJobs, related, siblings = 
                 </a>
               </div>
             </div>
+            {/* phones: the age check where the facts are, not five screens down (11 Dec critique); wide screens
+                have it beside the facts in Who can apply. Under the buttons, so opening it never moves Apply. */}
+            {!isClosed && job.ageAsOn && (job.ageLimits || []).length > 0 && (
+              <details id="age-check" className="group mt-1 scroll-mt-28 border-t border-line pt-1 lg:hidden print:hidden">
+                <summary className="inline-flex min-h-[44px] cursor-pointer list-none items-center gap-1.5 text-sm font-bold text-navy hover:text-saffron [&::-webkit-details-marker]:hidden">
+                  <Calendar className="h-4 w-4" aria-hidden />
+                  Check your age for this job
+                </summary>
+                <div className="pb-1 pt-1"><AgeCheck asOn={job.ageAsOn} limits={job.ageLimits || []} heading={false} /></div>
+              </details>
+            )}
+
           </div>
           <p className="mt-3 px-1 text-xs text-muted flex items-center gap-1.5 flex-wrap">
             <ShieldCheck className="w-3.5 h-3.5 text-green" aria-hidden />
@@ -262,11 +309,12 @@ export function JobDetailView({ job, stateSlug, activeJobs, related, siblings = 
           )}
 
           {sections.length > 1 && <nav aria-label="On this page" className="print:hidden -mb-2">
-            <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
+            {/* phones: short labels on one row (11 Dec critique) */}
+            <ul className="flex flex-wrap gap-x-4 sm:gap-x-5 gap-y-1 text-sm">
               {sections.map((x) => (
                 <li key={x.id}>
                   <a href={`#${x.id}`} className="inline-flex items-center min-h-[44px] font-semibold text-navy underline-offset-4 hover:underline">
-                    {x.label}
+                    {x.short ? <><span className="sm:hidden">{x.short}</span><span className="max-sm:hidden">{x.label}</span></> : x.label}
                   </a>
                 </li>
               ))}

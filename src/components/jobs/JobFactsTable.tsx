@@ -2,7 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { ChevronDown, ExternalLink } from "lucide-react";
 import { JobNotification, ageText, formatFee, getJobCanonicalPath, isJobApplicationClosed, payText, qualificationsOf, selectionOf } from "@/data/jobs";
-import { formatDate } from "@/lib/utils";
+import { cn, formatDate } from "@/lib/utils";
 import { getJobPostBreakdown } from "@/lib/exam-details";
 import { getStateBySlug } from "@/config/states";
 import { AgeCheck } from "./AgeCheck";
@@ -11,7 +11,7 @@ import { CopyLink, Linked, datesHeading, datesOf, documentOnly, hasEligibility, 
 import { PageRef } from "./NoticeTables";
 import { hasPostsCard, hasSelection } from "./ExecutiveNotificationDigest";
 import { sectionLead } from "@/lib/job-summary";
-import { ShowMore } from "./JobPageIslands";
+import { PhoneFold, ShowMore } from "./JobPageIslands";
 
 // The whole job as one table of two columns: what the fact is, and the fact (owner's choice, 20 Nov: the layout
 // candidates know from notice boards). Heading rows across both columns split it into the page's sections and
@@ -22,17 +22,43 @@ const FIRST = 8;
 
 /** strong: a row that decides whether to apply (the last date), set apart from the rest */
 /** stack: on phones the label runs across the table with the value under it (post names are too long for a third) */
-type Row = { label: React.ReactNode; value: React.ReactNode; key: string; sub?: boolean; strong?: boolean; stack?: boolean; info?: boolean };
+type Row = { label: React.ReactNode; value: React.ReactNode; key: string; sub?: boolean; strong?: boolean; stack?: boolean; info?: boolean;
+  /** phones only (11 Dec, owner's choice): the row is folded until its group's button is pressed (always shown from sm) */
+  fold?: string;
+  /** phones only: the button row that opens a fold group (label on the left, the button as the value) */
+  toggle?: { group: string; open: string; also?: string; controls?: string } };
 /** rows after the first ones open with "Show all N <noun>" */
-type Group = { rows: Row[]; more?: Row[]; noun?: string; moreLabel?: string };
+type Group = { rows: Row[]; more?: Row[]; noun?: string; moreLabel?: string;
+  /** phones: show only the first `keep` rows; one button opens the rest, the "Show all" rows included */
+  phoneKeep?: number };
 /** more: rows behind "Show N more"; after: rows shown after that button (a section's own sub-tables) */
-type Section = { id: string; title: string; rows: Row[]; more?: Row[]; noun?: string; moreLabel?: string; after?: Group[] };
+type Section = { id: string; title: string; rows: Row[]; more?: Row[]; noun?: string; moreLabel?: string; phoneKeep?: number; after?: Group[] };
 
 const dot = <span className="mx-1.5 text-faint" aria-hidden>·</span>;
 const join = (parts: React.ReactNode[]) =>
   parts.filter((p) => p !== "" && p !== null && p !== undefined && p !== false)
     .map((p, i) => <React.Fragment key={i}>{i > 0 && dot}{p}</React.Fragment>);
 const rupees = (n: number) => `₹${n.toLocaleString("en-IN")}`;
+
+/**
+ * Phones only: rows folded behind one button row ("Show the 9 physical standards"); from sm up they are all shown and
+ * the button row is not. The rows stay in the HTML (search engines read them).
+ */
+function phoneFolded(group: string, rows: Row[], open: string, title: React.ReactNode = ""): Row[] {
+  const controls = rows.map((r) => foldId(group, r.key)).join(" ");
+  return [{ key: `tg-${group}`, label: title, value: null, toggle: { group, open, controls } }, ...rows.map((r) => ({ ...r, fold: group }))];
+}
+
+/** The id of a row a phone fold or "Show all" opens (aria-controls names them). */
+const foldId = (group: string, key: string) => `f-${group}-${key}`.replace(/[^\w-]/g, "_");
+
+/** Printed post text ready for its row: no "Qualification:" the row already says, no vacancy count it already shows. */
+function tidyOther(text: string, vacancies?: number | string): string {
+  let t = text.replace(/^\s*(educational\s+)?qualifications?\s*[:\-–]\s*/i, "");
+  const m = t.match(/[.;,]?\s*(?:no\.?\s+of\s+)?vacanc(?:y|ies)\s*[:\-–]?\s*(\d+)\s*\.?\s*$/i);
+  if (m && vacancies !== undefined && Number(m[1]) === Number(vacancies)) t = t.slice(0, m.index).trim();
+  return t;
+}
 
 /** A heading row inside a section (an exam's stage, "Vacancies by category"). */
 const subhead = (key: string, text: string): Row => ({ key, label: text, value: null, sub: true });
@@ -61,7 +87,7 @@ function overview(job: JobNotification): Section {
     ? <Link href={job.boardHref} className={boardLink}>{job.organization}</Link>
     : <>{job.organization}<span className="mt-1 block text-[13px] text-ink-2">Notice posted by <Link href={job.boardHref} className={boardLink}>{job.boardName}</Link></span></> }];
   if (job.advtNo) rows.push({ key: "advt", label: "Advt. No.", value: job.advtNo });
-  if (job.totalVacancies > 0) rows.push({ key: "total", label: "Total posts", value: <b className="text-base text-ink tabular-nums">{job.totalVacancies.toLocaleString("en-IN")}</b> });
+  // the number of posts is in At a glance and in Posts and vacancies (11 Dec critique: said four times)
   rows.push({ key: "where", label: "Job location", value: f.postingPlace?.value ? <>{f.postingPlace.value} <PageRef job={job} page={f.postingPlace.page} /></> : job.isCentral ? "Central government (All India)"
     : [job.districtName, getStateBySlug(job.stateSlug)?.name].filter(Boolean).join(", ") || "State government" });
   for (const [k, label] of [["employmentType", "Type of job"], ["contractPeriod", "Contract period"], ["probation", "Probation"], ["bond", "Bond"]] as const) {
@@ -80,6 +106,10 @@ const LIST_MEANING: Record<string, string> = {
 function dates(job: JobNotification): Section {
   const { steps, update } = datesOf(job);
   const rows: Row[] = [];
+  // a walk-in: where and when to come is in the notice (not stored), said so here (11 Dec critique)
+  const walkInRow: Row | null = job.isWalkIn && !isJobApplicationClosed(job)
+    ? { key: "walkin-where", label: "Venue and reporting time", value: <>As printed in the {linkOut(job.officialPdfUrl, "official notification", "")}</> }
+    : null;
   if (update) {
     rows.push({ key: "update", label: <span className="text-saffron">Update{update.date ? ` (${formatDate(update.date)})` : ""}</span>, value: update.text });
   }
@@ -108,6 +138,11 @@ function dates(job: JobNotification): Section {
         </>
       ),
     });
+  }
+  // right under the walk-in date
+  if (walkInRow) {
+    const at = rows.findIndex((r) => r.key === "end");
+    rows.splice(at >= 0 ? at + 1 : rows.length, 0, walkInRow);
   }
   return { id: "dates", title: datesHeading(job), rows };
 }
@@ -201,21 +236,21 @@ function posts(job: JobNotification): Section | null {
           const fuller = o && p.qualification !== "See notification" && restates(p.qualification, o.other);
           const showQual = quals.size > 1 && p.qualification !== "See notification" && p.qualification !== sharedQual;
           if (quals.size > 1 && p.qualification === "See notification" && o) {
-            return <span className="mt-1 block"><span className="text-muted">Qualification: </span>{o.other} <PageRef job={job} page={o.page} /></span>;
+            return <span className="mt-1 block"><span className="text-muted">Qualification: </span>{tidyOther(o.other, p.vacancies)} <PageRef job={job} page={o.page} /></span>;
           }
           if (quals.size > 1 && p.qualification === "See notification" && !fuller) {
             if (qualAbove) return null;
             return <span className="mt-1 block"><span className="text-muted">Qualification: </span>see the official notification</span>;
           }
           return (showQual || fuller) ? (
-            <span className="mt-1 block"><span className="text-muted">Qualification: </span>{fuller ? o!.other : p.qualification}
+            <span className="mt-1 block"><span className="text-muted">Qualification: </span>{fuller ? tidyOther(o!.other, p.vacancies) : p.qualification}
               {fuller && <> <PageRef job={job} page={o!.page} /></>}</span>
           ) : null;
         })()}
         {(() => {
           // what else this post asks for (marks, TET...), on its own row instead of a separate list
           const o = onlyMatch((d.postDetails || []).filter((x) => x.other), p.postName);
-          return o && p.qualification !== "See notification" && !restates(o.other, p.qualification) && !restates(p.qualification, o.other) ? <span className="mt-1 block"><span className="text-muted">Also needed: </span>{o.other} <PageRef job={job} page={o.page} /></span> : null;
+          return o && p.qualification !== "See notification" && !restates(o.other, p.qualification) && !restates(p.qualification, o.other) ? <span className="mt-1 block"><span className="text-muted">Also needed: </span>{tidyOther(o.other, p.vacancies)} <PageRef job={job} page={o.page} /></span> : null;
         })()}
       </>
     ),
@@ -271,7 +306,10 @@ function posts(job: JobNotification): Section | null {
     const g = fold(exp, "entries");
     after.push({ ...g, rows: [subhead("exp", "Experience required"), ...g.rows] });
   }
-  return { id: "posts", title: "Posts and vacancies", rows, more: more.length ? more : undefined, noun: "posts", after };
+  // phones: the first 4 posts, then one button for the rest (11 Dec critique); wider screens keep 8 and "Show all"
+  const fourth = rows.reduce((at, r, i) => (at < 0 && rows.slice(0, i + 1).filter((x) => !x.sub && !x.info).length === 4 ? i : at), -1);
+  const phoneKeep = fourth >= 0 && (fourth < rows.length - 1 || more.length) ? fourth + 1 : undefined;
+  return { id: "posts", title: "Posts and vacancies", rows, more: more.length ? more : undefined, noun: "posts", phoneKeep, after };
 }
 
 type Limit = NonNullable<JobNotification["ageLimits"]>[number];
@@ -408,13 +446,22 @@ function eligibility(job: JobNotification): Section | null {
     rows.push({ key: `rel-${r.category}`, label: `Relaxation: ${r.category}`, value: <>+{r.years} year{r.years === 1 ? "" : "s"} <PageRef job={job} page={r.page} /></> });
   }
   if (job.ageAsOn && limits.length) {
+    // phones: one checker, the one in the box at the top (11 Dec critique); this row points to it
+    const inBox = !isJobApplicationClosed(job) && (job.ageLimits || []).length > 0;
     rows.push({ key: "ageCheck", label: "Check your age", value: (
-      <details className="group">
+      <>
+      {inBox && (
+        <a href="#age-check" className="inline-flex min-h-[44px] items-center font-semibold text-navy underline underline-offset-2 hover:text-saffron lg:hidden">
+          Check it at the top of the page
+        </a>
+      )}
+      <details className={cn("group", inBox && "max-lg:hidden")}>
         <summary className="inline-flex min-h-[44px] cursor-pointer list-none items-center gap-1.5 font-semibold text-navy hover:text-saffron [&::-webkit-details-marker]:hidden">
           <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" aria-hidden />Enter your date of birth
         </summary>
         <div className="pt-2"><AgeCheck asOn={job.ageAsOn} limits={limits} /></div>
       </details>
+      </>
     ) });
   }
   const quals = qualificationsOf(job);
@@ -431,12 +478,18 @@ function eligibility(job: JobNotification): Section | null {
   const listed = getJobPostBreakdown(job);
   const other = listed.length ? [] : (d.postDetails || []).filter((p) => p.other);
   if (other.length && other.length <= 3) {
-    for (const p of other) rows.push({ key: `oth-${p.post}`, label: other.length > 1 ? `Also needed: ${p.post}` : "Also needed", value: <>{p.other} <PageRef job={job} page={p.page} /></> });
+    for (const p of other) {
+      const t = tidyOther(p.other, job.totalVacancies);
+      // "Qualification: 1. MBBS..." is the qualification, not something else needed (NAMO, 11 Dec critique)
+      const isQual = /^\s*(educational\s+)?qualifications?\s*[:\-–]/i.test(p.other);
+      rows.push({ key: `oth-${p.post}`, label: isQual ? (other.length > 1 ? `Qualification: ${p.post}` : "Qualification (as printed)") : other.length > 1 ? `Also needed: ${p.post}` : "Also needed", value: <>{t} <PageRef job={job} page={p.page} /></> });
+    }
   }
   if (d.physical?.length) {
     rows.push(subhead("phys", "Physical standards"));
+    const phys: Row[] = [];
     for (const r of d.physical) {
-      rows.push({ key: `ph-${r.test}`, label: r.test, value: (
+      phys.push({ key: `ph-${r.test}`, label: r.test, value: (
         <>
           {join([r.men && (r.women ? <span key="m"><span className="text-muted">Men:</span> {r.men}</span> : r.men),
             r.women && <span key="w"><span className="text-muted">Women:</span> {r.women}</span>])}
@@ -445,6 +498,11 @@ function eligibility(job: JobNotification): Section | null {
         </>
       ) });
     }
+    // phones: one line naming the measures, the table behind a button (11 Dec, owner's choice)
+    const names = [...new Set(d.physical.map((r) => r.test.toLowerCase()))];
+    rows.push(...(phys.length > 2
+      ? phoneFolded("phys", phys, `Show all ${phys.length}`, <span className="text-ink-2">{capFirst(names.slice(0, 3).join(", "))}{names.length > 3 ? " and more" : ""}</span>)
+      : phys));
   }
   return { id: "eligibility", title: "Who can apply", rows };
 }
@@ -488,13 +546,18 @@ function fee(job: JobNotification): Section | null {
   if (facts.feePaymentMode?.value) rows.push({ key: "pay", label: "How to pay", value: <>{facts.feePaymentMode.value} <PageRef job={job} page={facts.feePaymentMode.page} /></> });
 
   if (d.applySteps?.length) {
-    rows.push({ key: "steps", label: "How to apply", value: <Numbered id="steps" job={job} items={d.applySteps.map((x) => ({ text: x.step, page: x.page }))} /> });
+    const steps: Row = { key: "steps", label: "How to apply", value: <Numbered id="steps" job={job} items={d.applySteps.map((x) => ({ text: x.step, page: x.page }))} /> };
+    rows.push(...(d.applySteps.length > 2 ? phoneFolded("steps", [steps], `Show the ${d.applySteps.length} steps`, "How to apply") : [steps]));
   } else {
-    rows.push({ key: "apply", label: "How to apply", value: <Linked text={job.howToApply?.trim() || "Apply on the official website. The steps are in the official notification."} /> });
+    // a walk-in has no online form unless the notice says so (11 Dec critique: NAMO said "apply on the official website")
+    rows.push({ key: "apply", label: "How to apply", value: <Linked text={job.howToApply?.trim() || (job.isWalkIn
+      ? "Attend on the walk-in date with the documents the notice asks for. The venue, reporting time and any form are in the official notification."
+      : "Apply on the official website. The steps are in the official notification.")} /> });
   }
   const docs = d.documents || [];
   if (docs.length) {
-    rows.push({ key: "docs", label: "Documents to keep ready", value: <Numbered id="docs" job={job} items={docs.map((x) => ({ text: x.document, page: x.page }))} /> });
+    const docRow: Row = { key: "docs", label: "Documents to keep ready", value: <Numbered id="docs" job={job} items={docs.map((x) => ({ text: x.document, page: x.page }))} /> };
+    rows.push(...(docs.length > 2 ? phoneFolded("docs", [docRow], `Show the ${docs.length} documents`, "Documents to keep ready") : [docRow]));
   }
   const help: Row[] = [];
   if (facts.helplinePhone?.value) {
@@ -617,8 +680,9 @@ function links(job: JobNotification): Section {
   if (!closed && job.applyOnlineUrl) rows.push({ key: "apply", label: opens ? `Apply online (opens ${formatDate(opens)})` : "Apply online", value: linkOut(job.applyOnlineUrl, hostOf(job.applyOnlineUrl), "min-h-[44px]") });
   if (!documentOnly(job)) rows.push({ key: "pdf", label: "Official notification", value: linkOut(job.officialPdfUrl, /\.pdf($|[?#])/i.test(job.officialPdfUrl) ? "Notification (PDF)" : hostOf(job.officialPdfUrl), "min-h-[44px]") });
   if (job.copyName) rows.push({ key: "copy", label: "Our copy", value: <CopyLink name={job.copyName} /> });
-  // the last row of the page's table (11 Dec, owner's choice; it was under the dates)
-  rows.push({ key: "report", label: "Something wrong?", value: <ReportLink job={job} text="Email a correction" /> });
+  // the last row of the page's table (11 Dec, owner's choice; it was under the dates); a section of its own only
+  // with real links beside it, else a line under the tables (JobFactBlocks)
+  if (rows.length) rows.push({ key: "report", label: "Something wrong?", value: <ReportLink job={job} text="Email a correction" /> });
   return { id: "links", title: "Important links", rows };
 }
 
@@ -670,26 +734,36 @@ function Rows({ rows, blocks = false, more }: { rows: Row[]; blocks?: boolean; m
   // an H3 that looks like the label around it
   const label = (r: Row, text: React.ReactNode) =>
     heading(r) ? <h3 className="m-0 inline [font:inherit] [color:inherit]">{text}</h3> : text;
+  // a folded row keeps its own attributes; data-fold hides it on phones until opened (globals.css)
+  const folded = (r: Row) => (r.fold ? { "data-fold": r.fold, id: foldId(r.fold, r.key) } : more ? { id: foldId(more, r.key) } : {});
   return (
     <>
-      {rows.map((r) => r.sub ? (
-        <tr key={r.key} {...hide}>
+      {rows.map((r) => r.toggle ? (
+        <tr key={r.key} className={`align-top sm:hidden ${blocks ? "max-sm:block max-sm:py-1.5" : ""}`}>
+          {/* the teaser / label goes once the rows are open: the rows say it themselves (globals.css) */}
+          {r.label ? <th scope="row" data-fold-teaser={r.toggle.group} className={`${th} font-normal text-ink-2`}>{r.label}</th> : null}
+          <td colSpan={r.label ? 1 : 2} className={td}>
+            <PhoneFold group={r.toggle.group} open={r.toggle.open} also={r.toggle.also} controls={r.toggle.controls} />
+          </td>
+        </tr>
+      ) : r.sub ? (
+        <tr key={r.key} {...hide} {...folded(r)}>
           <th colSpan={2} scope="colgroup" className="bg-subtle px-3 py-2 text-left text-[13px] font-bold text-ink">{label(r, r.label)}</th>
         </tr>
       ) : r.value === null ? (
-        <tr key={r.key} {...hide}><th colSpan={2} scope="colgroup" className="px-3 pt-3 pb-1 text-left text-[13px]">{label(r, r.label)}</th></tr>
+        <tr key={r.key} {...hide} {...folded(r)}><th colSpan={2} scope="colgroup" className="px-3 pt-3 pb-1 text-left text-[13px]">{label(r, r.label)}</th></tr>
       ) : (
         <React.Fragment key={r.key}>
           {r.stack && !blocks && (
             // phones: the post name across the table, its facts under it
-            <tr className="align-top sm:hidden" {...hide}>
+            <tr className="align-top sm:hidden" {...hide} {...(r.fold ? { "data-fold": r.fold } : {})}>
               <th scope="row" colSpan={2} lang="en" className={`${th} font-normal`}>
                 <span className="block text-[15px] font-semibold text-ink">{slashes(r.label)}</span>
                 <span className="mt-1 block text-[15px] text-ink">{r.value}</span>
               </th>
             </tr>
           )}
-          <tr {...hide} className={`align-top ${r.stack && !blocks ? "hidden sm:table-row" : ""} ${blocks ? "max-sm:block max-sm:py-1.5" : ""} ${r.strong ? "bg-saffron-tint" : ""}`}>
+          <tr {...hide} {...folded(r)} className={`align-top ${r.stack && !blocks ? "hidden sm:table-row" : ""} ${blocks ? "max-sm:block max-sm:py-1.5" : ""} ${r.strong ? "bg-saffron-tint" : ""}`}>
             <th scope="row" lang="en" className={`${th} hyphens-auto ${r.strong ? "font-bold text-ink" : "font-normal text-ink-2"} ${blocks && r.stack ? "max-sm:font-semibold max-sm:text-ink max-sm:text-[15px]" : ""}`}>{label(r, slashes(r.label))}</th>
             <td className={`${td} ${r.strong ? "text-base font-semibold text-ink" : "text-ink"}`}>{r.value}</td>
           </tr>
@@ -701,14 +775,26 @@ function Rows({ rows, blocks = false, more }: { rows: Row[]; blocks?: boolean; m
 
 function GroupRows({ g, id, blocks = false }: { g: Group; id: string; blocks?: boolean }) {
   const total = [...g.rows, ...(g.more || [])].filter((r) => !r.sub && !r.info).length;
+  const keep = g.phoneKeep;
+  const shown = keep === undefined ? g.rows : [...g.rows.slice(0, keep), ...g.rows.slice(keep).map((r) => ({ ...r, fold: `ph-${id}` }))];
+  const controls = keep === undefined ? "" : [...g.rows.slice(keep).map((r) => foldId(`ph-${id}`, r.key)), ...(g.more || []).map((r) => foldId(`rows-${id}`, r.key))].join(" ");
   return (
     <>
-      <Rows rows={g.rows} blocks={blocks} />
+      <Rows rows={shown} blocks={blocks} />
       {g.more && <Rows rows={g.more} blocks={blocks} more={`rows-${id}`} />}
+      {/* phones: one button opens every folded row, those behind "Show all" included */}
+      {keep !== undefined && (
+        <tr className={`sm:hidden print:hidden ${blocks ? "max-sm:block" : ""}`}>
+          <td colSpan={2} className={`px-3 py-0.5 ${blocks ? "max-sm:block" : ""}`}>
+            <PhoneFold group={`ph-${id}`} also={g.more ? `rows-${id}` : undefined} controls={controls} open={`Show all ${total} ${g.noun || "rows"}`} />
+          </td>
+        </tr>
+      )}
       {g.more && (
-        <tr className="print:hidden">
+        // phones use the button above instead (data-phone-hide: globals.css, past the phone table's display:block)
+        <tr className="print:hidden" {...(keep !== undefined ? { "data-phone-hide": "" } : {})}>
           <td colSpan={2} className="px-3 py-0.5">
-            <ShowMore group={`rows-${id}`} more={g.moreLabel || `Show all ${total} ${g.noun || "rows"}`} />
+            <ShowMore group={`rows-${id}`} controls={(g.more || []).map((r) => foldId(`rows-${id}`, r.key)).join(" ")} more={g.moreLabel || `Show all ${total} ${g.noun || "rows"}`} />
           </td>
         </tr>
       )}
@@ -725,7 +811,7 @@ function SectionBody({ s }: { s: Section }) {
           <h2 className="font-serif text-lg font-bold text-navy">{s.title}</h2>
         </th>
       </tr>
-      <GroupRows id={s.id} g={{ rows: s.rows, more: s.more, noun: s.noun, moreLabel: s.moreLabel }} />
+      <GroupRows id={s.id} g={{ rows: s.rows, more: s.more, noun: s.noun, moreLabel: s.moreLabel, phoneKeep: s.phoneKeep }} />
       {(s.after || []).map((g, i) => <GroupRows key={i} id={`${s.id}-${i}`} g={g} />)}
     </tbody>
   );
@@ -741,12 +827,15 @@ function sectionsOf(job: JobNotification): Section[] {
  * or two of what its facts add up to (lib/job-summary, from the facts alone), then its own two-column table.
  */
 export function JobFactBlocks({ job }: { job: JobNotification }) {
+  const sections = sectionsOf(job);
   return (
-    <div className="space-y-9">
-      {sectionsOf(job).map((s) => {
+    // phones: Overview (organisation, advert no, place) after the facts a candidate checks, just before the links
+    // (11 Dec critique: it sat between At a glance and the dates)
+    <div className="flex flex-col gap-9">
+      {sections.map((s) => {
         const lead = sectionLead(job, s.id);
         return (
-          <section key={s.id} aria-labelledby={s.id} className="scroll-mt-28 md:scroll-mt-36">
+          <section key={s.id} aria-labelledby={s.id} className={cn("scroll-mt-28 md:scroll-mt-36", s.id === "overview" && "max-sm:order-1", s.id === "links" && "max-sm:order-2")}>
             <h2 id={s.id} className="scroll-mt-28 md:scroll-mt-36 font-serif text-xl font-bold text-ink">{s.title}</h2>
             {lead && <p className="mt-1.5 max-w-prose text-[15px] leading-relaxed text-ink-2">{lead}</p>}
             <div className="mt-3 overflow-clip rounded-xl border border-line">
@@ -758,7 +847,7 @@ export function JobFactBlocks({ job }: { job: JobNotification }) {
                   <col />
                 </colgroup>
                 <tbody className="max-sm:block [&>tr]:border-b [&>tr]:border-line [&>tr:last-child]:border-b-0 max-sm:[&>tr]:block max-sm:[&>tr>*]:block">
-                  <GroupRows blocks id={s.id} g={{ rows: s.rows, more: s.more, noun: s.noun, moreLabel: s.moreLabel }} />
+                  <GroupRows blocks id={s.id} g={{ rows: s.rows, more: s.more, noun: s.noun, moreLabel: s.moreLabel, phoneKeep: s.phoneKeep }} />
                   {(s.after || []).map((g, i) => <GroupRows blocks key={i} id={`${s.id}-${i}`} g={g} />)}
                 </tbody>
               </table>
@@ -766,6 +855,10 @@ export function JobFactBlocks({ job }: { job: JobNotification }) {
           </section>
         );
       })}
+      {/* no links section (only the correction link would be in it): the link on a line of its own */}
+      {!sections.some((s) => s.id === "links") && (
+        <p className="text-sm text-ink-2 max-sm:order-2">Something wrong on this page? <ReportLink job={job} text="Email a correction" /></p>
+      )}
     </div>
   );
 }
