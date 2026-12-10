@@ -148,14 +148,9 @@ export function JobDetailView({ job, stateSlug, activeJobs, related, siblings = 
           <SaveJobButton jobId={job.id} />
         </div>
 
-        {/* the name people search as the heading; the notice's own title, with its regional wording, under it
-            (4 Dec, owner's choice) */}
+        {/* the name people search as the heading; the notice's own title is no longer shown under it
+            (11 Dec, owner's choice) */}
         <NoticeTitle text={jobHeading(job)} />
-        {jobHeading(job) !== job.title && (
-          <p className="mt-1.5 text-sm text-ink-2 leading-relaxed max-w-prose">
-            <span className="text-muted">Notice title: </span>{job.title}
-          </p>
-        )}
         {!job.title.startsWith(job.organization) && (
           <p className="mt-2 text-sm text-ink-2 font-semibold">{job.organization}</p>
         )}
