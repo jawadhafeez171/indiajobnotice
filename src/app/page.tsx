@@ -129,7 +129,7 @@ export default async function HomePage() {
 
         {/* Side column on wide screens; under the list on phones */}
         {/* wide screens: stays in view while the list scrolls (11 Nov) */}
-        <aside className="mt-10 xl:mt-[4.5rem] xl:sticky xl:top-[125px] xl:self-start space-y-4" aria-label="Age check and alerts">
+        <aside className="mt-10 xl:mt-[4.5rem] xl:sticky xl:top-[115px] xl:self-start space-y-4" aria-label="Age check and alerts">
           {/* Age check: date of birth -> the open jobs whose age limit includes it */}
           <section
             id="age-check"

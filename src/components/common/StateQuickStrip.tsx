@@ -22,29 +22,29 @@ export function StateQuickStrip({ currentStateSlug, onOpenSelector }: Props) {
   return (
     <nav
       aria-label="States"
-      className="bg-subtle md:bg-surface border-b border-line text-xs select-none relative z-30 px-4 md:py-1 md:px-3 lg:px-4 overflow-hidden"
+      className="bg-subtle md:bg-surface border-b border-line text-xs select-none relative z-30 px-4 md:py-0 md:px-3 lg:px-4 overflow-hidden"
     >
       {/* 1. Phones: one row, one target: the state you are on, and Change */}
       <div className="md:hidden max-w-7xl mx-auto">
         <button
           type="button"
           onClick={onOpenSelector}
-          className="w-full flex items-center gap-1.5 min-h-[44px] text-left cursor-pointer"
+          className="w-full flex items-center gap-1.5 min-h-[36px] text-left cursor-pointer"
           aria-label={`Your state: ${currentState ? currentState.name : "All India"}. Change state`}
         >
           <MapPin className="w-3.5 h-3.5 text-navy shrink-0" aria-hidden />
-          <span className="font-bold text-sm text-navy truncate">
+          <span className="font-bold text-[13px] text-navy truncate">
             {currentState ? currentState.name : "All India"}
           </span>
-          <span className="ml-auto inline-flex items-center gap-0.5 text-sm font-semibold text-navy shrink-0">
+          <span className="ml-auto inline-flex items-center gap-0.5 text-[13px] font-semibold text-navy shrink-0">
             Change
-            <ChevronDown className="w-4 h-4" aria-hidden />
+            <ChevronDown className="w-3.5 h-3.5" aria-hidden />
           </span>
         </button>
       </div>
 
       {/* 2. Desktop: the state you are on, the states we cover most, and the full picker */}
-      <div className="hidden md:flex max-w-6xl mx-auto items-center gap-5 h-8 px-2 sm:px-3">
+      <div className="hidden md:flex max-w-6xl mx-auto items-center gap-5 h-[30px] px-2 sm:px-3">
         <span className="flex items-center gap-1.5 shrink-0 text-muted">
           <MapPin className="w-3 h-3 text-navy shrink-0" aria-hidden />
           <span className="font-bold text-navy text-[13px]">
@@ -54,7 +54,7 @@ export function StateQuickStrip({ currentStateSlug, onOpenSelector }: Props) {
         <span className="h-4 w-px bg-line shrink-0" aria-hidden />
         <div className="flex-1 min-w-0 flex items-center gap-4 overflow-hidden text-[13px]">
           {!isCentralActive && (
-            <a href={getCentralPortalUrl()} className="shrink-0 py-1.5 text-ink-2 hover:text-navy whitespace-nowrap">
+            <a href={getCentralPortalUrl()} className="shrink-0 py-1 text-ink-2 hover:text-navy whitespace-nowrap">
               All India
             </a>
           )}
@@ -66,7 +66,7 @@ export function StateQuickStrip({ currentStateSlug, onOpenSelector }: Props) {
                 key={slug}
                 href={getStateSubdomainUrl(slug)}
                 className={cn(
-                  "shrink-0 py-1.5 text-ink-2 hover:text-navy whitespace-nowrap",
+                  "shrink-0 py-1 text-ink-2 hover:text-navy whitespace-nowrap",
                   i >= 6 && "hidden xl:inline"
                 )}
               >
@@ -79,7 +79,7 @@ export function StateQuickStrip({ currentStateSlug, onOpenSelector }: Props) {
           <button
             type="button"
             onClick={onOpenSelector}
-            className="shrink-0 flex items-center gap-1 px-3 py-1 rounded-full bg-navy-solid hover:bg-navy-strong text-white text-[12px] font-bold transition-colors cursor-pointer"
+            className="shrink-0 flex items-center gap-1 px-2.5 py-[3px] rounded-full bg-navy-solid hover:bg-navy-strong text-white text-[11.5px] font-bold transition-colors cursor-pointer"
             title="Choose any state or union territory"
           >
             <span>All 36 states</span>

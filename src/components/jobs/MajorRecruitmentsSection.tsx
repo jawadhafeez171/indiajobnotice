@@ -820,7 +820,7 @@ export function MajorRecruitmentsSection({ jobs: firstJobs, fullListUrl, counts:
 
       {/* ================= STAGE TABS: one row, kept in view under the header while scrolling ================= */}
       {/* desktop: one line, never wrapped (10 Dec, owner's choice); too narrow a window scrolls it sideways */}
-      <div className="sticky top-[68px] md:top-[109px] z-20 -mx-4 px-4 sm:mx-0 sm:px-0 py-2 bg-canvas/95 backdrop-blur-sm">
+      <div className="sticky top-[68px] md:top-[99px] z-20 -mx-4 px-4 sm:mx-0 sm:px-0 py-2 bg-canvas/95 backdrop-blur-sm">
         <div
           ref={tabsRef}
           role="group"
@@ -877,7 +877,7 @@ export function MajorRecruitmentsSection({ jobs: firstJobs, fullListUrl, counts:
       {/* ================= COUNT, FILTERS ================= */}
       <div className="space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 text-[13px]">
-          <p id="results-count" tabIndex={-1} className="scroll-mt-[140px] md:scroll-mt-[176px] text-ink-2 min-w-[11rem] flex-1 focus:outline-none" aria-live="polite">
+          <p id="results-count" tabIndex={-1} className="scroll-mt-[140px] md:scroll-mt-[166px] text-ink-2 min-w-[11rem] flex-1 focus:outline-none" aria-live="polite">
             {needsFull ? <span className="text-muted">{TABS[activeCategory].label}</span> : (() => {
               // Open and Closing: apprenticeships, volunteers, retired-staff and departmental notices counted apart
               const others = activeCategory === "APPLY_OPEN" || activeCategory === "CLOSING_SOON"

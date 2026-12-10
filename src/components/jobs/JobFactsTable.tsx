@@ -109,7 +109,6 @@ function dates(job: JobNotification): Section {
       ),
     });
   }
-  rows.push({ key: "report-dates", label: "Something wrong?", value: <ReportLink job={job} text="Email a correction" /> });
   return { id: "dates", title: datesHeading(job), rows };
 }
 
@@ -618,6 +617,8 @@ function links(job: JobNotification): Section {
   if (!closed && job.applyOnlineUrl) rows.push({ key: "apply", label: opens ? `Apply online (opens ${formatDate(opens)})` : "Apply online", value: linkOut(job.applyOnlineUrl, hostOf(job.applyOnlineUrl), "min-h-[44px]") });
   if (!documentOnly(job)) rows.push({ key: "pdf", label: "Official notification", value: linkOut(job.officialPdfUrl, /\.pdf($|[?#])/i.test(job.officialPdfUrl) ? "Notification (PDF)" : hostOf(job.officialPdfUrl), "min-h-[44px]") });
   if (job.copyName) rows.push({ key: "copy", label: "Our copy", value: <CopyLink name={job.copyName} /> });
+  // the last row of the page's table (11 Dec, owner's choice; it was under the dates)
+  rows.push({ key: "report", label: "Something wrong?", value: <ReportLink job={job} text="Email a correction" /> });
   return { id: "links", title: "Important links", rows };
 }
 

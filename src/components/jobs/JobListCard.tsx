@@ -693,24 +693,15 @@ export function JobRow({ job, exam, action, title, showStage = false, note, hide
   note?: string;
 }) {
   const style = STATUS_STYLE[job.status] || STATUS_STYLE.UPCOMING;
-  // phones show who can apply (30 Nov critique: the row gave the state and posts only, so every job had to be
-  // opened to check eligibility); the state and terms join on wider screens. Age only when the notice states it.
-  const age = job.ageKnown !== false && job.maxAge > 0 ? formatAgeRange(job) : null;
-  // line 2: the stage (mixed lists), place and terms (wider screens) and posts, with the date at its end
+  // 11 Dec (owner's choice, every list): line 2 = who can apply (qualification; no age) with the date at its end,
+  // line 3 = posts and terms on the left, the state on the right
+  const qual = qualificationLabel(job);
   const engagement = engagementLabel(job);
-  // the posts figure comes first and is never cut (1 Dec critique: "Departmental · 1,1…"); the words after it give way
   const posts = job.totalVacancies ? `${job.totalVacancies.toLocaleString("en-IN")} post${job.totalVacancies === 1 ? "" : "s"}` : null;
-  // the state is shown on phones too (8 Dec, owner): it comes right after the posts, before the words that may be cut;
-  // not when the body's label already names it ("APPSC · Andhra Pradesh")
-  const place = hidePlace ? null : placeLabel(job);
-  const meta = [
-    { text: showStage ? style.label : null },
-    { text: place && !job.orgShortCode.includes(place) ? place : null },
-    { text: engagement, strong: true },
-    { text: termsLabel(job), wide: true },
-  ].filter((m) => m.text);
-  // line 3, who can apply, never cut off (30 Nov re-critique: 29% of phone rows lost the age to "…")
-  const who = [qualificationLabel(job), age].filter(Boolean).join(" · ");
+  // not when the body's label already names it ("APPSC · Andhra Pradesh"), nor on the state's / body's own page
+  const placeText = hidePlace ? null : placeLabel(job);
+  const place = placeText && !job.orgShortCode.includes(placeText) ? placeText : null;
+  const terms = termsLabel(job);
 
   return (
     <div className="relative flex gap-3 pl-3 pr-1.5 pt-3 pb-1.5 hover:bg-subtle active:bg-subtle transition-colors">
@@ -727,29 +718,30 @@ export function JobRow({ job, exam, action, title, showStage = false, note, hide
           {title ?? rowTitle(job)}
           <span className="sr-only">, {job.organization}, {deadlineText(job, exam)}</span>
         </Link>
+        {/* line 2: the stage (mixed lists) and who can apply; the date at its end */}
         <div className="flex items-center gap-2 text-[12px] leading-tight">
-          <p className="min-w-0 flex-1 flex text-muted">
-            {posts && <span className="shrink-0 whitespace-nowrap">{posts}</span>}
-            <span className="min-w-0 truncate">
-              {meta.map((m, i) => {
-                // the separator before the first word a phone shows (place and terms are hidden there)
-                const firstOnPhone = !posts && !m.wide && meta.slice(0, i).every((x) => x.wide);
-                return (
-                  <span key={m.text} className={m.wide ? "hidden sm:inline" : undefined}>
-                    {/* a no-break space first: the line's own box drops a plain leading space ("160 posts· AP") */}
-                    {(posts || i > 0) && (firstOnPhone ? <span className="hidden sm:inline">{" · "}</span> : " · ")}
-                    {"strong" in m && m.strong ? <b className="font-semibold text-ink-2">{m.text}</b> : m.text}
-                  </span>
-                );
-              })}
-            </span>
+          <p className="min-w-0 flex-1 truncate text-ink-2">
+            {showStage && <b className={cn("font-semibold", style.text)}>{style.label}{qual ? " · " : ""}</b>}
+            {qual}
           </p>
           <p className="shrink-0 whitespace-nowrap">
             <RowDate job={job} exam={exam} />
           </p>
           {action && <span className="relative z-10 shrink-0">{action}</span>}
         </div>
-        {who && <p className="mt-0.5 pb-2 pr-12 text-[12px] leading-snug text-ink-2">{who}</p>}
+        {/* line 3: posts (never cut) and terms; the state at the right */}
+        {(posts || engagement || terms || place) && (
+          <div className="mt-0.5 pb-2 pr-1.5 flex items-baseline gap-3 text-[12px] leading-snug text-muted">
+            <p className="min-w-0 flex-1 flex">
+              {posts && <span className="shrink-0 whitespace-nowrap">{posts}</span>}
+              <span className="min-w-0 truncate">
+                {engagement && <>{posts ? " · " : ""}<b className="font-semibold text-ink-2">{engagement}</b></>}
+                {terms && <span className="hidden sm:inline">{posts || engagement ? " · " : ""}{terms}</span>}
+              </span>
+            </p>
+            {place && <p className="shrink-0 max-w-[45%] truncate text-right">{place}</p>}
+          </div>
+        )}
         {also && (
           <Link href={also.href} className="relative z-10 -my-1.5 inline-flex min-h-[44px] items-center text-[12px] font-semibold text-navy underline underline-offset-2 hover:text-saffron">
             {also.label}

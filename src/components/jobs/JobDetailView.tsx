@@ -170,14 +170,16 @@ export function JobDetailView({ job, stateSlug, activeJobs, related, siblings = 
       </header>
 
         {/* At a glance and the actions: first on phones, a column that stays in view on wide screens */}
-        <aside className="mt-6 lg:mt-0 lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:self-start lg:sticky lg:top-[125px] print:static">
-          <div className="rounded-xl border border-line bg-surface p-5 shadow-2xs print:border-none print:shadow-none print:p-0">
-            {facts.length > 0 && <h2 className="text-sm font-bold text-ink">At a glance</h2>}
-            {facts.length > 0 && <dl className="mt-3 mb-5 grid grid-cols-2 gap-x-4 gap-y-3">
+        <aside className="mt-6 lg:mt-0 lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:self-start lg:sticky lg:top-[115px] print:static">
+          {/* phones: a tighter box, a small label for the heading and the facts in a ruled two-column grid
+              (11 Dec, owner: "sleeker"); wide screens keep the roomier panel */}
+          <div className="rounded-xl border border-line bg-surface p-4 lg:p-5 shadow-2xs print:border-none print:shadow-none print:p-0">
+            {facts.length > 0 && <h2 className="text-[11px] lg:text-sm font-bold uppercase lg:normal-case tracking-[0.08em] lg:tracking-normal text-muted lg:text-ink">At a glance</h2>}
+            {facts.length > 0 && <dl className="mt-2 lg:mt-3 mb-4 lg:mb-5 grid grid-cols-2 gap-x-4 lg:gap-y-3 max-lg:[&>div]:border-t max-lg:[&>div]:border-line max-lg:[&>div]:py-1.5">
               {facts.map((f) => (
                 <div key={f.label} className="min-w-0">
-                  <dt className="text-xs text-muted">{f.label}</dt>
-                  <dd className={cn("text-sm font-semibold text-ink leading-snug", f.strong && "text-[15px] font-bold")}>
+                  <dt className="text-[11.5px] lg:text-xs text-muted">{f.label}</dt>
+                  <dd className={cn("text-[13.5px] lg:text-sm font-semibold text-ink leading-snug", f.strong && "text-[14.5px] lg:text-[15px] font-bold")}>
                     {f.href ? <a href={f.href} className="-my-3 inline-block py-[13px] hover:text-navy hover:underline underline-offset-2">{f.value}</a> : f.value}
                     {/* the day count is worked out again in the browser: this HTML may be from an earlier day */}
                     {f.note && (f.note === "Closed" || !job.applicationEndDate
@@ -188,7 +190,7 @@ export function JobDetailView({ job, stateSlug, activeJobs, related, siblings = 
               ))}
             </dl>}
 
-            <div id="job-actions" className="space-y-2.5 print:hidden">
+            <div id="job-actions" className="space-y-2 lg:space-y-2.5 print:hidden">
               {isClosed ? (
                 <p className="flex items-center justify-center gap-2 px-4 py-3 rounded-lg bg-subtle border border-line text-muted font-bold text-sm text-center">
                   <Ban className="w-4 h-4 shrink-0" aria-hidden />
