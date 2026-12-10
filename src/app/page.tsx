@@ -72,16 +72,19 @@ export default async function HomePage() {
           <h1 className="font-display text-[25px] sm:text-[34px] lg:text-[48px] font-bold text-white tracking-tight leading-[1.12] text-balance text-center first-letter:uppercase">
             <span className="hidden sm:inline">Latest </span>government jobs, <span className="text-[#FF841C]">verified</span>
           </h1>
-          {/* Telegram button in place of the proof line (10 Dec, owner's choice) */}
+          {/* Telegram button in place of the proof line (10 Dec, owner's choice: gradient pill, option D) */}
           <div className="mt-2 sm:mt-3 md:mt-4 flex justify-center">
             <a
               href="https://t.me/india_jobnotice"
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-2 min-h-[40px] px-4 rounded-full bg-[#1A7DB0] hover:bg-[#2290C9] text-white font-semibold text-[14px] shadow-sm ring-1 ring-white/15 transition-colors"
+              className="group inline-flex items-center gap-2.5 min-h-[44px] pl-2 pr-[18px] rounded-full bg-[linear-gradient(135deg,#2AABEE,#1A7DB0)] text-white font-semibold text-[14px] shadow-[0_6px_18px_-6px_rgba(42,171,238,0.6),inset_0_1px_0_rgba(255,255,255,0.25)] hover:shadow-[0_8px_22px_-6px_rgba(42,171,238,0.8),inset_0_1px_0_rgba(255,255,255,0.3)] hover:brightness-110 transition-[filter,box-shadow]"
             >
-              <TelegramLogo className="w-[18px] h-[18px] shrink-0" />
-              Join Telegram for job alerts
+              <span className="grid place-items-center w-7 h-7 rounded-full bg-white text-[#229ED9] shrink-0">
+                <TelegramLogo className="w-5 h-5" />
+              </span>
+              Join on Telegram
+              <span className="pl-2.5 border-l border-white/35 text-[12.5px] font-medium opacity-90">Free alerts</span>
             </a>
           </div>
 
