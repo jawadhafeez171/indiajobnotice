@@ -79,19 +79,19 @@ export default async function HomePage() {
           <h1 className="font-display text-[25px] sm:text-[34px] lg:text-[48px] font-bold text-white tracking-tight leading-[1.12] text-balance text-center first-letter:uppercase">
             <span className="hidden sm:inline">Latest </span>government jobs, <span className="text-[#FF841C]">verified</span>
           </h1>
-          {/* Telegram button in place of the proof line (10 Dec, owner's choice: gradient pill, option D) */}
+          {/* Telegram button in place of the proof line (10 Dec, owner's choice: logo and text on the band, no pill) */}
           <div className="mt-2 sm:mt-3 md:mt-4 flex justify-center">
             <a
               href="https://t.me/india_jobnotice"
               target="_blank"
               rel="noreferrer"
-              className="group inline-flex items-center gap-2.5 min-h-[44px] pl-2 pr-[18px] rounded-full bg-[linear-gradient(135deg,#2AABEE,#1A7DB0)] text-white font-semibold text-[14px] shadow-[0_6px_18px_-6px_rgba(42,171,238,0.6),inset_0_1px_0_rgba(255,255,255,0.25)] hover:shadow-[0_8px_22px_-6px_rgba(42,171,238,0.8),inset_0_1px_0_rgba(255,255,255,0.3)] hover:brightness-110 transition-[filter,box-shadow]"
+              className="group inline-flex items-center gap-2.5 min-h-[44px] px-1 text-white font-semibold text-[14px]"
             >
-              <span className="grid place-items-center w-7 h-7 rounded-full bg-white text-[#229ED9] shrink-0">
+              <span className="grid place-items-center w-7 h-7 rounded-full bg-white text-[#229ED9] shrink-0 transition-[filter,box-shadow] group-hover:brightness-110 group-hover:shadow-[0_0_0_4px_rgba(42,171,238,0.25)]">
                 <TelegramLogo className="w-5 h-5" />
               </span>
-              Join on Telegram
-              <span className="pl-2.5 border-l border-white/35 text-[12.5px] font-medium opacity-90">Free alerts</span>
+              <span className="underline decoration-transparent underline-offset-4 transition-colors group-hover:decoration-white/70">Join on Telegram</span>
+              <span className="pl-2.5 border-l border-white/30 text-[12.5px] font-medium text-[#B9C8E3]">Free alerts</span>
             </a>
           </div>
 
@@ -125,7 +125,7 @@ export default async function HomePage() {
 
         {/* Side column on wide screens; under the list on phones */}
         {/* wide screens: stays in view while the list scrolls (11 Nov) */}
-        <aside className="mt-10 xl:mt-[3.25rem] xl:sticky xl:top-[125px] xl:self-start space-y-4" aria-label="Age check and alerts">
+        <aside className="mt-10 xl:mt-[4.5rem] xl:sticky xl:top-[125px] xl:self-start space-y-4" aria-label="Age check and alerts">
           {/* Age check: date of birth -> the open jobs whose age limit includes it */}
           <section
             id="age-check"

@@ -819,6 +819,7 @@ export function MajorRecruitmentsSection({ jobs: firstJobs, fullListUrl, counts:
       </div>
 
       {/* ================= STAGE TABS: one row, kept in view under the header while scrolling ================= */}
+      {/* desktop: one line, never wrapped (10 Dec, owner's choice); too narrow a window scrolls it sideways */}
       <div className="sticky top-[68px] md:top-[109px] z-20 -mx-4 px-4 sm:mx-0 sm:px-0 py-2 bg-canvas/95 backdrop-blur-sm">
         <div
           ref={tabsRef}
@@ -826,7 +827,7 @@ export function MajorRecruitmentsSection({ jobs: firstJobs, fullListUrl, counts:
           aria-label="Show jobs by stage"
           className={cn(
             "relative flex gap-1.5 pr-10 overflow-x-auto [scrollbar-width:none] [mask-image:linear-gradient(to_right,black_86%,transparent)]",
-            narrow ? "md:gap-2 lg:gap-1.5 lg:pr-0 lg:overflow-visible lg:flex-wrap lg:[mask-image:none]" : "md:pr-0 md:overflow-visible md:gap-2 md:[mask-image:none]"
+            narrow ? "md:gap-2 lg:gap-1.5 xl:gap-1 lg:pr-0 lg:[mask-image:none]" : "md:pr-0 md:overflow-visible md:gap-2 md:[mask-image:none]"
           )}
         >
           {TAB_ORDER.filter((key) => !tabs || tabs.includes(key)).map((key) => {
@@ -850,7 +851,7 @@ export function MajorRecruitmentsSection({ jobs: firstJobs, fullListUrl, counts:
                   window.history.replaceState(null, "", `${window.location.pathname}${qs ? `?${qs}` : ""}${window.location.hash}`);
                 }}
                 className={cn(
-                  narrow ? "px-2.5 gap-1 md:px-3 md:gap-1.5" : "px-2.5 gap-1 md:px-3.5 md:gap-2",
+                  narrow ? "px-2.5 gap-1 md:px-3 md:gap-1.5 xl:px-2.5 xl:gap-1" : "px-2.5 gap-1 md:px-3.5 md:gap-2",
                   "shrink-0 flex items-center min-h-[44px] md:min-h-0 md:py-[9px] rounded-full border text-[12px] md:text-[13px] font-semibold whitespace-nowrap transition-colors motion-reduce:transition-none",
                   isActive ? cn(t.active, "text-white border-transparent") : "bg-surface border-[#C8D3E3] dark:border-control text-ink hover:border-navy"
                 )}
@@ -860,6 +861,7 @@ export function MajorRecruitmentsSection({ jobs: firstJobs, fullListUrl, counts:
                 <span
                   className={cn(
                     "min-w-[18px] md:min-w-[22px] px-1 md:px-1.5 py-[2px] md:py-[3px] rounded-full text-[11px] md:text-[12px] font-semibold leading-none tabular-nums",
+                    narrow && "xl:px-1",
                     isActive ? "bg-black/20 text-white" : "bg-[#F1F4F9] dark:bg-subtle text-ink-2"
                   )}
                 >
