@@ -18,7 +18,7 @@ import {
 import { JobStatusBadge } from "./JobStatusBadge";
 import { admitKeyDocs, matchesStatus, FIRST_TABS, type StatusCategoryKey } from "@/lib/list-status";
 import { noticeArea } from "@/lib/internal-links";
-import { JOB_KINDS, JobListCard, JobRow, isMedicalJob, JobDeadline, STATUS_STYLE, engagementLabel, qualificationLabel, rowTitle, placeLabel, termsLabel, withoutAdvtNo } from "./JobListCard";
+import { JOB_KINDS, JobListCard, JobRow, matchesQualification, JobDeadline, STATUS_STYLE, engagementLabel, qualificationLabel, rowTitle, placeLabel, termsLabel, withoutAdvtNo } from "./JobListCard";
 import { formatDate, cn } from "@/lib/utils";
 import { useWatchlist } from "@/lib/watchlist";
 import { getStateBySlug } from "@/config/states";
@@ -445,15 +445,7 @@ export function MajorRecruitmentsSection({ jobs: firstJobs, fullListUrl, counts:
       if (!words.every((w) => w.test(text))) return false;
     }
     if (selectedCategory !== "ALL" && j.category !== selectedCategory) return false;
-    if (selectedQualification !== "ALL") {
-      const quals = `${j.qualifications.join(" ")} ${qualificationLabel(j) || ""}`.toLowerCase();
-      if (selectedQualification === "10th" && !quals.includes("10th") && !quals.includes("matric")) return false;
-      if (selectedQualification === "12th" && !quals.includes("12th") && !quals.includes("intermediate")) return false;
-      if (selectedQualification === "graduate" && !quals.includes("graduate") && !quals.includes("bachelor") && !quals.includes("degree")) return false;
-      if (selectedQualification === "tech" && !quals.includes("iti") && !quals.includes("diploma") && !quals.includes("engineering") && !quals.includes("tech")) return false;
-      if (selectedQualification === "teaching" && !quals.includes("b.ed") && !quals.includes("d.el.ed") && !quals.includes("ctet") && !quals.includes("stet")) return false;
-      if (selectedQualification === "medical" && !isMedicalJob(j)) return false;
-    }
+    if (!matchesQualification(j, selectedQualification)) return false;
     if (selectedKind !== "ALL" && !JOB_KINDS.find((k) => k.value === selectedKind)?.test(j)) return false;
     if (selectedScope === "CENTRAL" && !j.isCentral) return false;
     if (selectedScope === "STATE" && j.isCentral) return false;

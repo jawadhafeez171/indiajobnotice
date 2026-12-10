@@ -9,6 +9,8 @@ import { getAllJobs } from "@/lib/jobs-store";
 import { HomeSearch } from "@/components/home/HomeSearch";
 import { TodaySummary } from "@/components/home/TodaySummary";
 import { HeroBackdrop } from "@/components/home/HeroBackdrop";
+import { QualificationBar } from "@/components/home/QualificationBar";
+import { matchesQualification } from "@/components/jobs/JobListCard";
 import { AgeCheckLink } from "@/components/home/AgeCheckLink";
 import { homeListJobs, forFirstView } from "@/lib/list-jobs";
 import { tabCounts, matchesStatus, FIRST_TABS } from "@/lib/list-status";
@@ -50,6 +52,11 @@ export default async function HomePage() {
   // (1 Dec: the whole list made the page 4.3 MB and Lighthouse scored it in the 60s)
   const counts = tabCounts(listJobs);
   const firstJobs = listJobs.filter((j) => FIRST_TABS.some((t) => matchesStatus(j, t))).map(forFirstView);
+  // the qualification bar's numbers: open jobs per qualification, by the list's own rule (Open tab, no other filter)
+  const openJobs = listJobs.filter((j) => matchesStatus(j, "APPLY_OPEN"));
+  const qualCounts = Object.fromEntries(
+    ["10th", "12th", "tech", "graduate", "teaching", "medical"].map((q) => [q, openJobs.filter((j) => matchesQualification(j, q)).length]),
+  );
 
   return (
     <div className="min-h-screen flex flex-col bg-canvas">
@@ -100,6 +107,9 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* open jobs by qualification: one strip under the band (10 Dec, owner's choice) */}
+      <QualificationBar counts={qualCounts} />
 
       {/* What changed today: one line, opening the Today tab of the list */}
       <TodaySummary jobs={firstJobs} serverToday={updatesDay()} />

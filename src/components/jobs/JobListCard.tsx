@@ -220,6 +220,23 @@ export function isMedicalJob(j: JobNotification): boolean {
 }
 
 /**
+ * The list's qualification filter (values of QUALIFICATIONS in MajorRecruitmentsSection): one rule for the list and
+ * for the counts on the home page's qualification bar, so a chip's number is what its list shows.
+ */
+export function matchesQualification(j: JobNotification, value: string): boolean {
+  if (value === "ALL") return true;
+  if (value === "medical") return isMedicalJob(j);
+  const quals = `${j.qualifications.join(" ")} ${qualificationLabel(j) || ""}`.toLowerCase();
+  const has = (...w: string[]) => w.some((x) => quals.includes(x));
+  if (value === "10th") return has("10th", "matric");
+  if (value === "12th") return has("12th", "intermediate");
+  if (value === "graduate") return has("graduate", "bachelor", "degree");
+  if (value === "tech") return has("iti", "diploma", "engineering", "tech");
+  if (value === "teaching") return has("b.ed", "d.el.ed", "ctet", "stet");
+  return true;
+}
+
+/**
  * Notices that are not a job open to the general public, labelled in the row and counted apart in Open
  * (30 Nov critique round 3, owner's choice: "Open · 264 jobs" counted these as jobs). Null for an ordinary job.
  */
