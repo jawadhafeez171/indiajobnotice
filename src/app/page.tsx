@@ -1,4 +1,5 @@
 import React from "react";
+import { Instrument_Serif } from "next/font/google";
 import { CalendarDays, ChevronRight } from "lucide-react";
 import { Navbar } from "@/components/common/Navbar";
 import { Footer } from "@/components/common/Footer";
@@ -15,6 +16,9 @@ import { AgeCheckLink } from "@/components/home/AgeCheckLink";
 import { homeListJobs, forFirstView } from "@/lib/list-jobs";
 import { tabCounts, matchesStatus, FIRST_TABS } from "@/lib/list-status";
 import { OpenJobLinks } from "@/components/jobs/OpenJobLinks";
+
+// the Telegram link's italic (10 Dec, owner's choice: Instrument Serif); only this page loads it, served from our own domain
+const telegramFont = Instrument_Serif({ subsets: ["latin"], weight: "400", style: "italic", display: "swap" });
 
 // the year in the title follows the calendar (set when the page is built)
 const YEAR = new Date().getFullYear();
@@ -90,7 +94,7 @@ export default async function HomePage() {
               <span className="grid place-items-center w-7 h-7 rounded-full bg-white text-[#229ED9] shrink-0 transition-[filter,box-shadow] group-hover:brightness-110 group-hover:shadow-[0_0_0_4px_rgba(42,171,238,0.25)]">
                 <TelegramLogo className="w-5 h-5" />
               </span>
-              <span className="underline decoration-transparent underline-offset-4 transition-colors group-hover:decoration-white/70">Join on Telegram</span>
+              <span className={`${telegramFont.className} italic text-[19px] sm:text-[20px] font-normal leading-none tracking-[0.01em] underline decoration-transparent decoration-1 underline-offset-[6px] transition-colors group-hover:decoration-white/60`}>Join on Telegram</span>
               <span className="pl-2.5 border-l border-white/30 text-[12.5px] font-medium text-[#B9C8E3]">Free alerts</span>
             </a>
           </div>
