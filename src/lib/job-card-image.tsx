@@ -6,7 +6,8 @@ import { getStateBySlug } from "@/config/states";
 import { JobNotification, isJobApplicationClosed } from "@/data/jobs";
 import { getJobPage } from "@/lib/jobs-store";
 import { formatDate } from "@/lib/utils";
-import { qualificationLabel, rowTitle } from "@/components/jobs/JobListCard";
+import { rowTitle } from "@/components/jobs/JobListCard";
+import { cardQualification } from "@/lib/card-qualification";
 
 // A job page's preview picture (Google results, WhatsApp and Telegram link previews): drawn from the
 // notice's own facts, made once per page on first request and then cached. No logos or emblems.
@@ -92,12 +93,14 @@ function Pin() {
 }
 
 function Fact({ label, value, accent, wide }: { label: string; value: string; accent?: string; wide?: boolean }) {
-  const size = value.length > 26 ? 30 : value.length > 16 ? 36 : 44;
+  // two lines at most: longer values in smaller type (a degree list, "10th · 12th · Graduate")
+  const room = wide ? 2 : 1;
+  const size = value.length > 34 * room ? 26 : value.length > 26 * room ? 30 : value.length > 16 * room ? 36 : 44;
   return (
     <div style={{ display: "flex", flexDirection: "column", justifyContent: "center", flex: wide ? 2 : 1, minWidth: 0,
                   background: "#ffffff", border: "2px solid #e4e9f7", borderRadius: 14, padding: "12px 24px", margin: 8 }}>
       <span style={{ fontSize: 22, fontWeight: 600, color: "#6b7390", letterSpacing: 1.5 }}>{label.toUpperCase()}</span>
-      <span style={{ fontSize: size, fontWeight: 800, lineHeight: 1.08, color: accent || NAVY, maxHeight: size * 2.2, overflow: "hidden" }}>{value}</span>
+      <span style={{ fontSize: size, fontWeight: 800, lineHeight: 1.08, color: accent || NAVY, maxHeight: size * 2.3, overflow: "hidden" }}>{value}</span>
     </div>
   );
 }
@@ -112,8 +115,10 @@ export async function jobCardImage(slug: string): Promise<Response> {
   const closed = job ? isJobApplicationClosed(job) : false;
   const lastLabel = job?.isWalkIn ? "Walk-in interview" : closed ? "Applications closed" : "Last date to apply";
   const last = job?.applicationEndDate ? formatDate(job.applicationEndDate) : "See notice";
-  const who = job ? qualificationLabel(job) : null;
   const age = job ? cardAge(job) : null;
+  // the box is twice as wide when there is no age beside it
+  const qual = job ? cardQualification(job, age ? 34 : 64) : null;
+  const who = qual?.value ?? null;
   const where = job ? cardLocation(job) : "";
 
   const fonts = await cardFonts();
@@ -157,7 +162,7 @@ export async function jobCardImage(slug: string): Promise<Response> {
             </div>
             {(who || age) && (
               <div style={{ display: "flex", flex: 1, maxHeight: 130 }}>
-                {who && <Fact label="Who can apply" value={who} wide={!age} />}
+                {who && <Fact label={qual?.byPost ? "Qualification (by post)" : "Who can apply"} value={who} wide={!age} />}
                 {age && <Fact label="Age limit" value={age} wide={!who} />}
               </div>
             )}

@@ -119,6 +119,38 @@ export function Navbar({ currentStateSlug, compact = false }: Props) {
     };
   }, [moreOpen]);
 
+  // phones, job pages (they carry the "On this page" links): the header slides away while reading down and comes
+  // back on any scroll up, so the page is not a third chrome (11 Dec critique, round 8: header, section links and
+  // Apply bar took 21-27% of the screen). Near the top, with the menu open or with focus in the header it stays.
+  useEffect(() => {
+    if (!document.querySelector("[data-jump-nav]")) return;
+    const body = document.body;
+    const phone = window.matchMedia("(max-width: 767px)");
+    let last = window.scrollY;
+    const set = (hide: boolean) => {
+      if (hide) body.setAttribute("data-header-hidden", "");
+      else body.removeAttribute("data-header-hidden");
+    };
+    const onScroll = () => {
+      const y = window.scrollY;
+      const d = y - last;
+      if (Math.abs(d) < 8) return;
+      last = y;
+      const header = document.querySelector("header");
+      set(phone.matches && y > 160 && d > 0 && !header?.contains(document.activeElement) && body.style.overflow !== "hidden");
+    };
+    const onFocus = (e: FocusEvent) => {
+      if ((e.target as Element | null)?.closest?.("header")) set(false);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    document.addEventListener("focusin", onFocus);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      document.removeEventListener("focusin", onFocus);
+      set(false);
+    };
+  }, [pathname]);
+
   // other parts of the page can open the state picker ("Choose your state")
   useEffect(() => {
     const open = () => setIsModalOpen(true);
@@ -142,7 +174,7 @@ export function Navbar({ currentStateSlug, compact = false }: Props) {
       >
         Skip to main content
       </a>
-      <header className="sticky top-0 z-40 on-dark bg-masthead shadow-xs">
+      <header className="site-header sticky top-0 z-40 on-dark bg-masthead shadow-xs">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <div className="flex items-center justify-between gap-3 h-16">
             {/* Logo */}

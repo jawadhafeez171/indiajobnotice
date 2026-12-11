@@ -41,7 +41,7 @@ export function Breadcrumbs({
     })),
   };
   return (
-    <nav aria-label="Breadcrumb" className={cn("flex items-center justify-between gap-3 text-[13px] text-muted print:hidden", className)}>
+    <nav aria-label="Breadcrumb" className={cn("flex items-center justify-between gap-3 text-xs text-muted print:hidden", className)}>
       {data && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJson(ld) }} />}
       <ol className="flex items-center gap-x-1.5 min-w-0 list-none p-0 m-0 whitespace-nowrap">
         {trail.map((c, i) => {

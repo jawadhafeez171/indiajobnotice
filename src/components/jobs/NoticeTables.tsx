@@ -15,14 +15,18 @@ export function PageRef({ job, page }: { job: JobNotification; page?: number }) 
   const url = job.officialPdfUrl || "";
   const pdf = /\.pdf($|[?#])/i.test(url);
   const cls = "inline-block whitespace-nowrap text-[12px] font-medium text-muted tabular-nums py-3.5 -my-3.5 px-2 -mx-2";
-  return pdf ? (
-    <a href={`${url.split("#")[0]}#page=${page}`} target="_blank" rel="noreferrer"
-      className={`${cls} underline decoration-line underline-offset-2 hover:text-navy`}
-      aria-label={`Page ${page} of the official notice`}>
-      p.&nbsp;{page}
-    </a>
-  ) : (
-    <span className={cls} title="Page of the official notice">p.&nbsp;{page}</span>
+  const plain = <span className={cls} title="Page of the official notice">p.&nbsp;{page}</span>;
+  if (!pdf) return plain;
+  // phones: plain text; a phone downloads the whole PDF and ignores #page (11 Dec critique, round 8)
+  return (
+    <>
+      <a href={`${url.split("#")[0]}#page=${page}`} target="_blank" rel="noreferrer"
+        className={`${cls} max-sm:hidden underline decoration-line underline-offset-2 hover:text-navy`}
+        aria-label={`Page ${page} of the official notice`}>
+        p.&nbsp;{page}
+      </a>
+      <span className={`${cls} sm:hidden`} title="Page of the official notice">p.&nbsp;{page}</span>
+    </>
   );
 }
 
@@ -85,7 +89,7 @@ export function DataTable<R>({ caption, columns, rows, className = "", groupBy }
             <React.Fragment key={ri}>
             {groupBy && groupBy(r) && (ri === 0 || groupBy(rows[ri - 1]) !== groupBy(r)) && (
               <tr className="bg-navy-tint/60">
-                <th colSpan={columns.length} scope="colgroup" className="py-2 px-3 text-left text-[13px] font-bold text-navy">
+                <th colSpan={columns.length} scope="colgroup" className="py-2 px-3 text-left text-sm font-bold text-navy">
                   {groupBy(r)}
                 </th>
               </tr>
@@ -130,7 +134,7 @@ export function FeeTable({ job, fees }: { job: JobNotification; fees: NonNullabl
       <DataTable caption="Application fee by category" rows={fees} columns={[
         { key: "c", label: "Category", cell: (f) => f.category },
         { key: "a", label: "Fee", numeric: true, cell: (f) => f.amount === 0 ? <span className="text-green">No fee</span> : f.amount ? rupees(f.amount) : or(f.text) },
-        ...(fees.some(adds) ? [{ key: "t", label: "As printed", wide: true, cell: (f: (typeof fees)[number]) => adds(f) ? <span className="text-[13px]">{f.text}</span> : dash }] : []),
+        ...(fees.some(adds) ? [{ key: "t", label: "As printed", wide: true, cell: (f: (typeof fees)[number]) => adds(f) ? <span className="text-sm">{f.text}</span> : dash }] : []),
       ]} />
       <Source job={job} pages={fees.map((f) => f.page)} />
     </>
@@ -164,7 +168,7 @@ export function PhysicalTable({ job, rows }: { job: JobNotification; rows: NonNu
         ...(women ? [{ key: "w", label: "Women", wide: true, cell: (r: (typeof rows)[number]) => or(r.women) }] : []),
       ]} />
       {notes.length > 0 && (
-        <ul className="mt-2 space-y-1 text-[13px] text-ink-2 max-w-prose">
+        <ul className="mt-2 space-y-1 text-sm text-ink-2 max-w-prose">
           {notes.map((r, i) => <li key={i}><b className="font-semibold text-ink">{r.test}:</b> {r.note}</li>)}
         </ul>
       )}
@@ -276,7 +280,7 @@ export function Helpline({ facts }: { facts: NonNullable<D["facts"]> }) {
     ...(email ? [{ k: "Email", v: (
       <span className="inline-flex items-center gap-1.5 break-all">
         <Mail className="h-3.5 w-3.5 text-muted shrink-0" aria-hidden />
-        <span>{emails.length ? emails.map((e, i) => <React.Fragment key={e}>{i > 0 && ", "}<a href={`mailto:${e}`} className="text-navy underline underline-offset-2 hover:text-saffron">{e}</a></React.Fragment>) : email}</span>
+        <span>{emails.length ? emails.map((e, i) => <React.Fragment key={e}>{i > 0 && ", "}<a href={`mailto:${e}`} className="-my-3 inline-block py-3 text-navy underline underline-offset-2 hover:text-saffron">{e}</a></React.Fragment>) : email}</span>
       </span>
     ) }] : []),
   ];

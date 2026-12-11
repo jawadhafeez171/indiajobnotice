@@ -22,7 +22,7 @@ const SPECIFIC: [RegExp, string][] = [
   [/\bLL\.?\s?B\b|law degree/i, "Law degree"],
   [/nursing|\bGNM\b|\bANM\b/i, "Nursing"],
 ];
-const LEVELS: [RegExp, string][] = [
+export const LEVELS: [RegExp, string][] = [
   [/\b(8th|class\s*viii)\b/i, "8th"],
   [/\b(10th|matric|sslc|class\s*x)\b|secondary school/i, "10th"],
   [/\bITI\b/, "ITI"],
@@ -35,7 +35,7 @@ const LEVELS: [RegExp, string][] = [
 // "Master's degree", "post graduate degree": not a plain graduate requirement
 const PG_PHRASE = /(post[\s-]?graduat\w*|\bPG\b|master'?s?)(\s+degree)?|\bM\.?\s?(A|Sc|Com|Tech|Phil)\b\.?(\s+degree)?|\bMBA\b|\bPh\.?\s?D\b(\s+degree)?/gi;
 
-function levelOf(text: string): string | null {
+export function levelOf(text: string): string | null {
   // "PG Degree/DNB or Diploma … after MBBS", "PG Diploma", "MD/MS/DNB": a postgraduate requirement, before the
   // MBBS and diploma rules (1 Dec critique: Senior Resident posts read "Diploma")
   const medical = /mbbs|\bbds\b|speciali?ty|\bdnb\b|medical council/i.test(text);

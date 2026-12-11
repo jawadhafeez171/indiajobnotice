@@ -15,16 +15,14 @@ import {
 } from "lucide-react";
 import { JobNotification } from "@/data/jobs";
 import { formatDate, cn } from "@/lib/utils";
-import { DaysLeft, LiveStatusBadge, OpensIn, PhaseCheck, PhoneApplyBar, SaveJobButton } from "./JobPageIslands";
+import { DaysLeft, JumpNavWatch, LiveStatusBadge, OpensIn, PhaseCheck, PhoneApplyBar, SaveJobButton } from "./JobPageIslands";
 import { WhatsAppLogo } from "@/components/common/SocialIcons";
 import { getStateBySlug } from "@/config/states";
 import { ReservedAdSlot } from "@/components/ads/ReservedAdSlot";
 import { generateGoogleCalendarUrl } from "@/lib/calendar";
-import { hasPostsCard, hasSelection } from "./ExecutiveNotificationDigest";
-import { datesHeading, documentOnly, glanceFacts, hasEligibility, hasFeeSection, opensLater } from "./JobFactSections";
-import { JobFactBlocks, JobFactsTable } from "./JobFactsTable";
+import { documentOnly, glanceFacts, opensLater } from "./JobFactSections";
+import { JobFactBlocks, JobFactsTable, jumpSections } from "./JobFactsTable";
 import { jobIntroParts } from "@/lib/job-summary";
-import { AgeCheck } from "./AgeCheck";
 import { ClosedRecruitmentAlert } from "./ClosedRecruitmentAlert";
 import { NoticeTitle } from "./NoticeTitle";
 import { Breadcrumbs } from "@/components/common/Breadcrumbs";
@@ -84,13 +82,8 @@ export function JobDetailView({ job, stateSlug, activeJobs, related, siblings = 
     : `/state/${stateSlug}/jobs/${job.slug}`;
   const canonicalUrl = `https://www.indiajobnotice.com${basePrefix}`;
   const structuredData = generateJobStructuredData(job, canonicalUrl);
-  const sections: { id: string; label: string; short?: string }[] = [
-    { id: "dates", label: isClosed ? datesHeading(job) : "Dates" },
-    ...(hasPostsCard(job) ? [{ id: "posts", label: "Posts" }] : []),
-    ...(hasEligibility(job) ? [{ id: "eligibility", label: "Who can apply" }] : []),
-    ...(hasFeeSection(job) ? [{ id: "fee", label: "Fee and how to apply", short: "Fee" }] : []),
-    ...(hasSelection(job) ? [{ id: "selection", label: "Selection" }] : []),
-  ];
+  // the same sections, in the same words, as the headings they jump to (11 Dec critique, round 8)
+  const sections = jumpSections(job);
   const back = stateInfo
     ? { href: `/state/${stateInfo.slug}`, label: `${stateInfo.name} jobs` }
     : { href: "/", label: "All jobs" };
@@ -141,7 +134,10 @@ export function JobDetailView({ job, stateSlug, activeJobs, related, siblings = 
           </span>
           {/* a recruitment under way: where it stands ("Eligibility list out · 16 Oct"), not just "closed" */}
           {job.inProgress && isClosed && stageSummary(job) ? (
-            <span className="min-w-0 rounded bg-navy-tint px-2 py-1 text-xs font-bold leading-snug text-navy">{stageSummary(job)}</span>
+            <span className="min-w-0 rounded bg-navy-tint px-2 py-1 text-xs font-bold leading-snug text-navy">
+              {/* each part on one line ("08 Dec" broke inside the pill, 11 Dec critique round 9) */}
+              {stageSummary(job)!.split(" · ").map((part, i) => <React.Fragment key={i}>{i > 0 && " · "}<span className="whitespace-nowrap">{part}</span></React.Fragment>)}
+            </span>
           ) : (
             <LiveStatusBadge
               className="shrink-0"
@@ -188,10 +184,10 @@ export function JobDetailView({ job, stateSlug, activeJobs, related, siblings = 
             {facts.length > 0 && <h2 className="text-xs lg:text-sm font-bold uppercase lg:normal-case tracking-[0.08em] lg:tracking-normal text-muted lg:text-ink">At a glance</h2>}
             {facts.length > 0 && <dl className="mt-2 lg:mt-3 mb-4 lg:mb-5 grid grid-cols-2 gap-x-4 lg:gap-y-3 max-lg:[&>div]:border-t max-lg:[&>div]:border-line max-lg:[&>div]:py-1.5">
               {facts.map((f) => (
-                <div key={f.label} className="min-w-0">
+                <div key={f.label} className={cn("min-w-0", f.wide && "col-span-2")}>
                   <dt className="text-xs text-muted">{f.label}</dt>
-                  <dd className={cn("text-[13.5px] lg:text-sm font-semibold text-ink leading-snug", f.strong && "text-[14.5px] lg:text-[15px] font-bold")}>
-                    {f.href ? <a href={f.href} className="-my-3 inline-block py-[13px] hover:text-navy hover:underline underline-offset-2">{f.value}</a> : f.value}
+                  <dd className={cn("text-sm font-semibold text-ink leading-snug", f.strong && "text-[15px] font-bold")}>
+                    {f.href ? <a href={f.href} className="-my-3 -mx-1 inline-block min-w-11 px-1 py-[13px] underline decoration-line decoration-dotted underline-offset-4 hover:text-navy hover:decoration-navy">{f.value}</a> : f.value}
                     {/* the day count is worked out again in the browser: this HTML may be from an earlier day */}
                     {f.note && (f.note === "Closed" || !job.applicationEndDate
                       ? <span className="block text-xs font-semibold text-muted">{f.note}</span>
@@ -202,7 +198,8 @@ export function JobDetailView({ job, stateSlug, activeJobs, related, siblings = 
             </dl>}
             <div id="job-actions" className="space-y-2 lg:space-y-2.5 print:hidden">
               {isClosed ? (
-                <p className="flex items-center justify-center gap-2 px-4 py-3 rounded-lg bg-subtle border border-line text-muted font-bold text-sm text-center">
+                // a status line, not a button-like box (11 Dec critique: it looked like a disabled button and came first)
+                <p className="flex items-center justify-center gap-2 px-1 py-1 text-ink-2 font-semibold text-sm text-center">
                   <Ban className="w-4 h-4 shrink-0" aria-hidden />
                   Applications closed{job.applicationEndDate ? ` on ${formatDate(job.applicationEndDate)}` : ""}
                 </p>
@@ -256,7 +253,8 @@ export function JobDetailView({ job, stateSlug, activeJobs, related, siblings = 
                   href={job.officialPdfUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="flex items-center justify-center gap-2 px-5 py-3 rounded-lg border-2 border-navy bg-surface hover:bg-navy-tint text-navy font-bold text-sm transition-colors"
+                  className={cn("flex items-center justify-center gap-2 px-5 py-3 rounded-lg border-2 border-navy font-bold text-sm transition-colors",
+                    isClosed ? "bg-navy-solid text-white hover:bg-navy" : "bg-surface hover:bg-navy-tint text-navy")}
                 >
                   <FileText className="w-4 h-4" aria-hidden />
                   {documentOnly(job) ? "Latest official document" : "Official notification"}
@@ -280,16 +278,12 @@ export function JobDetailView({ job, stateSlug, activeJobs, related, siblings = 
                 </a>
               </div>
             </div>
-            {/* phones: the age check where the facts are, not five screens down (11 Dec critique); wide screens
-                have it beside the facts in Who can apply. Under the buttons, so opening it never moves Apply. */}
+            {/* phones: a link down to the age check, which sits under the age facts in Who can apply (11 Dec critique) */}
             {!isClosed && job.ageAsOn && (job.ageLimits || []).length > 0 && (
-              <details id="age-check" className="group mt-1 scroll-mt-28 border-t border-line pt-1 lg:hidden print:hidden">
-                <summary className="inline-flex min-h-[44px] cursor-pointer list-none items-center gap-1.5 text-sm font-bold text-navy hover:text-saffron [&::-webkit-details-marker]:hidden">
-                  <Calendar className="h-4 w-4" aria-hidden />
-                  Check your age for this job
-                </summary>
-                <div className="pb-1 pt-1"><AgeCheck asOn={job.ageAsOn} limits={job.ageLimits || []} heading={false} /></div>
-              </details>
+              <a href="#age-check" className="mt-1 flex min-h-[44px] items-center gap-1.5 border-t border-line pt-1 text-sm font-bold text-navy hover:text-saffron lg:hidden print:hidden">
+                <Calendar className="h-4 w-4" aria-hidden />
+                Check your age for this job
+              </a>
             )}
 
           </div>
@@ -308,18 +302,22 @@ export function JobDetailView({ job, stateSlug, activeJobs, related, siblings = 
             <ClosedRecruitmentAlert job={job} stateSlug={stateSlug} activeJobs={activeJobs} />
           )}
 
-          {sections.length > 1 && <nav aria-label="On this page" className="print:hidden -mb-2">
+          {/* phones: stays under the site header while the sections scroll (11 Dec critique: once past it there was
+              no way between sections) */}
+          {sections.length > 1 && <nav aria-label="On this page" data-jump-nav className="jump-nav print:hidden -mb-2 max-md:sticky max-md:top-16 max-md:z-20 max-md:-mx-4 max-md:border-b max-md:border-line max-md:bg-canvas/95 max-md:px-4 max-md:backdrop-blur-sm">
             {/* phones: short labels on one row (11 Dec critique) */}
-            <ul className="flex flex-wrap gap-x-4 sm:gap-x-5 gap-y-1 text-sm">
+            {/* one row always (a second row at 360 px hid the headings it jumped to): scrolls sideways if ever too long */}
+            <ul className="flex max-sm:flex-nowrap max-sm:overflow-x-auto sm:flex-wrap gap-x-5 gap-y-1 text-sm [scrollbar-width:none]">
               {sections.map((x) => (
-                <li key={x.id}>
-                  <a href={`#${x.id}`} className="inline-flex items-center min-h-[44px] font-semibold text-navy underline-offset-4 hover:underline">
+                <li key={x.id} className="shrink-0">
+                  <a href={`#${x.id}`} className="-mx-2.5 inline-flex items-center min-h-[44px] px-2.5 font-semibold text-navy underline-offset-4 hover:underline aria-[current]:underline aria-[current]:decoration-saffron aria-[current]:decoration-2 aria-[current]:underline-offset-[6px]">
                     {x.short ? <><span className="sm:hidden">{x.short}</span><span className="max-sm:hidden">{x.label}</span></> : x.label}
                   </a>
                 </li>
               ))}
             </ul>
           </nav>}
+          {sections.length > 1 && <JumpNavWatch />}
 
           {/* the whole notice as one two-column table (owner's choice, 20 Nov), or section blocks (9 Dec, phase 2) */}
           {blocks ? <JobFactBlocks job={job} /> : <JobFactsTable job={job} />}
@@ -336,8 +334,9 @@ export function JobDetailView({ job, stateSlug, activeJobs, related, siblings = 
         <p className="text-xs text-muted flex items-start gap-2 max-w-prose">
           <ShieldCheck className="w-4 h-4 text-green shrink-0" aria-hidden />
           <span>
-            IndiaJobNotice is not a government website. These details are taken from the official
-            notification; check the notification itself before you apply.
+            IndiaJobNotice is not a government website. {isClosed
+              ? "These details are taken from the official documents; the documents themselves are the final word."
+              : "These details are taken from the official notification; check the notification itself before you apply."}
           </span>
         </p>
       </div>

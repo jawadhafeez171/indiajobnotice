@@ -2,7 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { BellRing, CheckCircle2, ChevronDown, Circle, CircleDot, ExternalLink, FileText } from "lucide-react";
 import {
-  JobNotification, StageKind, ageText, formatFee, getJobCanonicalPath, isJobApplicationClosed, announcedDates, stageDatesText, stageEvent, stageText, todayIST,
+  JobNotification, StageKind, ageText, formatFee, getJobCanonicalPath, isJobApplicationClosed, announcedDates, payText, scheduleWord, stageDatesText, stageEvent, stageText, todayIST,
 } from "@/data/jobs";
 import { formatDate, getDaysRemaining } from "@/lib/utils";
 import { getJobCategoryMatrix, CategoryStatutoryMatrixItem } from "@/lib/exam-details";
@@ -18,8 +18,8 @@ import {
 // Sections are separated by a rule and space, not boxed: the page reads as one document (11 Nov, owner's
 // "too cluttered").
 
-export const sectionCls = "scroll-mt-28 md:scroll-mt-36 border-t border-line pt-7";
-export const h2Cls = "font-serif text-xl font-bold text-ink";
+export const sectionCls = "scroll-mt-[124px] md:scroll-mt-36 border-t border-line pt-7";
+export const h2Cls = "font-serif text-lg sm:text-xl font-bold text-ink";
 export const h3Cls = "text-sm font-bold text-ink";
 
 /** A folded part: its title is the tap target; the content is there for whoever wants it. */
@@ -205,9 +205,27 @@ export function documentOnly(job: JobNotification): boolean {
   return Boolean(job.officialPdfUrl) && (job.stages || []).some((s) => s.url === job.officialPdfUrl);
 }
 
-export interface GlanceFact { label: string; value: string; note?: string; href?: string; strong?: boolean }
+export interface GlanceFact { label: string; value: string; note?: string; href?: string; strong?: boolean; wide?: boolean }
 
 /** The few facts that decide whether to apply, in a few words each; the sections below give the detail. */
+/**
+ * One pay for every post, as an amount: "₹70,000 a month", "₹69,250–1,34,200". Nothing when posts are paid
+ * differently or the printed pay has no rupee amount (11 Dec critique: pay was not in At a glance).
+ */
+export function glancePay(job: JobNotification): string {
+  const pays = new Set((job.posts || []).map((p) => (p.pay || "").trim()).filter((p) => p && !/^see notification$/i.test(p)));
+  if (!pays.size && job.salary?.trim()) pays.add(job.salary.trim());
+  if (pays.size !== 1) return "";
+  const t = payText([...pays][0]);
+  // one amount or one range only: "₹34,000 (NET), ₹35,000 (PhD)…", "per sitting", "Year 1 … to Year 11 …" say more
+  if (/\bper\s+(sitting|class|lecture|day|hour|visit|session|case)\b|\byear\s*\d/i.test(t)) return "";
+  const amounts = (t.match(/\d[\d,]{3,}/g) || []).filter((n) => !/^(19|20)\d\d$/.test(n));
+  const m = t.match(/₹\s*(\d[\d,]*)(?:\/-)?(?:\s*(?:-|–|to)\s*₹?\s*(\d[\d,]*))?/);
+  if (!m || Number(m[1].replace(/,/g, "")) < 1000 || amounts.length > (m[2] ? 2 : 1)) return "";
+  const month = /\bp\.?\s?m\b|per\s+month|a\s+month|monthly|\/\s*month/i.test(t);
+  return `₹${m[1]}${m[2] ? `–${m[2]}` : ""}${month ? " a month" : ""}`;
+}
+
 export function glanceFacts(job: JobNotification): GlanceFact[] {
   const closed = isJobApplicationClosed(job);
   const end = job.applicationEndDate;
@@ -223,14 +241,22 @@ export function glanceFacts(job: JobNotification): GlanceFact[] {
     });
   }
   if (!closed) {
-    out.push({ label: "Fee", value: feeSummary(job), href: "#fee" });
+    // a walk-in whose notice gives no fee or age: those cells would only say "See notification" (11 Dec critique)
+    const fee = feeSummary(job);
+    if (!(job.isWalkIn && /^see notification$/i.test(fee))) out.push({ label: "Fee", value: fee, href: "#fee" });
     const age = ageSummary(job);
-    out.push({ label: "Age limit", value: age, href: age === "See notification" ? undefined : "#eligibility" });
+    if (!(job.isWalkIn && age === "See notification")) out.push({ label: "Age limit", value: age, href: age === "See notification" ? undefined : "#eligibility" });
     const quals = (job.qualifications || []).filter(Boolean);
     const stated = quals.length > 0 || (job.posts || []).some((p) => p.qualification?.trim());
     const first = quals.length === 1 ? quals[0].split(/;|\s\(/)[0].trim() : "";
     const level = qualificationLabel(job) || (first && first.length <= 40 ? first : stated ? "Differs by post" : "See notification");
     out.push({ label: "Qualification", value: level === "Varies by post" ? "Differs by post" : level, href: level === "See notification" ? undefined : "#eligibility" });
+    const pay = glancePay(job);
+    if (pay) out.push({ label: "Pay", value: pay, href: "#posts" });
+    // who may apply by residence, the rule that rules most readers out (11 Dec critique): the printed words, cut
+    // at a word when long
+    const dom = job.details?.facts?.domicile?.value?.trim();
+    if (dom) out.push({ label: "Domicile", value: dom.length > 70 ? `${dom.slice(0, 68).replace(/\s+\S*$/, "")}…` : dom, href: "#eligibility", wide: true });
   }
   return out;
 }
@@ -299,10 +325,11 @@ export function datesOf(job: JobNotification): { steps: Step[]; update?: NonNull
     seenDocs.add(same);
     steps.push({
       key: `doc-${i}`,
-      label: s.shortlist ? "Shortlist" : stageEvent(s) && s.kind === "schedule" ? `${stageEvent(s)} schedule` : listLabel(s) || KIND_LABEL[s.kind],
+      label: s.shortlist ? "Shortlist" : stageEvent(s) && s.kind === "schedule" ? `${stageEvent(s)} ${scheduleWord(s)}` : listLabel(s) || KIND_LABEL[s.kind],
       sortKey: s.date || s.found || today,
       when: "done",
-      value: s.date ? formatDate(s.date) : "Released",
+      // the document's own date, said as such: "08 Dec 2026" under "Interview schedule" read as the interview day
+      value: s.date ? `Issued ${formatDate(s.date)}` : "Released",
       doc: { summary: stageText(s).main, url: s.url, page: KIND_PAGE[s.kind] ? `${base}/${KIND_PAGE[s.kind]}` : undefined, examDates: s.examDates, copyName: s.copyName,
         datesText: announcedDates(s).length ? `${stageEvent(s) ? `${stageEvent(s)}s` : "Exam / test"}: ${stageDatesText(s, formatDate)}` : "" },
     });
@@ -342,7 +369,8 @@ export function datesOf(job: JobNotification): { steps: Step[]; update?: NonNull
   });
   // nothing ahead on the list yet: say what comes next, without guessing a date
   const finished = (job.stages || []).some((s) => s.kind === "final_result");
-  if (!finished && !steps.some((s) => s.when === "next")) {
+  // a walk-in's next stage is the walk-in itself (11 Dec critique: "Next stage: To be announced" on NAMO)
+  if (!finished && !job.isWalkIn && !steps.some((s) => s.when === "next")) {
     const open = Boolean(end) && !closed;
     // not every recruitment has an exam or an admit card (some select by marks): name no step the notice does not give
     steps.push({ key: "next", label: "Next stage", sortKey: "", when: "next",
@@ -389,11 +417,11 @@ export function DatesAndApply({ job }: { job: JobNotification }) {
                 </span>
                 {s.doc && (
                   <>
-                    <p className="mt-0.5 text-[13px] text-ink-2 line-clamp-2">{s.doc.summary}</p>
+                    <p className="mt-0.5 text-sm text-ink-2 line-clamp-2">{s.doc.summary}</p>
                     {s.doc.datesText && (
-                      <p className="mt-0.5 text-[13px] font-semibold text-saffron">{s.doc.datesText}</p>
+                      <p className="mt-0.5 text-sm font-semibold text-saffron">{s.doc.datesText}</p>
                     )}
-                    <p className="mt-1 flex flex-wrap gap-x-4 text-[13px] font-semibold">
+                    <p className="mt-1 flex flex-wrap gap-x-4 text-sm font-semibold">
                       {s.doc.copyName && <CopyLink name={s.doc.copyName} />}
                       <a href={s.doc.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 py-1 text-navy hover:text-saffron">
                         Official document <ExternalLink className="w-3.5 h-3.5" aria-hidden />
@@ -442,15 +470,15 @@ export function FeeAndApply({ job }: { job: JobNotification }) {
             </p>
           )}
         </div>
-        <div id="apply" className="scroll-mt-28 md:scroll-mt-36">
+        <div id="apply" className="scroll-mt-[124px] md:scroll-mt-36">
           <h3 className={h3Cls}>How to apply</h3>
           {d.applySteps?.length ? <ApplySteps job={job} steps={d.applySteps} /> : (
             <p className="mt-1 text-sm text-ink-2 max-w-prose">
               <Linked text={job.howToApply?.trim() || "Apply on the official website. The steps are in the official notification."} />
             </p>
           )}
-          {job.advtNo && <p className="mt-1 text-[13px] text-muted">Advt. No. {job.advtNo}</p>}
-          {job.copyName && <p className="mt-1 text-[13px] font-semibold"><CopyLink name={job.copyName} /></p>}
+          {job.advtNo && <p className="mt-1 text-sm text-muted">Advt. No. {job.advtNo}</p>}
+          {job.copyName && <p className="mt-1 text-sm font-semibold"><CopyLink name={job.copyName} /></p>}
           {d.documents?.length ? <DocumentsList job={job} docs={d.documents} /> : null}
           <Helpline facts={facts} />
         </div>

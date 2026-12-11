@@ -227,6 +227,32 @@ h1, h2, h3 { text-wrap: balance; }
   body[data-apply-bar="1"] .scroll-top-btn {
     bottom: 84px;
   }
+  /* a job page has its section links under the header and the Apply bar: no third floating control over the
+     text (11 Dec critique) */
+  body[data-apply-bar] .scroll-top-btn {
+    display: none;
+  }
+  /* job pages: the header slides up while reading down (Navbar), the section links take its place */
+  .site-header,
+  .jump-nav {
+    transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), top 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  body[data-header-hidden] .site-header {
+    transform: translateY(-100%);
+  }
+  body[data-header-hidden] .jump-nav {
+    top: 0;
+  }
+  /* more links past the bar's right edge (JumpNavWatch): the last ones fade out */
+  .jump-nav ul[data-more] {
+    mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+  }
+}
+@media (max-width: 767px) and (prefers-reduced-motion: reduce) {
+  .site-header,
+  .jump-nav {
+    transition: none;
+  }
 }
 
 @layer components {

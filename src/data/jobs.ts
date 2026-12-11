@@ -136,7 +136,7 @@ export interface JobDetails {
   regionVacancies?: ({ post: string; region: string; count: number } & Paged)[];
   facts?: Partial<Record<
     "employmentType" | "contractPeriod" | "probation" | "bond" | "postingPlace" | "nationality" | "domicile"
-    | "language" | "feePaymentMode" | "negativeMarking" | "helplinePhone" | "helplineEmail",
+    | "language" | "feePaymentMode" | "negativeMarking" | "helplinePhone" | "helplineEmail" | "walkInVenue" | "reportingTime",
     { value: string } & Paged>>;
   syllabus?: { stage: string; paper: string; pageFrom: number; pageTo: number; topics: { text: string; sub: boolean }[] }[];
   syllabusNote?: string;
@@ -278,6 +278,15 @@ export function stageEvent(s: JobStage): string {
   return INTERVIEW.test(`${s.title} ${s.summary || ""}`) ? "Interview" : "";
 }
 
+/**
+ * What a schedule of interviews is called: "shortlist" when it lists who is called (KPSC's 08 Dec list "called for
+ * interview" with no dates of its own, 11 Dec critique), "schedule" when it gives dates, else "notice".
+ */
+export function scheduleWord(s: JobStage): string {
+  if (/short\s?-?list/i.test(`${s.title} ${s.summary || ""}`)) return "shortlist";
+  return announcedDates(s).length ? "schedule" : "notice";
+}
+
 /** The exam / interview dates a document announces: not those before its own date (an earlier test it refers to). */
 export function announcedDates(s: JobStage): string[] {
   return (s.examDates || []).filter((d) => !s.date || d >= s.date);
@@ -408,7 +417,7 @@ export function stageSummary(job: JobNotification, today = todayIST()): string |
     if (last.kind === "admit_card" && last.date && last.date <= today) return `Admit card issued ${shortDay(last.date, today)}`;
   }
   const event = stageEvent(last);
-  const parts = [last.shortlist ? "Shortlist out" : stageList(last) ? "Eligibility list out" : event && last.kind === "schedule" ? `${event} schedule out` : STAGE_LABEL[last.kind] || "Update"];
+  const parts = [last.shortlist ? "Shortlist out" : stageList(last) ? "Eligibility list out" : event && last.kind === "schedule" ? `${event} ${scheduleWord(last)} out` : STAGE_LABEL[last.kind] || "Update"];
   if (last.kind === "answer_key") parts.push("result awaited");
   if (last.shortlist && !exam) parts.push("next round to come");
   const examEvent = exam?.stage ? stageEvent(exam.stage).toLowerCase() : "";

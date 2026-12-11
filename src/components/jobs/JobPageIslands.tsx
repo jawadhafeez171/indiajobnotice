@@ -95,7 +95,7 @@ export function SaveJobButton({ jobId }: { jobId: string }) {
       aria-pressed={saved}
       aria-label={saved ? "Saved. Remove from saved jobs" : "Save this job on this device"}
       className={cn(
-        "ml-auto shrink-0 w-10 h-10 sm:w-auto sm:px-3 rounded-lg border text-xs font-bold transition-colors flex items-center justify-center gap-1.5 print:hidden",
+        "ml-auto shrink-0 w-11 h-11 sm:w-auto sm:h-10 sm:px-3 rounded-lg border text-xs font-bold transition-colors flex items-center justify-center gap-1.5 print:hidden",
         saved ? "bg-saffron-tint text-saffron border-saffron-line" : "bg-surface text-muted border-line hover:border-navy hover:text-navy"
       )}
     >
@@ -155,7 +155,7 @@ export function PhoneApplyBar({ targetId, opens, opensLabel, end, endLabel, walk
               <span className="block font-bold text-sm text-ink">
                 {walkIn ? "Walk-in" : "Last date"} {endLabel}
               </span>
-              <DaysLeft date={end} />
+              <DaysLeft date={end} className="text-xs" />
             </>
           ) : (
             <span className="block font-bold text-sm text-ink truncate">{shortTitle}</span>
@@ -213,6 +213,63 @@ export function ShowMore({ group, more, controls, less = "Show fewer" }: { group
  * phones until this button is pressed (globals.css); `also` opens a "Show all" group too, so one press shows the lot.
  * From sm up the rows are always shown and this button's row is not.
  */
+/**
+ * The "On this page" bar: the section being read is marked (aria-current), kept in view inside the bar, and a fade
+ * at the bar's edge says more links lie beyond it (11 Dec critique, round 9). The age-check link moves focus there.
+ */
+export function JumpNavWatch() {
+  useEffect(() => {
+    const nav = document.querySelector<HTMLElement>("[data-jump-nav]");
+    const list = nav?.querySelector<HTMLElement>("ul");
+    if (!nav || !list) return;
+    const links = [...nav.querySelectorAll<HTMLAnchorElement>("a[href^='#']")];
+    const heads = links.map((a) => document.getElementById(a.hash.slice(1))).filter((h): h is HTMLElement => !!h);
+    const edge = () => list.toggleAttribute("data-more", list.scrollLeft + list.clientWidth < list.scrollWidth - 4);
+    let current = "";
+    const mark = () => {
+      // a heading in the top part of the screen is the one being read (jumps land it ~80 px under the bar)
+      const line = nav.getBoundingClientRect().bottom + 120;
+      let id = "";
+      for (const h of heads) if (h.getBoundingClientRect().top <= line) id = h.id;
+      if (id === current) return;
+      current = id;
+      for (const a of links) {
+        if (a.hash === `#${id}`) {
+          a.setAttribute("aria-current", "true");
+          const left = a.offsetLeft - list.offsetLeft;
+          if (left < list.scrollLeft || left + a.offsetWidth > list.scrollLeft + list.clientWidth)
+            list.scrollTo({ left: Math.max(0, left - 16), behavior: "smooth" });
+        } else a.removeAttribute("aria-current");
+      }
+    };
+    let queued = false;
+    const onScroll = () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => { queued = false; mark(); edge(); });
+    };
+    const onAge = (e: MouseEvent) => {
+      const a = (e.target as Element | null)?.closest?.("a[href='#age-check']");
+      if (a) setTimeout(() => document.getElementById("age-check")?.focus({ preventScroll: true }), 0);
+    };
+    edge();
+    mark();
+    // the bar's width is known only once the web font has loaded
+    void document.fonts?.ready.then(edge);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", edge);
+    list.addEventListener("scroll", edge, { passive: true });
+    document.addEventListener("click", onAge);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", edge);
+      list.removeEventListener("scroll", edge);
+      document.removeEventListener("click", onAge);
+    };
+  }, []);
+  return null;
+}
+
 export function PhoneFold({ group, open: openLabel, also, controls, less = "Show fewer" }: { group: string; open: string; also?: string; controls?: string; less?: string }) {
   const [open, setOpen] = useState(false);
   const toggle = () => {

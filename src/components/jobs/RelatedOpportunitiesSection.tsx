@@ -19,7 +19,7 @@ export function RelatedOpportunitiesSection({ currentJob, related }: Props) {
 
   return (
     <section aria-labelledby="similar" className="border-t border-line pt-7 print:hidden">
-      <h2 id="similar" className="font-serif text-xl font-bold text-ink">
+      <h2 id="similar" className="font-serif text-lg sm:text-xl font-bold text-ink">
         {isJobApplicationClosed(currentJob) ? "Similar jobs" : "Other jobs open now"}
       </h2>
       <ul className="mt-3 divide-y divide-line-soft border-y border-line-soft">

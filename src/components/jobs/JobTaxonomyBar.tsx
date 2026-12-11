@@ -23,7 +23,7 @@ export function JobTaxonomyBar({ job }: Props) {
 
   return (
     <nav aria-labelledby="more-jobs" className="print:hidden">
-      <h2 id="more-jobs" className="font-serif text-lg font-bold text-ink mb-2">More jobs like this</h2>
+      <h2 id="more-jobs" className="font-serif text-lg sm:text-xl font-bold text-ink mb-2">More jobs like this</h2>
       <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 border-t border-line-soft">
         {links.map((l) => (
           <li key={l.href + l.label} className="border-b border-line-soft">

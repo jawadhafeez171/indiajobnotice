@@ -2,7 +2,7 @@
 // blocks" with an intro paragraph). Built only from the notice's stored facts, never from a model, and a sentence is
 // left out when its fact is missing: nothing here may say more than the tables under it.
 
-import { JobNotification, isJobApplicationClosed, qualificationsOf, selectionOf, todayIST } from "@/data/jobs";
+import { JobNotification, isJobApplicationClosed, qualificationsOf, selectionOf, stageSummary, todayIST } from "@/data/jobs";
 import { formatDate } from "@/lib/utils";
 import { getJobPostBreakdown } from "@/lib/exam-details";
 import { ageSummary, feeSummary, opensLater } from "@/components/jobs/JobFactSections";
@@ -126,7 +126,10 @@ export function jobIntro(job: JobNotification): string {
     out.push(job.inProgress
       ? stop(`This page follows ${job.organization}'s recruitment for ${noticeName(job)}`)
       : stop(`${job.organization} has published a recruitment notice: ${noticeName(job)}`));
-    if (job.inProgress && job.currentStage) out.push(stop(`Where it stands: ${lowerFirst(job.currentStage.replace(/\s*·\s*/g, "; "))}`));
+    // the same words as the status chip (stageSummary), not the stored line: they said "schedule" and "shortlist" for
+    // one document (11 Dec critique, Kerala PSC)
+    const stands = stageSummary(job) || job.currentStage;
+    if (job.inProgress && stands) out.push(stop(`Where it stands: ${lowerFirst(stands.replace(/\s*·\s*/g, ", "))}`));
   }
   out.push(datesSentence(job));
   if (!isJobApplicationClosed(job)) {
@@ -158,7 +161,9 @@ export function sectionLead(job: JobNotification, id: string): string {
       const raw = (next.stage || "").trim();
       const st = /[\u0900-\u0dff]/.test(raw) ? ((raw.match(/\(([^()\u0900-\u0dff]{3,})\)/) || [])[1] || "").trim() : raw;
       const name = !st ? "The exam" : /exam|test|interview|viva|cbt/i.test(st) ? `The ${lowerFirst(st)}` : `The ${st} exam`;
-      out.push(`${name} is on ${formatDate(next.date)}${next.tentative ? " (tentative)" : ""}.`);
+      const examLine = `${name} is on ${formatDate(next.date)}${next.tentative ? " (tentative)" : ""}.`;
+      // open: the deadline comes first, not the exam months away (11 Dec critique, UKSSSC)
+      out.push(end && !closed && !job.isWalkIn && !out.length ? `Apply by ${formatDate(end)}. ${examLine}` : examLine);
     }
     // events still to be dated, named briefly ("Physical Standard Test"); a sentence copied as an event is left out
     const later = (d.dates || []).filter((x) => !x.date && x.event && x.event.length <= 60 && !/\b(within|from the date|days|to be sent)\b/i.test(x.event))

@@ -106,9 +106,15 @@ const KNOWN_CODES = new Set(("UPSC SSC IBPS RRB RRC KVS NVS ESIC EPFO AIIMS ISRO
 
 /** The body as searched: a code people know, else its own short name ("University of Calicut", "Kolkata Police",
  *  "Vaishali District Court"), else the code. */
+const SHARED_CODES: Record<string, string> = { "KPSC|kerala": "Kerala PSC", "MPSC|meghalaya": "Meghalaya PSC", "MPSC|manipur": "Manipur PSC", "MPSC|mizoram": "Mizoram PSC" };
+
 function seoBody(job: JobNotification): string {
   const code = (job.orgShortCode || "").split(" · ")[0].trim();
   const org = (job.organization || "").trim();
+  // a code two states share: the one people outside the state read as the other (Kerala's KPSC is Karnataka's to a
+  // Karnataka reader, 11 Dec critique); Kerala candidates search "Kerala PSC" anyway
+  const shared = SHARED_CODES[`${code}|${job.stateSlug}`];
+  if (shared) return shared;
   if (code && (KNOWN_CODES.has(code) || org.includes(`(${code})`))) return code;
   // district courts: the district, which is what people search ("patna civil court clerk")
   if (/\b(district|sessions?)\s*(&|and)?\s*(sessions?\s+)?(judge|court)|civil court|district legal services/i.test(org)) {
