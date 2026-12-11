@@ -231,11 +231,28 @@ export function hiringOrganization(job: JobNotification): string {
 
 /** What the search title and the page heading are made of: the post (with the searched short form when there is
  *  one), "Recruitment" or "Notification", the year, and the ways to name it with its body and state. */
+/**
+ * "Lecturers in various subjects in Kalyana-Karnataka" -> "Lecturers in Kalyana-Karnataka" (11 Dec critique: headings
+ * read "UKSSSC Uniformed constables (Samuh 'ga') in various Recruitment 2026"). "Various" adds nothing a reader or a
+ * search uses; the words after it (subjects, departments, municipalities) go with it, a place after them stays.
+ */
+function dropVarious(post: string): string {
+  const out = post
+    .replace(/\s*\([^()]*\bvarious\b[^()]*\)/gi, "")
+    .replace(/\s*,?\s*\b(?:in|for|under|of|from|belonging\s+to)\s+(?:the\s+)?various\b(?:\s+(?!(?:in|at|for|under)\b)[\w.'-]+){0,2}/gi, "")
+    .replace(/\s*,\s*various\s+[\w.'-]+/gi, "")
+    .replace(/^\s*various\s+/i, "")
+    .replace(/\s+for\s+filling\s+up(?:\s+of)?(?=\s*$)/i, "");
+  const t = tidy(out.replace(/\s{2,}/g, " ").trim());
+  return t.length >= 4 ? t : post;
+}
+
 function titleParts(job: JobNotification) {
   const body = seoBody(job);
   const code = (job.orgShortCode || "").split(" · ")[0].trim();
   let post = seoPost(job, body);
   if (!post) return null;
+  post = dropVarious(post);
   // a year inside the name ("First Division Assistant, 2026 (KK)") goes to its place after "Recruitment"
   const inner = post.match(/,?\s+(20\d\d(?:-\d{2,4})?)(?=\s*\(|\s*$)/);
   if (inner) post = tidy(post.replace(inner[0], "").replace(/\s{2,}/g, " ").trim());
