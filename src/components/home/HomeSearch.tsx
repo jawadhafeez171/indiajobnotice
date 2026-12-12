@@ -131,7 +131,7 @@ export function HomeSearch({ extra, onDark = false }: { extra?: React.ReactNode;
   };
 
   return (
-    <section aria-label="Search government jobs">
+    <section aria-label="Search government jobs" data-nosnippet>
       <form onSubmit={submit} onReset={clearAll} role="search">
         {/* on the navy hero: one slim white pill, lifted by a shadow rather than outlined, with the
             filters button and Search inside it; 48px tall on wide screens, 44px tap targets on phones */}

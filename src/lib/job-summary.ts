@@ -29,7 +29,8 @@ function postsPhrase(job: JobNotification): string {
   const names = postNames(job);
   const count = n > 0 ? n.toLocaleString("en-IN") : "";
   if (!count) return names.length && names.length <= 3 ? `posts of ${list(names)}` : "posts";
-  if (names.length === 1) return n === 1 ? `one ${names[0]} post` : `${count} ${names[0]} posts`;
+  // a name already plural ("Medical Officers"): "5 posts of Medical Officers", not "5 Medical Officers posts" (12 Dec critique)
+  if (names.length === 1) return n === 1 ? `one ${names[0]} post` : /[a-z][^s]s$/.test(names[0]) ? `${count} posts of ${names[0]}` : `${count} ${names[0]} posts`;
   if (n === 1 && !names.length) return "one post";
   if (names.length >= 2 && names.length <= 3) return `${count} post${n === 1 ? "" : "s"} of ${list(names)}`;
   if (names.length > 3) return `${count} posts, including ${list(names.slice(0, 2))}`;

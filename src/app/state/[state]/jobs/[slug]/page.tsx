@@ -8,7 +8,7 @@ import { usesJobPageV2 } from "@/config/job-page-v2";
 import { getJobCanonicalPath, getActiveOpportunities, jobCard } from "@/data/jobs";
 import { getJobPage } from "@/lib/jobs-store";
 import { withBoard } from "@/lib/boards";
-import { jobSeoTitle, jobSeoDescription } from "@/lib/seo";
+import { jobHeading, jobSeoTitle, jobSeoDescription } from "@/lib/seo";
 import { getGenuinelyRelatedOpportunities, getSiblingNotices } from "@/lib/internal-links";
 
 interface Props {
@@ -79,7 +79,7 @@ export default async function StateJobPage({ params }: Props) {
           job={withBoard(job, allJobs)}
           stateSlug={resolvedParams.state}
           activeJobs={getActiveOpportunities(allJobs, job.id, job.category, job.stateSlug, 3).map(jobCard)}
-          related={getGenuinelyRelatedOpportunities(allJobs, job, 4).map((r) => ({ ...r, job: jobCard(r.job) }))}
+          related={getGenuinelyRelatedOpportunities(allJobs, job, 3).map((r) => ({ ...r, job: jobCard(r.job), heading: jobHeading(r.job) }))}
           siblings={getSiblingNotices(allJobs, job).map(jobCard)}
           blocks={usesJobPageV2(job.slug)}
         />

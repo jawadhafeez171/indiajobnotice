@@ -91,9 +91,10 @@ export function JobDetailView({ job, stateSlug, activeJobs, related, siblings = 
 
   return (
     <div
+      data-job-page
       className={cn(
         "max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-3 pb-10 sm:pt-6 print:p-0 print:m-0 print:max-w-none",
-        !isClosed && "pb-24 md:pb-10"
+        // the room for the phone bar is under the footer now (globals.css), not between the page and the footer
       )}
     >
       {/* Schema.org Structured Data Graph (JobPosting / WebPage + BreadcrumbList) */}
@@ -118,7 +119,8 @@ export function JobDetailView({ job, stateSlug, activeJobs, related, siblings = 
       <div className="mt-4 sm:mt-6 lg:grid lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-x-12">
       {/* What it is and who publishes it */}
       <header className="lg:col-start-1 lg:row-start-1 min-w-0">
-        <div className="flex items-center gap-2 mb-3">
+        {/* wraps as a row: a long stage chip moves under the code whole, never broken over two lines (12 Dec critique) */}
+        <div className="flex flex-wrap items-center gap-2 mb-3">
           <span className="px-2 py-1 rounded bg-navy-tint text-navy font-bold text-xs flex items-center gap-1.5 shrink-0">
             <Building2 className="w-3.5 h-3.5 text-navy" aria-hidden />
             {job.orgShortCode}
@@ -134,9 +136,8 @@ export function JobDetailView({ job, stateSlug, activeJobs, related, siblings = 
           </span>
           {/* a recruitment under way: where it stands ("Eligibility list out · 16 Oct"), not just "closed" */}
           {job.inProgress && isClosed && stageSummary(job) ? (
-            <span className="min-w-0 rounded bg-navy-tint px-2 py-1 text-xs font-bold leading-snug text-navy">
-              {/* each part on one line ("08 Dec" broke inside the pill, 11 Dec critique round 9) */}
-              {stageSummary(job)!.split(" · ").map((part, i) => <React.Fragment key={i}>{i > 0 && " · "}<span className="whitespace-nowrap">{part}</span></React.Fragment>)}
+            <span className="max-w-full truncate whitespace-nowrap rounded bg-navy-tint px-2 py-1 text-xs font-bold leading-snug text-navy">
+              {stageSummary(job)}
             </span>
           ) : (
             <LiveStatusBadge
@@ -304,7 +305,7 @@ export function JobDetailView({ job, stateSlug, activeJobs, related, siblings = 
 
           {/* phones: stays under the site header while the sections scroll (11 Dec critique: once past it there was
               no way between sections) */}
-          {sections.length > 1 && <nav aria-label="On this page" data-jump-nav className="jump-nav print:hidden -mb-2 max-md:sticky max-md:top-16 max-md:z-20 max-md:-mx-4 max-md:border-b max-md:border-line max-md:bg-canvas/95 max-md:px-4 max-md:backdrop-blur-sm">
+          {sections.length > 2 && <nav aria-label="On this page" data-nosnippet data-jump-nav className="jump-nav print:hidden -mb-2 max-md:sticky max-md:top-16 max-md:z-20 max-md:-mx-4 max-md:border-b max-md:border-line max-md:bg-canvas/95 max-md:px-4 max-md:backdrop-blur-sm">
             {/* phones: short labels on one row (11 Dec critique) */}
             {/* one row always (a second row at 360 px hid the headings it jumped to): scrolls sideways if ever too long */}
             <ul className="flex max-sm:flex-nowrap max-sm:overflow-x-auto sm:flex-wrap gap-x-5 gap-y-1 text-sm [scrollbar-width:none]">
@@ -317,7 +318,7 @@ export function JobDetailView({ job, stateSlug, activeJobs, related, siblings = 
               ))}
             </ul>
           </nav>}
-          {sections.length > 1 && <JumpNavWatch />}
+          {sections.length > 2 && <JumpNavWatch />}
 
           {/* the whole notice as one two-column table (owner's choice, 20 Nov), or section blocks (9 Dec, phase 2) */}
           {blocks ? <JobFactBlocks job={job} /> : <JobFactsTable job={job} />}

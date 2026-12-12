@@ -138,6 +138,7 @@ export function PhoneApplyBar({ targetId, opens, opensLabel, end, endLabel, walk
   return (
     <div
       aria-hidden={!gone}
+      data-nosnippet
       className={cn(
         "md:hidden fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 backdrop-blur-sm px-4 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] shadow-[0_-4px_12px_rgba(0,0,0,0.08)] transition-transform duration-200 ease-out print:hidden",
         gone ? "translate-y-0" : "translate-y-full"
@@ -145,18 +146,19 @@ export function PhoneApplyBar({ targetId, opens, opensLabel, end, endLabel, walk
     >
       <div className="flex items-center gap-3">
         <p className="flex-1 min-w-0 text-xs text-muted leading-tight">
+          {/* the date opens Important dates (12 Dec critique, round 11) */}
           {opens ? (
-            <>
-              <span className="block font-bold text-sm text-ink">Opens {opensLabel}</span>
+            <a href="#dates" tabIndex={gone ? 0 : -1} className="flex min-h-[44px] flex-col justify-center">
+              <span className="block font-bold text-sm text-ink underline decoration-line underline-offset-2">Opens {opensLabel}</span>
               {end && `Last date ${endLabel}`}
-            </>
+            </a>
           ) : end ? (
-            <>
-              <span className="block font-bold text-sm text-ink">
+            <a href="#dates" tabIndex={gone ? 0 : -1} className="flex min-h-[44px] flex-col justify-center">
+              <span className="block font-bold text-sm text-ink underline decoration-line underline-offset-2">
                 {walkIn ? "Walk-in" : "Last date"} {endLabel}
               </span>
               <DaysLeft date={end} className="text-xs" />
-            </>
+            </a>
           ) : (
             <span className="block font-bold text-sm text-ink truncate">{shortTitle}</span>
           )}

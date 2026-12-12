@@ -18,6 +18,24 @@ const say = (total: number) => {
  */
 type Relaxation = { category: string; years: number };
 
+/**
+ * A long post name cut at a word inside the closed select, with its limit when the post has only one ("उत्तराखण्ड आरक्षी
+ * जनपदीय… (18–25)"), so the choices still differ at 360 px (12 Dec critique, round 10); the full name is shown under it.
+ */
+function postLabel(post: string, limits: Limit[]): string {
+  if (!post) return "All posts";
+  // every option with its limit when the post has one, short names too (12 Dec critique, round 11: 3 of 7 had it)
+  const own = limits.filter((l) => l.post === post);
+  const one = own.length === 1 ? own[0] : null;
+  const limit = one ? ` (${one.min ? `${one.min}–` : "up to "}${one.max})` : "";
+  if (post.length <= 28) return `${post}${limit}`;
+  let cut = post.slice(0, 22);
+  const sp = cut.lastIndexOf(" ");
+  if (sp > 10) cut = cut.slice(0, sp);
+  cut = cut.replace(/[\s,;:(\/-]+$/, "");
+  return `${cut}…${limit}`;
+}
+
 const CATEGORY_WORDS = /\b(SC|ST|OBC|EWS|BC|MBC|SEBC|GM|UR|general|cat(egory)?[\s.-]*[0-9IVX]|[1-3][AB]|backward|scheduled)\b/i;
 
 /**
@@ -57,8 +75,8 @@ export function AgeCheck({ asOn, limits, relaxations = [], heading = true }: { a
       result = { ok: false, maybe: true, text: `${on}: over the limit of ${limit.max}${cats.length > 1 ? ` for ${category}` : ""}.`,
         items, after: "Within the limit if one of these applies to you:" };
     } else if (over) {
-      const turned = formatDate(`${Number(dob.slice(0, 4)) + limit.max + 1}${dob.slice(4)}`);
-      result = { ok: false, text: `${on}: over the upper limit of ${limit.max}. You turned ${limit.max + 1} on ${turned}.${rel.length ? " None of the printed relaxations reaches this age." : ""}` };
+      // by how much, not the day the limit was passed (12 Dec critique, round 11: "You turned 26 on 01 Jan 2016")
+      result = { ok: false, text: `${on}: over the upper limit of ${limit.max} by ${say(have - months(limit.max + 1, 0))}.${rel.length ? " None of the printed relaxations reaches this age." : ""}` };
     } else if (limit.min && have < months(limit.min, 0)) {
       result = { ok: false, text: `${on}: under the minimum of ${limit.min} by ${say(months(limit.min, 0) - have)}.` };
     } else if (!limit.min && have < months(18, 0)) {
@@ -85,7 +103,8 @@ export function AgeCheck({ asOn, limits, relaxations = [], heading = true }: { a
 
   const field = "mt-1 block w-full min-h-[44px] rounded-lg border border-line bg-surface px-3 text-sm text-ink focus:border-navy";
   return (
-    <div className="rounded-lg bg-subtle px-4 py-4 space-y-3">
+    // the age check's prompts and answers are not the notice's facts: never in Google's snippet (12 Dec)
+    <div data-nosnippet className="rounded-lg bg-subtle px-4 py-4 space-y-3">
       {heading && <p className="text-sm font-bold text-ink">Check your age for this notice</p>}
       <div className="grid gap-3 sm:grid-cols-3">
         <label className="text-xs font-semibold text-muted" htmlFor={`${id}-dob`}>
@@ -96,7 +115,7 @@ export function AgeCheck({ asOn, limits, relaxations = [], heading = true }: { a
           <label className="text-xs font-semibold text-muted" htmlFor={`${id}-post`}>
             Post
             <select id={`${id}-post`} value={post} onChange={(e) => setPost(e.target.value)} className={field}>
-              {posts.map((p) => <option key={p} value={p}>{p || "All posts"}</option>)}
+              {posts.map((p) => <option key={p} value={p}>{postLabel(p, limits)}</option>)}
             </select>
             {/* a long post name is cut inside the closed select (UK's Hindi names, 11 Dec critique): in full under it */}
             {post.length > 28 && <span className="mt-1 block text-sm font-normal leading-snug text-ink-2">{post}</span>}
@@ -122,9 +141,9 @@ export function AgeCheck({ asOn, limits, relaxations = [], heading = true }: { a
           </>
         )}
       </div>
-      <p className="text-xs text-muted">
+      <p className="text-[13px] leading-snug text-muted">
         {relaxations.length
-          ? "Checked against the printed age limit and the printed relaxations; the notification says who each relaxation is for."
+          ? "Checked against the age limit and relaxations printed in the notification. The notification says who each relaxation is for."
           : "Only the age limits printed in the notification are checked. Other relaxations (ex-servicemen, persons with disabilities, government employees…) are in the official notification."}
       </p>
     </div>

@@ -247,6 +247,19 @@ h1, h2, h3 { text-wrap: balance; }
   .jump-nav ul[data-more] {
     mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
   }
+  /* and a › says there is more to scroll to (12 Dec critique, round 11: the fade alone read as the end) */
+  .jump-nav:has(ul[data-more])::after {
+    content: "›";
+    position: absolute;
+    right: 0.75rem;
+    top: 50%;
+    transform: translateY(-55%);
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1;
+    color: rgb(var(--c-navy));
+    pointer-events: none;
+  }
 }
 @media (max-width: 767px) and (prefers-reduced-motion: reduce) {
   .site-header,
@@ -278,4 +291,10 @@ h1, h2, h3 { text-wrap: balance; }
   [data-fold]:not([data-fold-open]) { display: none !important; }
   [data-fold-teaser][data-fold-open] { display: none !important; }
   [data-phone-hide] { display: none !important; }
+}
+
+/* phones: room for the fixed apply bar at the very end of the page, under the footer's last line, instead of an empty
+   band between the job and the footer (12 Dec critique, round 10) */
+@media (max-width: 767.98px) {
+  body[data-apply-bar] footer { padding-bottom: 5.5rem; }
 }

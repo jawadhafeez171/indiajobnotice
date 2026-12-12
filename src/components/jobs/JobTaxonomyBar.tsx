@@ -22,7 +22,7 @@ export function JobTaxonomyBar({ job }: Props) {
   if (!links.length) return null;
 
   return (
-    <nav aria-labelledby="more-jobs" className="print:hidden">
+    <nav aria-labelledby="more-jobs" data-nosnippet className="print:hidden">
       <h2 id="more-jobs" className="font-serif text-lg sm:text-xl font-bold text-ink mb-2">More jobs like this</h2>
       <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 border-t border-line-soft">
         {links.map((l) => (

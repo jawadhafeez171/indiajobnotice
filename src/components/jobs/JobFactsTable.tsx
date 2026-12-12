@@ -101,7 +101,8 @@ function overview(job: JobNotification): Section {
     if (v?.value) rows.push({ key: k, label, value: <>{v.value.charAt(0).toUpperCase() + v.value.slice(1)} <PageRef job={job} page={v.page} /></> });
   }
   if (job.isWalkIn) rows.push({ key: "walkin", label: "Selection by", value: "Walk-in interview" });
-  return { id: "overview", title: "Overview", rows };
+  // "Details", the same word as its tab (12 Dec critique, round 11)
+  return { id: "overview", title: "Details", rows };
 }
 
 const LIST_MEANING: Record<string, string> = {
@@ -339,6 +340,24 @@ function posts(job: JobNotification): Section | null {
 type Limit = NonNullable<JobNotification["ageLimits"]>[number];
 
 /**
+ * One stored post that names several ("वन आरक्षी, स्पेशल टाइगर गार्ड्स"): each on its own line. Split at commas outside
+ * brackets only, and not before a grade or class ("Assistant, Grade II" is one post) (12 Dec critique, round 11).
+ */
+function postsIn(post: string): string[] {
+  const parts: string[] = [];
+  let depth = 0, from = 0;
+  for (let i = 0; i < post.length; i++) {
+    const c = post[i];
+    if (c === "(") depth++;
+    else if (c === ")") depth = Math.max(0, depth - 1);
+    else if (c === "," && depth === 0) { parts.push(post.slice(from, i).trim()); from = i + 1; }
+  }
+  parts.push(post.slice(from).trim());
+  const ok = parts.length > 1 && parts.every((x) => x && !/^(grade|gr\.?|class|group|cat(egory)?|post|level)\b/i.test(x));
+  return ok ? parts : [post];
+}
+
+/**
  * The printed age limits said once. Several posts: a small heading per post (or set of posts sharing limits), then one
  * row per category. A category with no minimum of its own keeps its post's minimum ("21 to 33", not "Up to 33").
  */
@@ -361,6 +380,18 @@ function ageRows(limits: Limit[]): Row[] {
   }
   const rows: Row[] = [];
   let n = 0;
+  // one limit per set of posts and no categories (UKSSSC: 7 posts, 4 limits): the limit first, its posts under it, one
+  // to a line (12 Dec critique, round 10: one cell ran the posts and limits together)
+  if (byPosts.size > 1 && cats.size === 1 && ![...byPosts.keys()].includes("")) {
+    rows.push(subhead("agep", "Age limit by post"));
+    for (const b of byPosts.values()) {
+      const g = b.items[0];
+      rows.push({ key: `age${n++}`, label: <b className="text-ink tabular-nums">{g.min ? `${g.min} to ${g.max}` : `Up to ${g.max}`} years</b>, value: (
+        <>{b.posts.flatMap(postsIn).map((p, i) => <span key={i} className="block">{p}</span>)}</>
+      ) });
+    }
+    return rows;
+  }
   // the same categories for every post (EIBI: MT and Manager): one row per category, each post's limit in it
   const lists = [...byPosts.values()].map((b) => b.items.map((x) => x.category).join("|"));
   if (byPosts.size > 1 && byPosts.size <= 4 && ![...byPosts.keys()].includes("") && lists.every((l) => l === lists[0])) {
@@ -874,28 +905,36 @@ function SectionBody({ s }: { s: Section }) {
 }
 
 function sectionsOf(job: JobNotification): Section[] {
-  const list = [overview(job), dates(job), posts(job), eligibility(job), fee(job), selection(job), links(job)]
+  // Overview (organisation, advert no, place) after the facts a candidate checks, just before the links, in the page
+  // itself and not only on screen (12 Dec critique, round 10: screen readers heard it second, phones showed it near the end)
+  const list = [dates(job), posts(job), eligibility(job), fee(job), selection(job), overview(job), links(job)]
     .filter((s): s is Section => Boolean(s && s.rows.length));
   if (!job.isWalkIn) return list;
   // walk-ins: a one-row selection ("Walk-in interview") joins the fee section, and Overview no longer repeats it
   // (11 Dec critique, round 8: two one-row sections and the same fact three times)
   const si = list.findIndex((s) => s.id === "selection");
   const fi = list.findIndex((s) => s.id === "fee");
-  if (si >= 0) list[0] = { ...list[0], rows: list[0].rows.filter((r) => r.key !== "walkin") };
+  const oi = list.findIndex((s) => s.id === "overview");
+  if (si >= 0 && oi >= 0) list[oi] = { ...list[oi], rows: list[oi].rows.filter((r) => r.key !== "walkin") };
   const sel = list[si];
   if (si < 0 || fi < 0 || sel.rows.length !== 1 || sel.more || sel.after) return list;
   const f = list[fi];
   const at = f.rows.findIndex((r) => r.key === "apply");
   const rows = at < 0 ? [...f.rows, ...sel.rows] : [...f.rows.slice(0, at), ...sel.rows, ...f.rows.slice(at)];
-  list[fi] = { ...f, title: "Fee, selection and how to attend", rows };
+  list[fi] = { ...f, title: "Fee and walk-in", rows };
   return list.filter((s) => s !== sel);
 }
 
 /** The sections a page shows, for the "On this page" links: the H2's own words, and a short form for phones. */
-const SHORT: Record<string, string> = { dates: "Dates", posts: "Posts", eligibility: "Who can apply", fee: "Fee", selection: "Selection", links: "Links" };
+const SHORT: Record<string, string> = { dates: "Dates", posts: "Posts", eligibility: "Who can apply", fee: "Fee", selection: "Selection", overview: "Details", links: "Links" };
 export function jumpSections(job: JobNotification): { id: string; label: string; short?: string }[] {
-  return sectionsOf(job).filter((s) => s.id !== "overview")
-    .map((s) => ({ id: s.id, label: s.title, short: SHORT[s.id] && SHORT[s.id] !== s.title ? SHORT[s.id] : undefined }));
+  // every section has its tab, Overview too (12 Dec critique: reading it, the bar still said "Selection"); a walk-in's
+  // merged section is "Fee, walk-in", not "Fee" for a heading that says how to attend
+  return sectionsOf(job)
+    .map((s) => {
+      const short = s.id === "fee" && s.title === "Fee and walk-in" ? "Fee, walk-in" : SHORT[s.id];
+      return { id: s.id, label: s.title, short: short && short !== s.title ? short : undefined };
+    });
 }
 
 /**
@@ -905,13 +944,11 @@ export function jumpSections(job: JobNotification): { id: string; label: string;
 export function JobFactBlocks({ job }: { job: JobNotification }) {
   const sections = sectionsOf(job);
   return (
-    // phones: Overview (organisation, advert no, place) after the facts a candidate checks, just before the links
-    // (11 Dec critique: it sat between At a glance and the dates)
     <div className="flex flex-col gap-9">
       {sections.map((s) => {
         const lead = sectionLead(job, s.id);
         return (
-          <section key={s.id} aria-labelledby={s.id} className={cn("scroll-mt-[124px] md:scroll-mt-36", s.id === "overview" && "max-sm:order-1", s.id === "links" && "max-sm:order-2")}>
+          <section key={s.id} aria-labelledby={s.id} className="scroll-mt-[124px] md:scroll-mt-36">
             <h2 id={s.id} className="scroll-mt-[124px] md:scroll-mt-36 font-serif text-lg sm:text-xl font-bold text-ink">{s.title}</h2>
             {lead && <p className="mt-1.5 max-w-prose text-[15px] leading-relaxed text-ink-2">{lead}</p>}
             <div className="mt-3 overflow-clip rounded-xl border border-line">
@@ -933,7 +970,7 @@ export function JobFactBlocks({ job }: { job: JobNotification }) {
       })}
       {/* no links section (only the correction link would be in it): the link on a line of its own */}
       {!sections.some((s) => s.id === "links") && (
-        <p className="text-sm text-ink-2 max-sm:order-2">Something wrong on this page? <ReportLink job={job} text="Email a correction" /></p>
+        <p className="text-sm text-ink-2">Something wrong on this page? <ReportLink job={job} text="Email a correction" /></p>
       )}
     </div>
   );

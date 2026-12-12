@@ -97,7 +97,7 @@ export async function Footer({ openStates = false }: { openStates?: boolean } = 
     ...[...STATES_REGISTRY].filter((x) => !POPULAR_STATES.includes(x.slug)).sort((x, y) => x.name.localeCompare(y.name)),
   ];
   return (
-    <footer className="on-dark bg-navy-deep text-on-navy mt-12 md:mt-20 relative">
+    <footer data-nosnippet className="on-dark bg-navy-deep text-on-navy mt-12 md:mt-20 relative">
       {/* Top Tricolor Accent Line extending across the entire page */}
       <div className="h-1 w-full flex">
         <div className="flex-1 bg-saffron-solid" />
@@ -110,7 +110,7 @@ export async function Footer({ openStates = false }: { openStates?: boolean } = 
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6 md:gap-8">
           {/* Brand Info */}
           <div className="md:col-span-1 space-y-4">
-            <a href={getCentralPortalUrl()} className="inline-block transition-transform hover:opacity-95" title="India Job Notice Home">
+            <a href={getCentralPortalUrl()} className="inline-block min-h-[44px] transition-transform hover:opacity-95" title="India Job Notice Home">
               <BrandLogo variant="light" height={25} />
               <span className="block mt-1 text-[12px] leading-none font-semibold tracking-wide text-on-navy">Verified government job alerts</span>
             </a>

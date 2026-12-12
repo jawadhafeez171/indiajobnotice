@@ -6,7 +6,9 @@ import { formatDate } from "@/lib/utils";
 
 interface Props {
   currentJob: JobNotification;
-  related: RelatedOpportunity[];   // getGenuinelyRelatedOpportunities, worked out on the server
+  // getGenuinelyRelatedOpportunities, worked out on the server; heading = the searched name (seo.jobHeading), made
+  // there from the whole record (the card copy has no posts)
+  related: (RelatedOpportunity & { heading?: string })[];
 }
 
 // Similar jobs as plain rows: the part that tells look-alike notices apart (KK / RPC) first, the
@@ -14,16 +16,20 @@ interface Props {
 export function RelatedOpportunitiesSection({ currentJob, related }: Props) {
   if (!related || related.length === 0) return null;
   // a title shared with this job or another row gets its advertisement number, so the rows differ
-  const titles = [currentJob.title, ...related.map((r) => r.job.title)];
+  // the short heading, not the notice's full title with the body's whole name (12 Dec critique, round 11)
+  const titles = [currentJob.title, ...related.map((r) => r.heading || r.job.title)];
   const repeated = (t: string) => titles.filter((x) => x === t).length > 1;
 
   return (
-    <section aria-labelledby="similar" className="border-t border-line pt-7 print:hidden">
+    <section aria-labelledby="similar" data-nosnippet className="border-t border-line pt-7 print:hidden">
       <h2 id="similar" className="font-serif text-lg sm:text-xl font-bold text-ink">
         {isJobApplicationClosed(currentJob) ? "Similar jobs" : "Other jobs open now"}
       </h2>
       <ul className="mt-3 divide-y divide-line-soft border-y border-line-soft">
-        {related.map(({ job, relationshipReason }) => {
+        {related.map(({ job, relationshipReason, heading }) => {
+          const name = heading || job.title;
+          // "Same organisation" said nothing the heading's body code does not (12 Dec critique)
+          const reason = relationshipReason === "Same organisation" ? "" : relationshipReason;
           const href = getJobCanonicalPath(job);
           const area = noticeArea(job);
           const closed = isJobApplicationClosed(job);
@@ -36,15 +42,15 @@ export function RelatedOpportunitiesSection({ currentJob, related }: Props) {
               <Link href={href} className="group block">
                 <span className="block text-sm font-bold text-ink group-hover:text-navy leading-snug line-clamp-2">
                   {area && <span className="text-saffron">{area.code} · </span>}
-                  {job.title}
-                  {repeated(job.title) && job.advtNo && <span className="font-normal text-muted"> · Advt. {job.advtNo}</span>}
+                  {name}
+                  {repeated(name) && job.advtNo && <span className="font-normal text-muted"> · Advt. {job.advtNo}</span>}
                 </span>
                 <span className="mt-1 block text-xs text-muted">
                   {job.totalVacancies ? `${job.totalVacancies.toLocaleString("en-IN")} post${job.totalVacancies === 1 ? "" : "s"} · ` : ""}
                   {job.applicationEndDate
                     ? `${closed ? "Closed" : "Last date"} ${formatDate(job.applicationEndDate)}`
                     : job.currentStage || "See notification"}
-                  {relationshipReason ? ` · ${relationshipReason}` : ""}
+                  {reason ? ` · ${reason}` : ""}
                 </span>
               </Link>
               {stageLinks.length > 0 && (

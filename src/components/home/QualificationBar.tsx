@@ -38,7 +38,7 @@ export function QualificationBar({ counts }: { counts: Record<string, number> })
   };
 
   return (
-    <nav aria-label="Open jobs by qualification" className="bg-surface border-b border-line">
+    <nav aria-label="Open jobs by qualification" data-nosnippet className="bg-surface border-b border-line">
       {/* phones: one line that scrolls sideways; wide screens: one row */}
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-2.5 flex items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <span className="shrink-0 text-[12px] font-semibold text-muted mr-1">By qualification</span>

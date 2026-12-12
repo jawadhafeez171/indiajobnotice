@@ -123,7 +123,8 @@ export function Navbar({ currentStateSlug, compact = false }: Props) {
   // back on any scroll up, so the page is not a third chrome (11 Dec critique, round 8: header, section links and
   // Apply bar took 21-27% of the screen). Near the top, with the menu open or with focus in the header it stays.
   useEffect(() => {
-    if (!document.querySelector("[data-jump-nav]")) return;
+    // every job page, with or without section links (12 Dec critique, round 10: KPSC kept a fixed header)
+    if (!document.querySelector("[data-job-page]")) return;
     const body = document.body;
     const phone = window.matchMedia("(max-width: 767px)");
     let last = window.scrollY;
@@ -174,7 +175,7 @@ export function Navbar({ currentStateSlug, compact = false }: Props) {
       >
         Skip to main content
       </a>
-      <header className="site-header sticky top-0 z-40 on-dark bg-masthead shadow-xs">
+      <header data-nosnippet className="site-header sticky top-0 z-40 on-dark bg-masthead shadow-xs">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <div className="flex items-center justify-between gap-3 h-16">
             {/* Logo */}

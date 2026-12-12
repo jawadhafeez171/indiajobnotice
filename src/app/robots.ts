@@ -16,7 +16,8 @@ export default function robots(): MetadataRoute.Robots {
         ],
       },
     ],
-    sitemap: "https://www.indiajobnotice.com/sitemap.xml",
+    // the week's new job pages apart (12 Dec): a short list Google can re-read often
+    sitemap: ["https://www.indiajobnotice.com/sitemap.xml", "https://www.indiajobnotice.com/sitemap-new.xml"],
     host: "https://www.indiajobnotice.com",
   };
 }
