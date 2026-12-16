@@ -1,3 +1,4 @@
+import { jobIndexable } from "@/lib/index-rules";
 import { JobNotification, hasJobPosting, lastDayEnd, getJobAgeCutoffDate, formatAgeRange, formatFee, ageText, qualificationsOf, selectionOf } from "@/data/jobs";
 import { getStateBySlug } from "@/config/states";
 import { getJobTaxonomyLinks } from "@/lib/internal-links";
@@ -109,7 +110,8 @@ function modifiedIso(job: JobNotification): string {
 
 export function generateJobStructuredData(job: JobNotification, canonicalUrl: string) {
   // closed, or open-ended and long issued: no JobPosting (a stale posting is penalised by Google for Jobs)
-  const isClosed = !hasJobPosting(job);
+  // a page kept out of search carries no JobPosting either (16 Dec)
+  const isClosed = !hasJobPosting(job) || !jobIndexable(job);
   const taxonomy = getJobTaxonomyLinks(job);
   const state = job.stateSlug !== "central" ? getStateBySlug(job.stateSlug) : null;
   // central jobs: the country only ("National / All-India" is not a region)

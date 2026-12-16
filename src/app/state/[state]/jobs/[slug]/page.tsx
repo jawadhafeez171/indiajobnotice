@@ -7,6 +7,7 @@ import { JobDetailView } from "@/components/jobs/JobDetailView";
 import { usesJobPageV2 } from "@/config/job-page-v2";
 import { getJobCanonicalPath, getActiveOpportunities, jobCard } from "@/data/jobs";
 import { getJobPage } from "@/lib/jobs-store";
+import { jobIndexable } from "@/lib/index-rules";
 import { withBoard } from "@/lib/boards";
 import { jobHeading, jobSeoTitle, jobSeoDescription } from "@/lib/seo";
 import { getGenuinelyRelatedOpportunities, getSiblingNotices } from "@/lib/internal-links";
@@ -34,6 +35,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     alternates: {
       canonical: canonicalUrl,
     },
+    // kept out of search, still open to readers (16 Dec, lib/index-rules jobIndexable)
+    ...(jobIndexable(job) ? {} : { robots: { index: false, follow: true } }),
     openGraph: {
       title: jobSeoTitle(job),
       description: jobSeoDescription(job), // the same facts as the search snippet (11 Nov: raw ISO dates here)

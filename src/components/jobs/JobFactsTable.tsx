@@ -290,7 +290,6 @@ function posts(job: JobNotification): Section | null {
   }
   if (oneFuller) rows.push({ info: true, key: "qual", label: "Qualification (all posts)", value: <>{tidyOther(oneFuller.other)} <PageRef job={job} page={oneFuller.page} /></> });
   else if (sharedQual) rows.push({ info: true, key: "qual", label: "Qualification (unless shown below)", value: sharedQual });
-  else if (qualAbove) rows.push({ info: true, key: "qual", label: "Qualification (unless shown below)", value: "See the official notification" });
   if (!list.length && job.totalVacancies > 0) rows.push({ key: "n", label: "Posts", value: job.totalVacancies.toLocaleString("en-IN") });
   let postRows = all;
   if (grouped) {
@@ -469,7 +468,8 @@ function eligibility(job: JobNotification): Section | null {
   if (!hasEligibility(job)) return null;
   const d = job.details || {};
   const limits = job.ageLimits || [];
-  const wording = ageText(job).trim();
+  // "See notification" (no age read) counts as no wording: no row then (16 Dec)
+  const wording = /^see notification/i.test(ageText(job).trim()) ? "" : ageText(job).trim();
   const printed = !limits.length && wording ? ageFromText(wording) : null;
   const rows: Row[] = [];
   if (limits.length) {
@@ -477,9 +477,9 @@ function eligibility(job: JobNotification): Section | null {
   } else if (printed) {
     printed.rows.forEach((r, i) => rows.push({ key: `age${i}`, label: `Age limit (${capFirst(r.cat)})`,
       value: <b className="text-ink tabular-nums">{printed.min ? `${printed.min} to ${r.max}` : `Up to ${r.max}`} years</b> }));
-  } else {
-    rows.push({ key: "age", label: "Age limit", value: wording || "See the official notification" });
-  }
+  } else if (wording) {
+    rows.push({ key: "age", label: "Age limit", value: wording });
+  }   // no age given: no row (16 Dec: "See the official notification" rows made pages look empty)
   if (job.ageAsOn || ((limits.length || printed) && wording)) {
     rows.push({ key: "asOn", label: job.ageAsOn ? "Age counted as on" : "Age rule as printed", value: (
       <>
@@ -534,11 +534,11 @@ function eligibility(job: JobNotification): Section | null {
   // critique, NAMO: three versions of one qualification)
   const one = getJobPostBreakdown(job);
   const inPosts = one.length === 1 && !vague(one[0].qualification) && one[0].qualification !== "See notification";
-  rows.push({ key: "qual", label: "Qualification", value: inPosts
+  if (inPosts || varies || quals.length) rows.push({ key: "qual", label: "Qualification", value: inPosts
     ? <>{qualificationLabel(job) && qualificationLabel(job) !== "Varies by post" ? `${qualificationLabel(job)}: ` : ""}as printed under <a href="#posts" className="-my-3 inline-block py-3 font-semibold text-navy underline underline-offset-2">Posts and vacancies</a></>
     : varies
     ? <>Differs by post{qualificationLabel(job) && qualificationLabel(job) !== "Varies by post" ? ` (${qualificationLabel(job)})` : ""}: see <a href="#posts" className="-my-3 inline-block py-3 font-semibold text-navy underline underline-offset-2">Posts and vacancies</a></>
-    : quals.length ? [...new Set(quals.map((q) => q.trim().replace(/[.;]+$/, "")))].join("; ") : "See the official notification." });
+    : [...new Set(quals.map((q) => q.trim().replace(/[.;]+$/, "")))].join("; ") });
   for (const [k, label] of [["nationality", "Nationality"], ["domicile", "Domicile"], ["language", "Language"]] as const) {
     const v = d.facts?.[k];
     // a language rule the qualification already prints ("Desirable: knowledge of local language") is not a row of its own
@@ -583,7 +583,7 @@ function eligibility(job: JobNotification): Section | null {
       ? phoneFolded("phys", phys, `Show all ${phys.length} standards`, <span className="text-ink-2">{capFirst(names.slice(0, 3).join(", "))}{names.length > 3 ? " and more" : ""}</span>)
       : phys));
   }
-  return { id: "eligibility", title: "Who can apply", rows };
+  return rows.length ? { id: "eligibility", title: "Who can apply", rows } : null;
 }
 
 /** What a printed fee says besides its amount: "Rs.1,000/- for each post" -> "for each post". */
@@ -618,7 +618,8 @@ function fee(job: JobNotification): Section | null {
       printed.rows.forEach((f, i) => rows.push({ key: `fee${i}`, label: capFirst(f.cat), value: f.amount === 0
         ? <b className="text-green">No fee</b> : <b className="text-[15px] text-ink tabular-nums">{rupees(f.amount)}</b> }));
       if (printed.notes.length) rows.push({ key: "feeNote", label: "Note", value: capFirst(printed.notes.join("; ")) });
-    } else {
+    } else if (!/^see notification/i.test(formatFee(job))) {
+      // no fee read: no row (16 Dec); the notice is linked from this page
       rows.push({ key: "fee", label: "Application fee", value: formatFee(job).replace(/\bRs\.?\s*/gi, "₹") });
     }
   }

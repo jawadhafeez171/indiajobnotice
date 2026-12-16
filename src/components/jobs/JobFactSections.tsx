@@ -241,16 +241,17 @@ export function glanceFacts(job: JobNotification): GlanceFact[] {
     });
   }
   if (!closed) {
-    // a walk-in whose notice gives no fee or age: those cells would only say "See notification" (11 Dec critique)
+    // a fact the notice's reading does not give is left out, not shown as "See notification" (16 Dec; walk-ins
+    // since 11 Dec): an empty row tells the reader nothing and made pages look empty
     const fee = feeSummary(job);
-    if (!(job.isWalkIn && /^see notification$/i.test(fee))) out.push({ label: "Fee", value: fee, href: "#fee" });
+    if (!/^see notification$/i.test(fee)) out.push({ label: "Fee", value: fee, href: "#fee" });
     const age = ageSummary(job);
-    if (!(job.isWalkIn && age === "See notification")) out.push({ label: "Age limit", value: age, href: age === "See notification" ? undefined : "#eligibility" });
+    if (age !== "See notification") out.push({ label: "Age limit", value: age, href: "#eligibility" });
     const quals = (job.qualifications || []).filter(Boolean);
     const stated = quals.length > 0 || (job.posts || []).some((p) => p.qualification?.trim());
     const first = quals.length === 1 ? quals[0].split(/;|\s\(/)[0].trim() : "";
     const level = qualificationLabel(job) || (first && first.length <= 40 ? first : stated ? "Differs by post" : "See notification");
-    out.push({ label: "Qualification", value: level === "Varies by post" ? "Differs by post" : level, href: level === "See notification" ? undefined : "#eligibility" });
+    if (level !== "See notification") out.push({ label: "Qualification", value: level === "Varies by post" ? "Differs by post" : level, href: "#eligibility" });
     const pay = glancePay(job);
     if (pay) out.push({ label: "Pay", value: pay, href: "#posts" });
     // who may apply by residence, the rule that rules most readers out (11 Dec critique): the printed words, cut

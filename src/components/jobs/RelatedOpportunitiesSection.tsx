@@ -46,11 +46,12 @@ export function RelatedOpportunitiesSection({ currentJob, related }: Props) {
                   {repeated(name) && job.advtNo && <span className="font-normal text-muted"> · Advt. {job.advtNo}</span>}
                 </span>
                 <span className="mt-1 block text-xs text-muted">
-                  {job.totalVacancies ? `${job.totalVacancies.toLocaleString("en-IN")} post${job.totalVacancies === 1 ? "" : "s"} · ` : ""}
-                  {job.applicationEndDate
-                    ? `${closed ? "Closed" : "Last date"} ${formatDate(job.applicationEndDate)}`
-                    : job.currentStage || "See notification"}
-                  {reason ? ` · ${reason}` : ""}
+                  {/* a fact not known is left out, not "See notification" (16 Dec) */}
+                  {[
+                    job.totalVacancies ? `${job.totalVacancies.toLocaleString("en-IN")} post${job.totalVacancies === 1 ? "" : "s"}` : "",
+                    job.applicationEndDate ? `${closed ? "Closed" : "Last date"} ${formatDate(job.applicationEndDate)}` : job.currentStage || "",
+                    reason || "",
+                  ].filter(Boolean).join(" · ")}
                 </span>
               </Link>
               {stageLinks.length > 0 && (

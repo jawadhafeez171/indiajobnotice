@@ -15,12 +15,44 @@ const NEW_NOTICE_DAYS = 21;
 
 /** The newest document of this kind is recent enough for its own page to be indexed. */
 export function stagePageIndexable(job: JobNotification, kind: StageKind, today = todayIST()): boolean {
+  if (isDocumentOnly(job)) return false;          // its job page is kept out of search too (16 Dec)
   const days = getStages(job, kind).map((s) => s.date || s.found || "").filter(Boolean).sort();
   return days.length > 0 && daysAgo(days[days.length - 1], today) <= STAGE_NEWS_DAYS;
 }
 
+/** Built from a recruitment's later documents only (results, admit cards): no advertisement, no job facts. */
+export function isDocumentOnly(job: Pick<JobNotification, "inProgress" | "posts" | "totalVacancies">): boolean {
+  return Boolean(job.inProgress) && !(job.posts || []).length && !job.totalVacancies;
+}
+
+/** Days after the last date a closed job page stays in search with no later document (admit card, result). */
+export const CLOSED_INDEX_DAYS = 30;
+
+/**
+ * May search engines index this job page (16 Dec)? Since the Nov 2026 core update Google showed the site ~40x less
+ * and stopped crawling new pages; 1,089 of 1,767 pages were document-only, many one per subject of one recruitment,
+ * and open pages often said "See notification" for every fact. Kept out (noindex, follow; not in the sitemaps; no
+ * JobPosting): document-only pages, pages with neither a qualification nor an age limit, and closed jobs more than
+ * CLOSED_INDEX_DAYS past their last date with no document since. The pages stay for readers. Same rule as the
+ * agent's indexing.indexable.
+ */
+export function jobIndexable(job: JobNotification, today = todayIST()): boolean {
+  if (isDocumentOnly(job)) return false;
+  const qualification = (job.qualifications || []).some((q) => q.trim())
+    || (job.posts || []).some((p) => (p.qualification || "").trim());
+  const age = (job.ageLimits || []).length > 0 || (job.ageKnown !== false && Boolean(job.maxAge))
+    || Boolean((job.ageLimitText || "").trim()) || (job.posts || []).some((p) => (p.ageLimit || "").trim());
+  if (!qualification && !age) return false;
+  const end = (job.applicationEndDate || "").slice(0, 10);
+  if (end && daysAgo(end, today) > CLOSED_INDEX_DAYS) {
+    return (job.stages || []).some((s) => (s.date || s.found || "").slice(0, 10) > end);
+  }
+  return true;
+}
+
 /** A job page worth offering in the sitemap: open or opening, newly published, or a recent stage document. */
 export function jobInSitemap(job: JobNotification, today = todayIST()): boolean {
+  if (!jobIndexable(job, today)) return false;
   if (isOpenOrOpening(job)) return true;
   if (daysAgo(job.notificationDate || job.applicationStartDate, today) <= NEW_NOTICE_DAYS) return true;
   const latest = (job.stages || []).map((s) => s.date || s.found || "").filter((d) => d && d <= today).sort().pop();
