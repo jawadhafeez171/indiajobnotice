@@ -1,10 +1,12 @@
 import "server-only";
 import postgres from "postgres";
 import { unstable_cache } from "next/cache";
+import { cache } from "react";
 import { gunzipSync } from "node:zlib";
 import { signedR2Url } from "@/lib/r2-link";
 import { bodyCode, distinctCodes } from "@/lib/body-code";
 import { computeJobStatus, JobNotification, ofThisRecruitment, stageSummary } from "@/data/jobs";
+import { forList } from "@/lib/list-jobs";
 
 // Notices published by the notice agent (indiajobnotice-agent, stage 4) live in the Supabase table
 // `notices`; `data` holds the job in the JobNotification shape. JOBS_DATABASE_URL is a read-only
@@ -93,7 +95,19 @@ const cachedJobs = dev ? loadJobs : unstable_cache(loadJobs, ["published-jobs"],
 // Vercel's free 200K ISR writes (9 Nov). They read their own job under the tag "job:<slug>", which the agent
 // names only when that job changed (or was withdrawn), and the other jobs they show (related, open elsewhere)
 // from a copy renewed once a day.
-const cachedJobsDaily = dev ? loadJobs : unstable_cache(loadJobs, ["published-jobs-daily"], { tags: ["jobs-daily"], revalidate: 86400 });
+// 17 Dec: the whole list (~3.7 MB) was over the data cache's 2 MB limit for one item, so it was never kept and every
+// job page build read it again from storage (3-7 s; WhatsApp's link preview gave up and showed no card). The copy is
+// now trimmed as lists trim it (forList: the job page shows other jobs only as cards and links) and kept in parts
+// of at most DAILY_PART jobs, each well under the limit; each part is renewed once a day.
+const DAILY_PART = 300;          // ~0.8 MB a part on 17 Dec (400 jobs gave up to 1.0 MB)
+const DAILY_PARTS = 11;         // room for 3,300 jobs; a list longer than that loses its oldest from the daily copy
+const loadJobsOnce = cache(loadJobs);
+const dailyPart = (i: number) => async () => (await loadJobsOnce()).slice(i * DAILY_PART, (i + 1) * DAILY_PART)
+  // district pages place state-wide notices by their district quotas, which lists leave out
+  .map((j) => ({ ...forList(j), ...(j.districtWiseVacancies ? { districtWiseVacancies: j.districtWiseVacancies } : {}) }));
+const dailyParts = Array.from({ length: DAILY_PARTS }, (_, i) =>
+  unstable_cache(dailyPart(i), ["published-jobs-daily-part", String(i)], { tags: ["jobs-daily"], revalidate: 86400 }));
+const cachedJobsDaily = dev ? loadJobs : async () => (await Promise.all(dailyParts.map((p) => p()))).flat();
 
 async function loadOne(slug: string): Promise<JobNotification | null> {
   if (dev || localSnapshot) return (await loadJobs()).find((j) => j.slug.toLowerCase() === slug.toLowerCase()) || null;

@@ -1,7 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import { POPULAR_STATES, STATES_REGISTRY, STATE_ZONES, StateInfo } from "@/config/states";
-import { getLastCheckedAt } from "@/lib/jobs-store";
+import { LastCheck } from "./LastCheck";
 import { getStateSubdomainUrl, getCentralPortalUrl } from "@/lib/subdomains";
 import { ShieldCheck, ChevronDown } from "lucide-react";
 import { TelegramLogo, WhatsAppLogo, InstagramLogo, YouTubeLogo, INSTAGRAM_URL, YOUTUBE_URL } from "./SocialIcons";
@@ -85,12 +85,7 @@ function SocialButtons() {
   );
 }
 
-export async function Footer({ openStates = false }: { openStates?: boolean } = {}) {
-  // when the agent last checked the official sites (its own records); nothing said when unknown
-  const checked = await getLastCheckedAt();
-  const checkedText = checked
-    ? new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", hour: "numeric", minute: "2-digit", hour12: true }).format(new Date(checked))
-    : null;
+export function Footer({ openStates = false }: { openStates?: boolean } = {}) {
   // the states asked for most first, then the rest in order
   const states = [
     ...POPULAR_STATES.map((slug) => STATES_REGISTRY.find((x) => x.slug === slug)).filter((x): x is StateInfo => Boolean(x)),
@@ -119,12 +114,8 @@ export async function Footer({ openStates = false }: { openStates?: boolean } = 
               Government job notifications from official websites, with last dates, eligibility, admit
               cards and results, and a link to each official notification.
             </p>
-            {checkedText && (
-              <p className="text-xs text-on-navy">
-                We check the official sites three times a day. Last check: <time dateTime={checked || undefined} className="whitespace-nowrap font-semibold text-white">{checkedText} IST</time>.{" "}
-                <Link prefetch={false} href="/editorial-policy" className="inline-flex min-h-[44px] items-center font-semibold text-saffron-light underline underline-offset-2 hover:text-white md:min-h-0">How we check notices</Link>
-              </p>
-            )}
+            {/* when the agent last checked the official sites: loaded in the browser, so job pages do not depend on it */}
+            <LastCheck />
 
             <SocialButtons />
           </div>
