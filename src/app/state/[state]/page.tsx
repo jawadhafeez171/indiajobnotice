@@ -348,7 +348,7 @@ export default async function StateHomePage({ params }: PageProps) {
         />
       </main>
 
-      <Footer openStates />
+      <Footer />
     </div>
   );
 }

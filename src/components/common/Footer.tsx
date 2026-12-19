@@ -1,12 +1,10 @@
 import React from "react";
 import Link from "next/link";
-import { POPULAR_STATES, STATES_REGISTRY, STATE_ZONES, StateInfo } from "@/config/states";
 import { LastCheck } from "./LastCheck";
-import { getStateSubdomainUrl, getCentralPortalUrl } from "@/lib/subdomains";
+import { getCentralPortalUrl } from "@/lib/subdomains";
 import { ShieldCheck, ChevronDown } from "lucide-react";
 import { TelegramLogo, WhatsAppLogo, InstagramLogo, YouTubeLogo, INSTAGRAM_URL, YOUTUBE_URL } from "./SocialIcons";
 import { BrandLogo } from "./BrandLogo";
-import { StateJump } from "./StateJump";
 
 type FooterLink = { href: string; label: string; external?: boolean; divider?: boolean };
 type FooterGroup = { title: string; links: FooterLink[] };
@@ -85,12 +83,7 @@ function SocialButtons() {
   );
 }
 
-export function Footer({ openStates = false }: { openStates?: boolean } = {}) {
-  // the states asked for most first, then the rest in order
-  const states = [
-    ...POPULAR_STATES.map((slug) => STATES_REGISTRY.find((x) => x.slug === slug)).filter((x): x is StateInfo => Boolean(x)),
-    ...[...STATES_REGISTRY].filter((x) => !POPULAR_STATES.includes(x.slug)).sort((x, y) => x.name.localeCompare(y.name)),
-  ];
+export function Footer() {
   return (
     <footer data-nosnippet className="on-dark bg-navy-deep text-on-navy mt-12 md:mt-20 relative">
       {/* Top Tricolor Accent Line extending across the entire page */}
@@ -156,72 +149,6 @@ export function Footer({ openStates = false }: { openStates?: boolean } = {}) {
           ))}
         </div>
 
-        {/* Jobs by state (the home page's "All 36 states" link lands here) */}
-        <nav id="all-states" aria-label="Jobs by state and union territory" className="mt-8 md:mt-12 pt-6 md:pt-8 border-t border-on-navy-2/25 scroll-mt-28">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 gap-2">
-            <h3 className="text-base font-semibold text-white">Jobs by state and union territory</h3>
-          </div>
-
-          <p className="text-xs text-on-navy mb-4 max-w-[62ch]">
-            Each state page lists recruitments from that state&apos;s public service commission, staff selection
-            and police boards, courts and departments, with the official link for each.
-          </p>
-          {/* phones on a state page already have the full list open: one way to reach a state there */}
-          <div className={`mb-4 md:mb-6 md:flex md:items-center md:gap-6 ${openStates ? "hidden md:flex" : ""}`}>
-            <StateJump states={states.map((st) => ({ name: st.name, href: getStateSubdomainUrl(st.slug) }))} />
-            <p className="hidden md:block text-[12px] text-on-navy">Most visited states are in <b className="font-semibold text-white">bold</b>.</p>
-          </div>
-
-          {/* phones: one list behind a tap (the region cards stacked were ~4 screens) */}
-          <details open={openStates} className="md:hidden group rounded-lg border border-on-navy-2/25 bg-navy-deep/60">
-            <summary className="flex items-center justify-between px-4 min-h-[48px] cursor-pointer list-none text-sm font-semibold text-white">
-              All 36 states and union territories
-              <ChevronDown aria-hidden className="w-4 h-4 text-saffron-light transition-transform group-open:rotate-180" />
-            </summary>
-            {[["Most visited", states.slice(0, POPULAR_STATES.length)], ["All others", states.slice(POPULAR_STATES.length)]].map(([label, list]) => (
-              <div key={label as string} className="px-4 pb-3">
-                <p className="pt-1 text-[12px] font-semibold uppercase tracking-wide text-on-navy-2">{label as string}</p>
-                <ul className="grid grid-cols-2 gap-x-3 text-[13px]">
-                  {(list as StateInfo[]).map((st) => (
-                    <li key={st.slug}>
-                      <a href={getStateSubdomainUrl(st.slug)} className="flex items-center min-h-[44px] text-on-navy hover:text-white">{st.name}</a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </details>
-
-          <div className="hidden md:grid md:grid-cols-3 xl:grid-cols-5 gap-x-6 gap-y-6 items-start text-xs">
-            {STATE_ZONES.map((zone) => {
-              const zoneStates = zone.slugs
-                .map((slug) => STATES_REGISTRY.find((s) => s.slug === slug))
-                .filter((s): s is StateInfo => Boolean(s));
-
-              return (
-                <div key={zone.id} className="space-y-1">
-                  <div className="flex items-center justify-between pb-1.5 border-b border-on-navy-2/25">
-                    <span className="font-semibold text-white text-[13px] flex items-center gap-1">
-                      {zone.name}
-                    </span>
-                    <span className="text-[12px] text-on-navy-2 tabular-nums">{zoneStates.length}</span>
-                  </div>
-
-                  <ul className="pt-0.5">
-                    {zoneStates.map((st) => (
-                      <li key={st.slug}>
-                        <a href={getStateSubdomainUrl(st.slug)}
-                          className={`inline-flex min-h-[28px] items-center text-[13px] hover:text-saffron-light ${POPULAR_STATES.includes(st.slug) ? "font-semibold text-white" : "font-medium text-on-navy"}`}>
-                          {st.name}
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              );
-            })}
-          </div>
-        </nav>
       </div>
 
       {/* About this site */}
