@@ -83,7 +83,7 @@ export function StateBoardsSection({ stateSlug, stateName, compact = false }: { 
             {block(groups.slice(0, 1))}
             <details className="group -mt-2">
               <summary className="inline-flex min-h-[44px] cursor-pointer list-none items-center gap-1.5 text-sm font-bold text-navy hover:text-saffron [&::-webkit-details-marker]:hidden">
-                Show the other {rest} site{rest === 1 ? "" : "s"}
+                {`Show the other ${rest} site${rest === 1 ? "" : "s"}`}
               </summary>
               {block(groups.slice(1))}
             </details>

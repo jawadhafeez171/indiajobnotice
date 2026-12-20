@@ -196,7 +196,7 @@ export default async function StateHomePage({ params }: PageProps) {
               <b>No {state.name} notification is open for applications right now.</b>
               {" "}Below: the {sitesLink || "official sites we check"}
               {centralOpen > 0 && <>, <a href="#all-india" className="font-semibold text-navy underline underline-offset-2 hover:text-saffron">All-India jobs</a> open to candidates from every state</>}
-              {underWay.length > 0 && <>, and <a href="#recruitments-under-way" className="font-semibold text-navy underline underline-offset-2 hover:text-saffron">{underWay.length} {state.name} recruitment{underWay.length === 1 ? "" : "s"} under way</a> (admit cards, results)</>}.
+              {underWay.length > 0 && <>, and <a href="#recruitments-under-way" className="font-semibold text-navy underline underline-offset-2 hover:text-saffron">{`${underWay.length} ${state.name} recruitment${underWay.length === 1 ? "" : "s"} under way`}</a> (admit cards, results)</>}.
             </p>
           )}
           {/* at a glance: counted from the notices themselves, never written by hand */}

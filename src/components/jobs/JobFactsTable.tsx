@@ -249,7 +249,7 @@ function posts(job: JobNotification): Section | null {
     value: (
       <>
         {/\d/.test(String(p.vacancies))
-          ? <b className="text-sm text-ink tabular-nums">{p.vacancies} post{String(p.vacancies) === "1" ? "" : "s"}</b>
+          ? <b className="text-sm text-ink tabular-nums">{`${p.vacancies} post${String(p.vacancies) === "1" ? "" : "s"}`}</b>
           : <span className="text-muted">Number in the notice</span>}
         {pays.size > 1 && p.payLevel !== "See notification" && p.payLevel !== sharedPay && (
           <span className="mt-1 block"><span className="text-muted">Pay: </span>{payText(p.payLevel).replace(/^pay\s*(?=[₹\d])/i, "")}</span>
@@ -498,7 +498,7 @@ function eligibility(job: JobNotification): Section | null {
     ) });
   }
   const relRows: Row[] = (d.ageRelaxations || []).map((r) => ({ key: `rel-${r.category}`, label: `Relaxation: ${r.category}`,
-    value: <>+{r.years} year{r.years === 1 ? "" : "s"} <PageRef job={job} page={r.page} /></> }));
+    value: <>{`+${r.years} year${r.years === 1 ? "" : "s"}`} <PageRef job={job} page={r.page} /></> }));
   // phones: the first two, the rest behind a button (11 Dec critique: five or more full rows)
   rows.push(...(relRows.length > 3 ? [...relRows.slice(0, 2), ...phoneFolded("rel", relRows.slice(2), `Show all ${relRows.length} relaxations`)] : relRows));
   const relaxations = (d.ageRelaxations || []).map((r) => ({ category: r.category, years: r.years }));
@@ -703,7 +703,7 @@ function selection(job: JobNotification): Section | null {
         into.push({ key: `ps${gi}`, label: <><span className="font-bold text-navy">{head || "From the notice"}</span>{sharedPage ? <> <PageRef job={job} page={sharedPage} /></> : null}</>, value: null });
       }
       g.rows.forEach((p, i) => into.push({ key: `p${gi}-${i}`, label: /^total$/i.test((p.paper || "").trim()) ? <b className="text-ink">Total</b> : p.paper || p.stage || "Paper", value: (
-        <>{join([p.questions && `${p.questions} question${p.questions === "1" ? "" : "s"}`, p.marks && <b key="m" className="text-ink">{p.marks} mark{p.marks === "1" ? "" : "s"}</b>, !sharedTime && spaced(p.time)])}{sharedPage ? null : <> <PageRef job={job} page={p.page} /></>}</>
+        <>{join([p.questions && `${p.questions} question${p.questions === "1" ? "" : "s"}`, p.marks && <b key="m" className="text-ink">{`${p.marks} mark${p.marks === "1" ? "" : "s"}`}</b>, !sharedTime && spaced(p.time)])}{sharedPage ? null : <> <PageRef job={job} page={p.page} /></>}</>
       ) }));
     });
   }

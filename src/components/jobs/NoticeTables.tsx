@@ -17,16 +17,14 @@ export function PageRef({ job, page }: { job: JobNotification; page?: number }) 
   const cls = "inline-block whitespace-nowrap text-[12px] font-medium text-muted tabular-nums py-3.5 -my-3.5 px-2 -mx-2";
   const plain = <span className={cls} title="Page of the official notice">p.&nbsp;{page}</span>;
   if (!pdf) return plain;
-  // phones: plain text; a phone downloads the whole PDF and ignores #page (11 Dec critique, round 8)
+  // phones: plain text; a phone downloads the whole PDF and ignores #page (11 Dec critique, round 8). One element
+  // (21 Dec): a link and a phone copy side by side read "p. 1 p. 1" to crawlers and AI answers
   return (
-    <>
-      <a href={`${url.split("#")[0]}#page=${page}`} target="_blank" rel="noreferrer"
-        className={`${cls} max-sm:hidden underline decoration-line underline-offset-2 hover:text-navy`}
-        aria-label={`Page ${page} of the official notice`}>
-        p.&nbsp;{page}
-      </a>
-      <span className={`${cls} sm:hidden`} title="Page of the official notice">p.&nbsp;{page}</span>
-    </>
+    <a href={`${url.split("#")[0]}#page=${page}`} target="_blank" rel="noreferrer"
+      className={`${cls} sm:underline decoration-line underline-offset-2 hover:text-navy max-sm:pointer-events-none`}
+      aria-label={`Page ${page} of the official notice`}>
+      {`p.\u00a0${page}`}
+    </a>
   );
 }
 

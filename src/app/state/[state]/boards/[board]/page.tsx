@@ -139,7 +139,7 @@ export default async function BoardPage({ params }: PageProps) {
     <>
       {open.length > 0 ? (
         <>
-          {who} {many ? "have" : "has"} {open.length} recruitment notification{open.length === 1 ? "" : "s"} open
+          {who} {many ? "have" : "has"} {`${open.length} recruitment notification${open.length === 1 ? "" : "s"}`} open
           {posts > 0 && <> for {posts.toLocaleString("en-IN")} posts</>}.
           {biggest && (biggest.totalVacancies || 0) > 1 && open.length > 1 && <> Biggest: {plain(biggest)}, {biggest.totalVacancies.toLocaleString("en-IN")} posts
             {biggest.applicationEndDate && <>, last date {formatDate(biggest.applicationEndDate)}</>}.</>}
@@ -191,7 +191,7 @@ export default async function BoardPage({ params }: PageProps) {
                 {closingSoon > 0 && <> · {closingSoon} close{closingSoon === 1 ? "s" : ""} this week</>}
               </>
             ) : (
-              <>Nothing open right now{underWay.length > 0 && <> · {underWay.length} recruitment{underWay.length === 1 ? "" : "s"} under way</>}</>
+              <>Nothing open right now{underWay.length > 0 && <> · {`${underWay.length} recruitment${underWay.length === 1 ? "" : "s"}`} under way</>}</>
             )}
           </p>
           {!board.members && (

@@ -46,8 +46,32 @@ function postedBy(job: JobNotification): string {
   const words = (t: string) => new Set(t.toLowerCase().match(/[a-z]{3,}/g) || []);
   const org = words(job.organization);
   if (!board || job.organization.toLowerCase().startsWith(board.toLowerCase()) || [...words(board)].every((w) => org.has(w))) return "";
-  const code = job.orgShortCode && !board.includes(job.orgShortCode) && job.orgShortCode.length <= 8 ? ` (${job.orgShortCode})` : "";
+  // the short code is the employer's as a rule (KLDBL for the Livestock Board, posted by Kerala PSC): it goes after
+  // the board only when its letters are the board's (21 Dec: "Kerala Public Service Commission (KLDBL)")
+  const code = shortCode(job) && codeFits(shortCode(job), board) ? ` (${shortCode(job)})` : "";
   return `the ${board}${code}`;
+}
+
+function shortCode(job: JobNotification): string {
+  const c = job.orgShortCode?.trim() || "";
+  return c.length <= 8 && !/\s/.test(c) ? c : "";
+}
+
+/** Whether a short code is made from a name's words: its letters in order among the words' first letters
+ * ("KLDBL" ~ Kerala Livestock Development Board Limited; "KPSC" ~ Kerala Public Service Commission). */
+export function codeFits(code: string, name: string): boolean {
+  const letters = code.toUpperCase().replace(/[^A-Z]/g, "");
+  const initials = (name.match(/[A-Za-z]+/g) || []).filter((w) => !/^(of|and|the|for|in|&)$/i.test(w)).map((w) => w[0].toUpperCase()).join("");
+  if (letters.length < 2 || name.includes(code)) return false;
+  let i = 0;
+  for (const ch of initials) if (ch === letters[i]) i++;
+  return i === letters.length && initials[0] === letters[0];
+}
+
+/** The employer's name with its short code when the code is its own and the name does not already carry it. */
+function orgWithCode(job: JobNotification): string {
+  const c = shortCode(job);
+  return c && codeFits(c, job.organization) ? `${job.organization} (${c})` : job.organization;
 }
 
 function datesSentence(job: JobNotification): string {
@@ -121,7 +145,7 @@ export function jobIntro(job: JobNotification): string {
   const by = postedBy(job);
   const out: string[] = [];
   if (job.totalVacancies > 0 || postNames(job).length) {
-    out.push(`${job.organization} has notified ${postsPhrase(job)}${by ? `, recruited through ${by}` : ""}.`);
+    out.push(`${by ? orgWithCode(job) : job.organization} has notified ${postsPhrase(job)}${by ? `, recruited through ${by}` : ""}.`);
   } else {
     // a recruitment followed for its later documents (admit cards, results), or a notice that gives no posts
     out.push(job.inProgress

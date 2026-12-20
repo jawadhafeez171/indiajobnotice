@@ -56,7 +56,7 @@ export function ExamCalendarSections({ jobs, limit = 10, expandRest = false, pla
           <h2 id="upcoming-exams" className={h2}>{place ? `${place} exams coming up` : "Exams coming up"}</h2>
           {todayCount > 0 && (
             <p className="mt-2 text-sm text-ink-2">
-              <b className="text-ink">{todayCount} exam{todayCount === 1 ? "" : "s"} today.</b>
+              <b className="text-ink">{`${todayCount} exam${todayCount === 1 ? "" : "s"} today.`}</b>
             </p>
           )}
           <ul className="mt-2 divide-y divide-line-soft">
