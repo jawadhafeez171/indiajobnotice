@@ -2,7 +2,7 @@
 // blocks" with an intro paragraph). Built only from the notice's stored facts, never from a model, and a sentence is
 // left out when its fact is missing: nothing here may say more than the tables under it.
 
-import { JobNotification, isJobApplicationClosed, qualificationsOf, selectionOf, stageSummary, todayIST } from "@/data/jobs";
+import { JobNotification, formatFee, isJobApplicationClosed, qualificationsOf, selectionOf, stageSummary, todayIST } from "@/data/jobs";
 import { formatDate } from "@/lib/utils";
 import { getJobPostBreakdown } from "@/lib/exam-details";
 import { ageSummary, feeSummary, opensLater } from "@/components/jobs/JobFactSections";
@@ -260,8 +260,12 @@ export function quickAnswers(job: JobNotification): { q: string; a: string }[] {
   const who = [qualificationPhrase(job), agePhrase(job)].filter(Boolean);
   if (who.length) out.push({ q: `Who can apply for ${name}?`, a: stop(cap(who.join("; "))) });
   const fee = job.feeKnown === false ? "" : feeSummary(job);
-  if (fee && !/^see /i.test(fee)) {
-    const a = /^no application fee$/i.test(fee) || /^(nil|₹0|free)$/i.test(fee) ? "There is no application fee."
+  // "No application fee is required", "Nil", "No fee": nobody pays (no amount, no category named as paying or exempt)
+  const printed = formatFee(job).trim();
+  const noFee = /^(no|nil|free|not applicable)\b/i.test(printed) && /\b(fee|nil|free|charges?|applicable)\b/i.test(printed)
+    && !/[₹\d]|\b(for|except|exempt\w*|only|other|rest)\b/i.test(printed.replace(/^\s*no\s+(application\s+)?fee\b/i, ""));
+  if (noFee || (fee && !/^see /i.test(fee))) {
+    const a = noFee || /^no application fee$/i.test(fee) || /^(nil|₹0|free)$/i.test(fee) ? "There is no application fee."
       : /; some exempt$/.test(fee) ? `The fee is ${fee.replace(/; some exempt$/, "")}; some candidates pay no fee.`
       : `The fee is ${fee}.`;
     out.push({ q: `What is the application fee for ${name}?`, a });
