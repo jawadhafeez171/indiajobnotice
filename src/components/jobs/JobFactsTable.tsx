@@ -1,6 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import { ChevronDown, ExternalLink } from "lucide-react";
+import { QuickAnswers } from "./QuickAnswers";
 import { JobNotification, ageText, formatFee, getJobCanonicalPath, isJobApplicationClosed, payText, qualificationsOf, selectionOf } from "@/data/jobs";
 import { cn, formatDate } from "@/lib/utils";
 import { getJobPostBreakdown } from "@/lib/exam-details";
@@ -949,7 +950,10 @@ export function JobFactBlocks({ job }: { job: JobNotification }) {
       {sections.map((s) => {
         const lead = sectionLead(job, s.id);
         return (
-          <section key={s.id} aria-labelledby={s.id} className="scroll-mt-[124px] md:scroll-mt-36">
+          <React.Fragment key={s.id}>
+          {/* the questions people ask, answered from these facts, just before the links (21 Dec, owner's choice) */}
+          {s.id === "links" && <QuickAnswers job={job} />}
+          <section aria-labelledby={s.id} className="scroll-mt-[124px] md:scroll-mt-36">
             <h2 id={s.id} className="scroll-mt-[124px] md:scroll-mt-36 font-serif text-lg sm:text-xl font-bold text-ink">{s.title}</h2>
             {lead && <p className="mt-1.5 max-w-prose text-[15px] leading-relaxed text-ink-2">{lead}</p>}
             <div className="mt-3 overflow-clip rounded-xl border border-line">
@@ -967,8 +971,10 @@ export function JobFactBlocks({ job }: { job: JobNotification }) {
               </table>
             </div>
           </section>
+          </React.Fragment>
         );
       })}
+      {!sections.some((s) => s.id === "links") && <QuickAnswers job={job} />}
       {/* no links section (only the correction link would be in it): the link on a line of its own */}
       {!sections.some((s) => s.id === "links") && (
         <p className="text-sm text-ink-2">Something wrong on this page? <ReportLink job={job} text="Email a correction" /></p>

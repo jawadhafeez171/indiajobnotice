@@ -233,3 +233,45 @@ export function sectionLead(job: JobNotification, id: string): string {
   }
   return "";
 }
+
+/**
+ * Quick answers (21 Dec, owner's choice, for answer engines and AI search): the questions people ask about a notice,
+ * each answered in one or two sentences from the same facts as the tables. A question whose fact is missing is left
+ * out; fewer than two answers and the block is not shown.
+ */
+export function quickAnswers(job: JobNotification): { q: string; a: string }[] {
+  const name = (job.shortTitle || job.title).replace(/\s*\(\d[\d,]*\s+posts?\)\s*$/i, "").trim();
+  const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+  const out: { q: string; a: string }[] = [];
+  const host = job.applyOnlineUrl ? (() => { try { return new URL(job.applyOnlineUrl).hostname.replace(/^www\./, ""); } catch { return ""; } })() : "";
+  const closed = isJobApplicationClosed(job);
+  if (job.applicationEndDate && job.isWalkIn) {
+    const venue = job.details?.facts?.walkInVenue?.value?.trim();
+    const time = job.details?.facts?.reportingTime?.value?.trim();
+    const at = [venue && `Venue: ${stop(venue)}`, time && `Reporting time: ${stop(time)}`].filter(Boolean).join(" ");
+    out.push({ q: `When is the ${name} walk-in interview?`, a: [datesSentence(job), at].filter(Boolean).join(" ") });
+  } else if (job.applicationEndDate) {
+    const where = !closed && host ? ` Applications are made on ${host}.` : "";
+    out.push({ q: `What is the last date to apply for ${name}?`, a: datesSentence(job) + where });
+  }
+  if (job.totalVacancies > 0) {
+    out.push({ q: `How many posts are there in ${name}?`, a: `${orgWithCode(job)} has notified ${postsPhrase(job)}.` });
+  }
+  const who = [qualificationPhrase(job), agePhrase(job)].filter(Boolean);
+  if (who.length) out.push({ q: `Who can apply for ${name}?`, a: stop(cap(who.join("; "))) });
+  const fee = job.feeKnown === false ? "" : feeSummary(job);
+  if (fee && !/^see /i.test(fee)) {
+    const a = /^no application fee$/i.test(fee) || /^(nil|₹0|free)$/i.test(fee) ? "There is no application fee."
+      : /; some exempt$/.test(fee) ? `The fee is ${fee.replace(/; some exempt$/, "")}; some candidates pay no fee.`
+      : `The fee is ${fee}.`;
+    out.push({ q: `What is the application fee for ${name}?`, a });
+  }
+  const stages = selectionOf(job).filter((s) => s.length <= 60);
+  if (stages.length && stages.length <= 5) {
+    out.push({ q: `How is the selection made for ${name}?`, a: `Selection is by ${list(stages.map(lowerFirst))}${stages.length > 1 ? ", in that order" : ""}.` });
+  }
+  // a long name is said once, in the first question; the later ones say "this recruitment" (the Navy's cadet entry
+  // name four times over read as padding)
+  if (name.length > 45) out.forEach((x, i) => { if (i) x.q = x.q.replace(name, "this recruitment"); });
+  return out.length >= 2 ? out : [];
+}
