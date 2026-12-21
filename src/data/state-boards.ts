@@ -159,7 +159,8 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
      "url": "https://aphc.gov.in/",
      "board": "high-court-of-andhra-pradesh",
      "sources": [
-      "ap-hc"
+      "ap-hc",
+      "ap-hc-recruitments"
      ]
     },
     {
@@ -315,7 +316,7 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
    "bodies": [
     {
      "name": "NHM Arunachal Pradesh",
-     "url": "https://nrhmarunachal.gov.in/",
+     "url": "https://nhm.arunachal.gov.in/",
      "board": "nhm-arunachal-pradesh",
      "sources": [
       "nhm-arunachal"
@@ -328,7 +329,7 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
    "bodies": [
     {
      "name": "Papum Pare (Itanagar) District Court",
-     "url": "https://papumpare.dcourts.gov.in/notice-category/recruitments/",
+     "url": "https://yupia.dcourts.gov.in/notice-category/recruitments/",
      "board": "district-courts",
      "sources": [
       "papumpare-district-court"
@@ -467,7 +468,10 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
      "url": "https://ghconline.gov.in/",
      "board": "gauhati-high-court",
      "sources": [
-      "gauhati-hc"
+      "gauhati-hc",
+      "gauhati-hc-recruitment-judicial-officer",
+      "gauhati-hc-recruitment-notices",
+      "gauhati-hc-recruitment-subordinate-courts"
      ]
     },
     {
@@ -758,7 +762,8 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
      "url": "https://patnahighcourt.gov.in/",
      "board": "patna-high-court",
      "sources": [
-      "patna-hc"
+      "patna-hc",
+      "patna-hc-recruitments"
      ]
     },
     {
@@ -2173,7 +2178,8 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
      "url": "https://jharkhandhighcourt.nic.in/",
      "board": "jharkhand-high-court",
      "sources": [
-      "jharkhand-high-court"
+      "jharkhand-high-court",
+      "jharkhand-high-court-vacancies-other-govt-dept"
      ]
     },
     {
@@ -2651,7 +2657,8 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
      "url": "https://hfwcom.karnataka.gov.in/",
      "board": "karnataka-health-and-family-welfare",
      "sources": [
-      "karnataka-health"
+      "karnataka-health",
+      "karnataka-health-vacancies"
      ]
     }
    ]
@@ -2791,7 +2798,9 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
      "url": "https://kptcl.karnataka.gov.in/",
      "board": "kptcl",
      "sources": [
-      "kptcl"
+      "kptcl",
+      "kptcl-recruitment",
+      "kptcl-recruitment-2026"
      ]
     },
     {
@@ -2807,7 +2816,8 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
      "url": "https://kkrtc.karnataka.gov.in/",
      "board": "kalyana-karnataka-rtc",
      "sources": [
-      "kkrtc"
+      "kkrtc",
+      "kkrtc-recruitment"
      ]
     },
     {
@@ -2937,7 +2947,7 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
     },
     {
      "name": "Dakshina Kannada (Mangaluru) District Court",
-     "url": "https://dakshinakannada.dcourts.gov.in/notice-category/recruitments/",
+     "url": "https://dk.dcourts.gov.in/notice-category/recruitments/",
      "board": "district-courts",
      "sources": [
       "dakshinakannada-district-court"
@@ -3108,6 +3118,7 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
      "board": "kerala-public-service-commission",
      "sources": [
       "kerala-psc",
+      "kerala-psc-addendum-erratum",
       "kerala-psc-advice",
       "kerala-psc-exam-updates",
       "kerala-psc-interviews",
@@ -3165,7 +3176,9 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
      "url": "https://arogyakeralam.gov.in/",
      "board": "arogyakeralam-nhm-kerala",
      "sources": [
-      "kerala-nhm"
+      "kerala-nhm",
+      "kerala-nhm-interviews",
+      "kerala-nhm-shortlist"
      ]
     }
    ]
@@ -3178,7 +3191,8 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
      "url": "https://recruit.cusat.ac.in/",
      "board": "cochin-university-of-science-and-technology",
      "sources": [
-      "cusat"
+      "cusat",
+      "cusat-notifications"
      ]
     },
     {
@@ -3265,7 +3279,8 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
      "url": "https://hckrecruitment.keralacourts.in/",
      "board": "kerala-high-court",
      "sources": [
-      "kerala-hc"
+      "kerala-hc",
+      "kerala-hc-notifications"
      ]
     },
     {
@@ -3480,7 +3495,7 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
     },
     {
      "name": "Maharashtra Public Health Dept",
-     "url": "https://arogya.maharashtra.gov.in/",
+     "url": "https://phd.maharashtra.gov.in/",
      "board": "maharashtra-public-health-dept",
      "sources": [
       "maha-arogya"
@@ -3765,7 +3780,7 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
     },
     {
      "name": "Mumbai District Court",
-     "url": "https://mumbai.dcourts.gov.in/notice-category/recruitments/",
+     "url": "https://cccmumbai.dcourts.gov.in/notice-category/recruitments/",
      "board": "district-courts",
      "sources": [
       "mumbai-district-court"
@@ -4070,7 +4085,8 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
      "url": "https://nhmmeghalaya.nic.in/",
      "board": "nhm-meghalaya",
      "sources": [
-      "nhm-meghalaya"
+      "nhm-meghalaya",
+      "nhm-meghalaya-recruitment"
      ]
     }
    ]
@@ -4097,7 +4113,8 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
      "url": "https://meghalaya.gov.in/",
      "board": "govt-of-meghalaya",
      "sources": [
-      "meghalaya-gov"
+      "meghalaya-gov",
+      "meghalaya-gov-recruitment"
      ]
     }
    ]
@@ -4110,12 +4127,14 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
      "url": "https://meghalayahighcourt.nic.in/",
      "board": "high-court-of-meghalaya",
      "sources": [
-      "meghalaya-hc"
+      "meghalaya-hc",
+      "meghalaya-hc-recruitment",
+      "meghalaya-hc-results"
      ]
     },
     {
      "name": "East Khasi Hills (Shillong) District Court",
-     "url": "https://eastkhasihills.dcourts.gov.in/notice-category/recruitments/",
+     "url": "https://shillong.dcourts.gov.in/notice-category/recruitments/",
      "board": "district-courts",
      "sources": [
       "eastkhasihills-district-court"
@@ -4306,7 +4325,8 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
      "url": "https://mphc.gov.in/",
      "board": "madhya-pradesh-high-court",
      "sources": [
-      "mp-high-court"
+      "mp-high-court",
+      "mp-high-court-recruitment-results"
      ]
     },
     {
@@ -4828,7 +4848,9 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
      "url": "https://www.orissahighcourt.nic.in/",
      "board": "orissa-high-court",
      "sources": [
-      "orissa-high-court"
+      "orissa-high-court",
+      "orissa-high-court-notification",
+      "orissa-high-court-recruitment-corner"
      ]
     },
     {
@@ -5091,7 +5113,8 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
      "url": "https://police.py.gov.in/",
      "board": "puducherry-police",
      "sources": [
-      "puducherry-police"
+      "puducherry-police",
+      "puducherry-police-news"
      ]
     }
    ]
@@ -5397,6 +5420,8 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
       "rpsc-advertisements",
       "rpsc-answer-keys",
       "rpsc-examdashboard",
+      "rpsc-interview-dates",
+      "rpsc-interview-letters",
       "rpsc-results"
      ]
     }
@@ -5547,11 +5572,27 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
      ]
     },
     {
+     "name": "Jaipur District Court",
+     "url": "https://jaipurdistrict.dcourts.gov.in/notice-category/recruitments/",
+     "board": "district-courts",
+     "sources": [
+      "jaipurdistrict-district-court"
+     ]
+    },
+    {
      "name": "Jaipur Metropolitan District Court",
-     "url": "https://jaipur.dcourts.gov.in/notice-category/recruitments/",
+     "url": "https://jaipurmetro1.dcourts.gov.in/notice-category/recruitments/",
      "board": "district-courts",
      "sources": [
       "jaipur-district-court"
+     ]
+    },
+    {
+     "name": "Jaipur Metropolitan II District Court",
+     "url": "https://jaipurmetro2.dcourts.gov.in/notice-category/recruitments/",
+     "board": "district-courts",
+     "sources": [
+      "jaipurmetro2-district-court"
      ]
     },
     {
@@ -5695,6 +5736,7 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
      "board": "sikkim-public-service-commission",
      "sources": [
       "sikkim-psc",
+      "sikkim-psc-advertisement",
       "sikkim-psc-results"
      ]
     }
@@ -5747,12 +5789,13 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
      "url": "https://hcs.gov.in/",
      "board": "high-court-of-sikkim",
      "sources": [
-      "sikkim-hc"
+      "sikkim-hc",
+      "sikkim-hc-notification-recruitment"
      ]
     },
     {
      "name": "East Sikkim (Gangtok) District Court",
-     "url": "https://eastsikkim.dcourts.gov.in/notice-category/recruitments/",
+     "url": "https://gangtok.dcourts.gov.in/notice-category/recruitments/",
      "board": "district-courts",
      "sources": [
       "eastsikkim-district-court"
@@ -5864,7 +5907,7 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
     },
     {
      "name": "TGSPDCL",
-     "url": "https://tssouthernpower.com/",
+     "url": "https://tgsouthernpower.org/",
      "board": "tgspdcl",
      "sources": [
       "tg-discom"
@@ -5923,7 +5966,8 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
      "url": "https://tshc.gov.in/",
      "board": "high-court-for-telangana",
      "sources": [
-      "tg-hc"
+      "tg-hc",
+      "tg-hc-recruitment"
      ]
     },
     {
@@ -5944,7 +5988,7 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
     },
     {
      "name": "Hyderabad District Courts",
-     "url": "https://hyderabad.dcourts.gov.in/notice-category/recruitments/",
+     "url": "https://hccc.dcourts.gov.in/notice-category/recruitments/",
      "board": "district-courts",
      "sources": [
       "hyderabad-district-court"
@@ -6878,7 +6922,9 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
      "url": "https://employment.tripura.gov.in/",
      "board": "joint-recruitment-board-tripura",
      "sources": [
-      "tripura-jrbt"
+      "tripura-jrbt",
+      "tripura-jrbt-notice-board",
+      "tripura-jrbt-notifications"
      ]
     }
    ]
@@ -7868,7 +7914,7 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
    "bodies": [
     {
      "name": "WB Board of Primary Education",
-     "url": "https://wbbpe.org/",
+     "url": "https://wbbpe.wb.gov.in/",
      "board": "wb-board-of-primary-education",
      "sources": [
       "wbbpe"
@@ -8015,7 +8061,7 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
     },
     {
      "name": "Kolkata District Courts",
-     "url": "https://kolkata.dcourts.gov.in/notice-category/recruitments/",
+     "url": "https://citycivilcourtcalcutta.dcourts.gov.in/notice-category/recruitments/",
      "board": "district-courts",
      "sources": [
       "kolkata-district-court"
