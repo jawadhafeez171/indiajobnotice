@@ -35,6 +35,21 @@ export const LEVELS: [RegExp, string][] = [
 // "Master's degree", "post graduate degree": not a plain graduate requirement
 const PG_PHRASE = /(post[\s-]?graduat\w*|\bPG\b|master'?s?)(\s+degree)?|\bM\.?\s?(A|Sc|Com|Tech|Phil)\b\.?(\s+degree)?|\bMBA\b|\bPh\.?\s?D\b(\s+degree)?/gi;
 
+// A diploma that is enough instead of the engineering degree: "B.E./B.Tech or Diploma", "three-year diploma, or
+// BE/BTech" (Chhattisgarh Sub Engineer, 21 Dec: the page said B.E./B.Tech). Not "B.Tech with a diploma in fire
+// safety", and not a PG diploma.
+const BE = String.raw`(?:B\.\s?E\b|BE\b|B\.?\s?Tech)`;
+const DIPLOMA_OR_BE = [
+  new RegExp(String.raw`${BE}[^;]*?;?\s*(?:\bor\s+(?:(?!and\b|with\b|or\b)[\w.'’-]+\s+){0,4}|/\s*)diploma\b`, "i"),
+  new RegExp(String.raw`\bdiploma\b[^;]*?(?:\bor\s+(?:an?\s+)?|/\s*)${BE}`, "i"),
+];
+export function diplomaOrBE(text: string): boolean {
+  // the short form is case-sensitive ("be" is a word), so it is looked for first
+  if (!/\bB\.\s?E\b|\bBE\b|\bB\.?\s?Tech/.test(text)) return false;
+  const t = text.replace(/\b(?:pg|post[\s-]?graduate)\s+diploma\b/gi, " ");
+  return DIPLOMA_OR_BE.some((re) => re.test(t));
+}
+
 export function levelOf(text: string): string | null {
   // "PG Degree/DNB or Diploma … after MBBS", "PG Diploma", "MD/MS/DNB": a postgraduate requirement, before the
   // MBBS and diploma rules (1 Dec critique: Senior Resident posts read "Diploma")
@@ -42,6 +57,7 @@ export function levelOf(text: string): string | null {
   if ((medical && /\b(?:pg|post[\s-]?graduat\w*)\s+(?:degree\b|diploma\b)/i.test(text)) || /\b(?:MD|DNB|MCh|DM)\b/.test(text)) {
     return "Postgraduate";
   }
+  if (diplomaOrBE(text)) return "Diploma";
   for (const [re, label] of SPECIFIC) if (re.test(text)) return label;
   const withoutPg = text.replace(PG_PHRASE, " ");
   for (const [re, label] of LEVELS) {
