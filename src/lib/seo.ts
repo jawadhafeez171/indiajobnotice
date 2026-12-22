@@ -2,6 +2,7 @@ import { JobNotification, formatAgeRange, isJobApplicationClosed, todayIST } fro
 import { SHORT_FORMS, cleanTitle, englishName, opensWithBoilerplate, qualificationLabel, rowTitle, withoutAdvtNo } from "@/components/jobs/JobListCard";
 import { payRange, PayRange } from "@/lib/pay";
 import { getStateBySlug } from "@/config/states";
+import { noticeArea } from "@/lib/internal-links";
 
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const dayMon = (iso: string) => `${Number(iso.slice(8, 10))} ${MON[Number(iso.slice(5, 7)) - 1]}`;
@@ -298,7 +299,13 @@ export function jobHeading(job: JobNotification): string {
   if (!parts) return job.title;
   const { post, withAbbr, kind, year, names } = parts;
   // the cadre said in words at the end: "… (FDA) Recruitment 2026 – Rest of Karnataka (RPC)", not "(FDA) (RPC) …"
-  const cadre = (post.match(/\((KK|RPC)\)/i) || [])[1]?.toUpperCase();
+  // else the notice's own words, advert number or KEA page (22 Dec, owner: the KK round of KEA's Fire Fighter, titled
+  // "… in Kalyana Karnataka region", had the same heading as the 460-post RPC round)
+  // Not when the name already says its region, nor for a notice of both rounds ("(KK and RPC)", "non-KK").
+  const said = /\b(?:KK|RPC|NKK)\b|kalyana[\s-]*karnataka|hyderabad[\s-]*karnataka|residual\s+parent|rest\s+of\s+karnataka/i;
+  const both = /\bKK\b[^.]*\bRPC\b|\bRPC\b[^.]*\bKK\b|non[\s-]*KK|\bNKK\b/i;
+  const cadre = (post.match(/\((KK|RPC)\)/i) || [])[1]?.toUpperCase()
+    || (job.stateSlug === "karnataka" && !said.test(post) && !both.test(job.title) ? noticeArea(job)?.code : undefined);
   const strip = (p: string) => (cadre ? tidy(p.replace(/\s*\((?:KK|RPC)\)/gi, "")) : p);
   const area = cadre === "KK" ? " – Kalyana Karnataka (KK)" : cadre === "RPC" ? " – Rest of Karnataka (RPC)" : "";
   const forms = (withAbbr ? [withAbbr, ...shorterPosts(post)] : shorterPosts(post)).map(strip);
