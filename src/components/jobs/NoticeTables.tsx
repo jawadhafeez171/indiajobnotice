@@ -393,12 +393,18 @@ export function OtherConditions({ job, facts }: { job: JobNotification; facts: N
 /** Dates the notice gives that the timeline does not already show (correction window, admit card...). An event
  * the notice says will be announced later (date "") is kept too, once (9 Dec: KEA Fire Fighter's "Physical standard
  * and physical fitness tests: dates to be announced" was stored but never shown). */
-export function extraDates(details: JobDetails | undefined, shown: string[]): NonNullable<D["dates"]> {
+/** "Paper-1 examination" and "Paper-1 exam" are one event */
+const eventKey = (s: string) => s.toLowerCase().replace(/\bexam(ination)?s?\b/g, "").replace(/[^a-z0-9]+/g, "");
+
+/** `shownEvents`: exams already listed; an undated row with the same name is the same exam (KEA JE-Electrical, 22 Dec:
+ *  "Paper-1 exam: to be announced later" from the reading and "Paper-1 examination: To be announced" from the tables). */
+export function extraDates(details: JobDetails | undefined, shown: string[], shownEvents: string[] = []): NonNullable<D["dates"]> {
   const have = new Set(shown.filter(Boolean));
   const seen = new Set<string>();
+  const named = new Set(shownEvents.map(eventKey).filter(Boolean));
   const dated = new Set((details?.dates || []).filter((d) => d.date).map((d) => d.event.toLowerCase()));
   return (details?.dates || []).filter((d) => {
-    if (d.date ? have.has(d.date) : dated.has(d.event.toLowerCase())) return false;
+    if (d.date ? have.has(d.date) : dated.has(d.event.toLowerCase()) || named.has(eventKey(d.event))) return false;
     const key = `${d.date}|${d.event.toLowerCase()}`;
     if (seen.has(key)) return false;
     seen.add(key);

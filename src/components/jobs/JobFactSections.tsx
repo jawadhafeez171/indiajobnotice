@@ -362,7 +362,7 @@ export function datesOf(job: JobNotification): { steps: Step[]; update?: NonNull
   }
   // the other dates the notice gives (correction window, admit card...), as it names them
   extraDates(job.details, [job.applicationStartDate, end, job.feeLastDate || "", job.notificationDate || "",
-    job.examDate || "", ...(job.exams || []).map((e) => e.date)]).forEach((d, i) => {
+    job.examDate || "", ...(job.exams || []).map((e) => e.date)], (job.exams || []).map((e) => e.stage || "")).forEach((d, i) => {
     steps.push({
       key: `notice-${i}`, label: d.event, sortKey: d.date, when: d.date ? byDate(d.date) : "next",
       value: !d.date ? "To be announced" : d.date.length === 10 ? formatDate(d.date) : `${MONTHS[Number(d.date.slice(5, 7)) - 1]} ${d.date.slice(0, 4)}`,
