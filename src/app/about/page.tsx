@@ -8,7 +8,7 @@ import { ArrowRight, ShieldCheck } from "lucide-react";
 import { SITE_OG_IMAGES } from "@/lib/site-image";
 
 // About (21 Nov, critique round 1): what the site is and how it works, said plainly and shown once. No team, desk,
-// audience size or speed claims: none can be backed. Who runs it is not described (owner's choice).
+// audience size or speed claims: none can be backed. 22 Dec (owner's choice): the founder's note, in his words.
 
 export const metadata: Metadata = {
   title: "About",
@@ -115,6 +115,26 @@ export default function AboutPage() {
               <li>read the official notification;</li>
               <li>check the website&apos;s address: official recruitment sites usually end in .gov.in or .nic.in, and banks use their own (such as sbi.co.in).</li>
             </ul>
+          </section>
+
+          <section aria-labelledby="founder-h" className="space-y-3">
+            <h2 id="founder-h" className={h2}>About the founder</h2>
+            <p>
+              Several times I found a government post I was eligible for only after its last date had passed. I wrote the UPSC
+              Civil Services Mains four times and the Indian Forest Service Mains twice, so I followed UPSC closely. I knew much
+              less about the other recruitments open to me, at state public service commissions, public sector companies, banks,
+              universities and courts. Their notices were spread across hundreds of government websites, many of them hard to find.
+            </p>
+            <p>
+              My team and I started India Job Notice so that others don&apos;t miss out the way I did. A candidate in a small
+              town should hear about a vacancy as soon as someone in Delhi does, without paying for it and without searching
+              dozens of websites. The site checks more than 1,200 official recruitment pages, central and from every state and
+              union territory, three times a day, and we keep adding more. When a new notification appears, the site reads the
+              official PDF and puts the posts, dates, eligibility and fees on one page, with a link to the notification itself.
+              Everything comes from official sources, and we always link the notice so you can check it before you apply.
+            </p>
+            <p>The site is free to use, and we fund it ourselves.</p>
+            <p className="font-semibold text-ink">Jawad Hafeez, Founder</p>
           </section>
 
           <section aria-labelledby="next-h" className="rounded-xl border border-line bg-surface p-5 space-y-3">
