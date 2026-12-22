@@ -200,11 +200,13 @@ export function ExamPatternTable({ job, rows, negative }: { job: JobNotification
 
 // --- syllabus -------------------------------------------------------------------------------------
 
-/** A syllabus published as its own PDF (sent by hand): said so, with our copy (the notice's pages do not hold it). */
+/** A syllabus published as its own PDF: said so, with the official file, else our copy of the one sent by hand
+ *  (the notice's pages do not hold it). */
 export function SyllabusCopy({ job }: { job: JobNotification }) {
   const copy = job.details?.syllabusCopy;
-  if (!copy) return null;
-  return <>As printed in the syllabus, <a href={`/pdf/${copy.copyName}`} target="_blank" rel="noopener" className="font-medium text-navy underline underline-offset-2 hover:text-saffron">PDF (our copy)</a></>;
+  const href = copy?.url || (copy?.copyName ? `/pdf/${copy.copyName}` : "");
+  if (!href) return null;
+  return <>As printed in the syllabus, <a href={href} target="_blank" rel="noopener" className="font-medium text-navy underline underline-offset-2 hover:text-saffron">{copy?.url ? "official PDF" : "PDF (our copy)"}</a></>;
 }
 
 /** One fold per paper, closed: a syllabus runs to pages and would push the rest of the page down. */
