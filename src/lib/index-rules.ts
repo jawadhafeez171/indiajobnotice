@@ -55,12 +55,17 @@ export function jobInSitemap(job: JobNotification, today = todayIST()): boolean 
   return daysAgo(latest, today) <= STAGE_NEWS_DAYS;
 }
 
+/** Open or opening jobs of its own a state page needs to be offered to search (22 Dec). */
+export const STATE_MIN_OPEN = 3;
+
 /**
- * A state page has something of its own: an open or opening job of that state, or one of its recruitments under
- * way. Without one it only repeats central jobs, so it is kept out of search until it has (11 Nov).
+ * A state page has enough of its own: STATE_MIN_OPEN open or opening jobs of that state (22 Dec, owner's choice;
+ * since 11 Nov one open job or one recruitment under way was enough, and 19 of 36 state pages in search had two or
+ * fewer open jobs: thin pages that mostly repeat central jobs). Below that it is kept out of search (noindex, follow;
+ * not in the sitemap) and comes back by itself once it has them.
  */
 export function stateHasListings(jobs: JobNotification[], stateSlug: string): boolean {
-  return jobs.some((j) => !j.isCentral && j.stateSlug === stateSlug && (isOpenOrOpening(j) || Boolean(j.inProgress)));
+  return jobs.filter((j) => !j.isCentral && j.stateSlug === stateSlug && isOpenOrOpening(j)).length >= STATE_MIN_OPEN;
 }
 
 /** A district page has jobs of its own (district posts or a district quota), not only its state's list. */
