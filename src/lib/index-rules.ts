@@ -32,17 +32,13 @@ export const CLOSED_INDEX_DAYS = 30;
  * May search engines index this job page (16 Dec)? Since the Nov 2026 core update Google showed the site ~40x less
  * and stopped crawling new pages; 1,089 of 1,767 pages were document-only, many one per subject of one recruitment,
  * and open pages often said "See notification" for every fact. Kept out (noindex, follow; not in the sitemaps; no
- * JobPosting): document-only pages, pages with neither a qualification nor an age limit, and closed jobs more than
- * CLOSED_INDEX_DAYS past their last date with no document since. The pages stay for readers. Same rule as the
- * agent's indexing.indexable.
+ * JobPosting): document-only pages and closed jobs more than CLOSED_INDEX_DAYS past their last date with no document
+ * since. The pages stay for readers. A job notice is indexed whatever facts we could not read (22 Dec, owner's
+ * choice; pages with neither a qualification nor an age limit were kept out from 16 Dec). Same rule as the agent's
+ * indexing.indexable.
  */
 export function jobIndexable(job: JobNotification, today = todayIST()): boolean {
   if (isDocumentOnly(job)) return false;
-  const qualification = (job.qualifications || []).some((q) => q.trim())
-    || (job.posts || []).some((p) => (p.qualification || "").trim());
-  const age = (job.ageLimits || []).length > 0 || (job.ageKnown !== false && Boolean(job.maxAge))
-    || Boolean((job.ageLimitText || "").trim()) || (job.posts || []).some((p) => (p.ageLimit || "").trim());
-  if (!qualification && !age) return false;
   const end = (job.applicationEndDate || "").slice(0, 10);
   if (end && daysAgo(end, today) > CLOSED_INDEX_DAYS) {
     return (job.stages || []).some((s) => (s.date || s.found || "").slice(0, 10) > end);
