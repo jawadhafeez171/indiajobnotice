@@ -140,6 +140,8 @@ export interface JobDetails {
     { value: string } & Paged>>;
   syllabus?: { stage: string; paper: string; pageFrom: number; pageTo: number; topics: { text: string; sub: boolean }[] }[];
   syllabusNote?: string;
+  /** A syllabus sent by hand as its own PDF (not printed in the notice): our copy, at /pdf/<copyName>. */
+  syllabusCopy?: { copyName: string; copyKey: string };
 }
 
 export interface DistrictVacancyBreakout {

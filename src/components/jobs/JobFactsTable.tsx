@@ -9,7 +9,7 @@ import { getStateBySlug } from "@/config/states";
 import { AgeCheck } from "./AgeCheck";
 import { qualificationLabel } from "./JobListCard";
 import { CopyLink, Linked, datesHeading, datesOf, documentOnly, hasEligibility, hasFeeSection, opensLater } from "./JobFactSections";
-import { PageRef } from "./NoticeTables";
+import { PageRef, SyllabusCopy } from "./NoticeTables";
 import { hasPostsCard, hasSelection } from "./ExecutiveNotificationDigest";
 import { sectionLead } from "@/lib/job-summary";
 import { PhoneFold, ShowMore } from "./JobPageIslands";
@@ -730,7 +730,9 @@ function selection(job: JobNotification): Section | null {
               <div className="pt-2">{list}</div>
             </details>
           ) : list}
-          <span className="mt-1 block text-[12px] text-muted">From the notice, <PageRef job={job} page={p.pageFrom} /></span>
+          <span className="mt-1 block text-[12px] text-muted">
+            {!p.pageFrom && d.syllabusCopy ? <SyllabusCopy job={job} /> : <>From the notice, <PageRef job={job} page={p.pageFrom} /></>}
+          </span>
         </>
       ) });
     });

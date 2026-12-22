@@ -200,6 +200,13 @@ export function ExamPatternTable({ job, rows, negative }: { job: JobNotification
 
 // --- syllabus -------------------------------------------------------------------------------------
 
+/** A syllabus published as its own PDF (sent by hand): said so, with our copy (the notice's pages do not hold it). */
+export function SyllabusCopy({ job }: { job: JobNotification }) {
+  const copy = job.details?.syllabusCopy;
+  if (!copy) return null;
+  return <>As printed in the syllabus, <a href={`/pdf/${copy.copyName}`} target="_blank" rel="noopener" className="font-medium text-navy underline underline-offset-2 hover:text-saffron">PDF (our copy)</a></>;
+}
+
 /** One fold per paper, closed: a syllabus runs to pages and would push the rest of the page down. */
 export function Syllabus({ job, papers }: { job: JobNotification; papers: NonNullable<D["syllabus"]> }) {
   return (
@@ -222,8 +229,10 @@ export function Syllabus({ job, papers }: { job: JobNotification; papers: NonNul
               { key: "t", label: "Topic", wide: true, cell: (r: R) => <span className={r.sub ? "block pl-4 text-ink-2" : "font-medium text-ink"}>{r.text}</span> },
             ]} />
             <p className="mt-1.5 pb-3 text-[12px] text-muted">
-              As printed in the notice,{" "}
-              {pages.map((pg, k) => <React.Fragment key={k}>{k > 0 && "–"}<PageRef job={job} page={pg} /></React.Fragment>)}
+              {!p.pageFrom && job.details?.syllabusCopy ? <SyllabusCopy job={job} /> : <>
+                As printed in the notice,{" "}
+                {pages.map((pg, k) => <React.Fragment key={k}>{k > 0 && "–"}<PageRef job={job} page={pg} /></React.Fragment>)}
+              </>}
             </p>
           </Fold>
         );

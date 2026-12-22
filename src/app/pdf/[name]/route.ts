@@ -8,10 +8,12 @@ import { signedPdfUrl } from "@/lib/r2-link";
 export async function GET(_req: Request, { params }: { params: Promise<{ name: string }> }) {
   const { name } = await params;
   const jobs = await getAllJobs();
-  const owner = jobs.find((j) => j.copyName === name || j.stages?.some((s) => s.copyName === name));
+  const owner = jobs.find((j) => j.copyName === name || j.stages?.some((s) => s.copyName === name)
+    || j.details?.syllabusCopy?.copyName === name);
   if (!owner) return new NextResponse("Not found", { status: 404 });
   const stage = owner.stages?.find((s) => s.copyName === name);
-  const key = stage?.copyKey || (owner.copyName === name ? owner.copyKey : undefined);
+  const syllabus = owner.details?.syllabusCopy?.copyName === name ? owner.details.syllabusCopy.copyKey : undefined;
+  const key = stage?.copyKey || syllabus || (owner.copyName === name ? owner.copyKey : undefined);
   const target = (key && signedPdfUrl(key)) || stage?.url || owner.officialPdfUrl;
   return NextResponse.redirect(target, {
     status: 307,
