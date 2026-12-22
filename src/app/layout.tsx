@@ -75,6 +75,8 @@ export const metadata: Metadata = {
   },
   verification: {
     google: "bhNS8zo6HRRVldr5jxE-UYvaWOCLUJ_uSYvithbIeM4",
+    // Bing Webmaster Tools (22 Dec 2026)
+    other: { "msvalidate.01": "F1ABCEDDB84DB4A4408FD87A6645CF24" },
   },
 };
 
