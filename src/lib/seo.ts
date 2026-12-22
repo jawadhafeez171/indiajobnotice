@@ -309,8 +309,10 @@ export function jobHeading(job: JobNotification): string {
   const strip = (p: string) => (cadre ? tidy(p.replace(/\s*\((?:KK|RPC)\)/gi, "")) : p);
   const area = cadre === "KK" ? " – Kalyana Karnataka (KK)" : cadre === "RPC" ? " – Rest of Karnataka (RPC)" : "";
   const forms = (withAbbr ? [withAbbr, ...shorterPosts(post)] : shorterPosts(post)).map(strip);
-  const make = (p: string) => `${names(p)[1]} ${kind}${year ? ` ${year}` : ""}${area}`;
-  return forms.map(make).find((t) => t.length <= 110) || make(forms[forms.length - 1]);
+  // a post offered as an expression of interest, with no application details yet (KERS, 22 Dec, owner's choice)
+  const eoi = /expression of interest/i.test(job.title) && !/expression of interest/i.test(post) ? " (Expression of Interest)" : "";
+  const make = (p: string) => `${names(p)[1]} ${kind}${year ? ` ${year}` : ""}${area}${eoi}`;
+  return forms.map(make).find((t) => t.length <= 110 + eoi.length) || make(forms[forms.length - 1]);
 }
 
 /** Search title of a job page, e.g. "Karnataka KEA Fire Fighter Recruitment 2026: 460 Posts, Last Date 22 Dec". */
