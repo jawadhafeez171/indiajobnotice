@@ -54,10 +54,34 @@ export default function AboutPage() {
         </section>
 
         <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-10 w-full space-y-10 text-base text-ink-2 leading-relaxed [&_p]:max-w-[64ch]">
+          {/* why the site exists, first (22 Dec critique: it sat 2.3 phone screens down, after the warnings, and retold the
+              method the next sections show); a signed note in the founder's words, no claims the data cannot back */}
+          <section aria-labelledby="founder-h" className="space-y-3">
+            <h2 id="founder-h" className={h2}>About the founder</h2>
+            <figure className="border-l border-saffron-line pl-4 sm:pl-5">
+              <blockquote className="space-y-3 text-ink">
+                <p>
+                  Several times I found a government post I was eligible for only after its last date had passed. I wrote the
+                  UPSC Civil Services Mains four times and the Indian Forest Service Mains twice, so I followed UPSC closely. Notices
+                  from state commissions, public sector companies, banks, universities and courts were spread across hundreds of
+                  government websites, many of them hard to find.
+                </p>
+                <p>
+                  My team and I started India Job Notice so that others don&apos;t miss out the way I did. A candidate in a small
+                  town should hear about a vacancy as soon as someone in Delhi does, without paying for it. The site is free to use,
+                  and we fund it ourselves.
+                </p>
+              </blockquote>
+              <figcaption className="mt-3 text-sm">
+                <span className="font-semibold text-ink">Jawad Hafeez</span>, <span className="text-muted">Founder</span>
+              </figcaption>
+            </figure>
+          </section>
+
           <section aria-labelledby="where-h" className="space-y-3">
             <h2 id="where-h" className={h2}>Where the notices come from</h2>
             <p className="max-w-prose">
-              Only from official websites. Three times a day, software checks more than 1,000 of them for new notices.
+              Only from official websites. Three times a day, software checks more than 1,200 official recruitment pages for new notices.
               Other job sites are never copied.
             </p>
             <ul className="flex flex-wrap gap-2" aria-label="Kinds of recruiting bodies">
@@ -115,26 +139,6 @@ export default function AboutPage() {
               <li>read the official notification;</li>
               <li>check the website&apos;s address: official recruitment sites usually end in .gov.in or .nic.in, and banks use their own (such as sbi.co.in).</li>
             </ul>
-          </section>
-
-          <section aria-labelledby="founder-h" className="space-y-3">
-            <h2 id="founder-h" className={h2}>About the founder</h2>
-            <p>
-              Several times I found a government post I was eligible for only after its last date had passed. I wrote the UPSC
-              Civil Services Mains four times and the Indian Forest Service Mains twice, so I followed UPSC closely. I knew much
-              less about the other recruitments open to me, at state public service commissions, public sector companies, banks,
-              universities and courts. Their notices were spread across hundreds of government websites, many of them hard to find.
-            </p>
-            <p>
-              My team and I started India Job Notice so that others don&apos;t miss out the way I did. A candidate in a small
-              town should hear about a vacancy as soon as someone in Delhi does, without paying for it and without searching
-              dozens of websites. The site checks more than 1,200 official recruitment pages, central and from every state and
-              union territory, three times a day, and we keep adding more. When a new notification appears, the site reads the
-              official PDF and puts the posts, dates, eligibility and fees on one page, with a link to the notification itself.
-              Everything comes from official sources, and we always link the notice so you can check it before you apply.
-            </p>
-            <p>The site is free to use, and we fund it ourselves.</p>
-            <p className="font-semibold text-ink">Jawad Hafeez, Founder</p>
           </section>
 
           <section aria-labelledby="next-h" className="rounded-xl border border-line bg-surface p-5 space-y-3">
