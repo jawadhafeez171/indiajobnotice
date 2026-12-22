@@ -61,15 +61,15 @@ export default function AboutPage() {
             <figure className="border-l border-saffron-line pl-4 sm:pl-5">
               <blockquote className="space-y-3 text-ink">
                 <p>
-                  Several times I found a government post I was eligible for only after its last date had passed. I wrote the
-                  UPSC Civil Services Mains four times and the Indian Forest Service Mains twice, so I followed UPSC closely. Notices
-                  from state commissions, public sector companies, banks, universities and courts were spread across hundreds of
-                  government websites, many of them hard to find.
+                  I failed badly at UPSC. I wrote the Civil Services Mains four times and the Indian Forest Service Mains twice.
+                  I was never selected. I followed only UPSC and knew little about other jobs. State commissions, banks, public
+                  sector companies and courts had posts I was eligible for. Many of them were far easier to clear. I did not know
+                  about them in time. Their notices were spread across hundreds of government websites.
                 </p>
                 <p>
-                  My team and I started India Job Notice so that others don&apos;t miss out the way I did. A candidate in a small
-                  town should hear about a vacancy as soon as someone in Delhi does, without paying for it. The site is free to use,
-                  and we fund it ourselves.
+                  So my team and I started India Job Notice. We want you to see every job open to you, in time. A candidate in a
+                  small town should hear about a vacancy as soon as someone in Delhi does. The site is free to use. We fund it
+                  ourselves.
                 </p>
               </blockquote>
               <figcaption className="mt-3 text-sm">
