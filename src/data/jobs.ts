@@ -486,18 +486,37 @@ export function istDate(ts?: string): string {
   return Number.isNaN(t) ? "" : new Date(t + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
 }
 
-/** The agent checks the official sites at these India times (the server's cron). */
-export const CHECK_RUNS = [[10, 17], [18, 47]] as const;
+/** The agent checks the official sites at these India times (the server's cron; first check moved to 13:00 on 22 Dec). */
+export const CHECK_RUNS = [[13, 0], [17, 47], [20, 17]] as const;
+/** When the Today list moves to the new day: the 13:00 check's notices are live by about 13:45 (23 Dec). */
+export const TODAY_SWITCH = [14, 0] as const;
+
+const istMinutes = (t: number) => {
+  const ist = new Date(t + 5.5 * 3600 * 1000);
+  return { ist, mins: ist.getUTCHours() * 60 + ist.getUTCMinutes() };
+};
 
 /**
- * The day the Today list and line show (YYYY-MM-DD, India time): the date from the day's first
- * check on; before it, the day before, so the list does not empty at midnight while nothing new can
- * have been found yet.
+ * The day the Today list and line show (YYYY-MM-DD, India time). A day's notices stay listed until the
+ * next day's first check has put its own on the site (owner's choice, 23 Dec: at 10 am the list was
+ * empty: it switched at 10:17, the old first check, before the 13:00 check had found anything).
  */
 export function updatesDay(now = nowMs()): string {
-  const ist = new Date(now + 5.5 * 3600 * 1000);
-  const [h, m] = CHECK_RUNS[0];
-  if (ist.getUTCHours() * 60 + ist.getUTCMinutes() < h * 60 + m) ist.setUTCDate(ist.getUTCDate() - 1);
+  const { ist, mins } = istMinutes(now);
+  if (mins < TODAY_SWITCH[0] * 60 + TODAY_SWITCH[1]) ist.setUTCDate(ist.getUTCDate() - 1);
+  return ist.toISOString().slice(0, 10);
+}
+
+/**
+ * The updates day a notice published at this time belongs to: from one day's first check to the next
+ * day's. A notice sent by hand at 10 am joins the previous day's list, which is still the one shown.
+ */
+export function checkDay(ts?: string): string {
+  if (!ts) return "";
+  const t = Date.parse(ts.replace(" ", "T").replace(/([+-]\d\d)$/, "$1:00"));
+  if (Number.isNaN(t)) return "";
+  const { ist, mins } = istMinutes(t);
+  if (mins < CHECK_RUNS[0][0] * 60 + CHECK_RUNS[0][1]) ist.setUTCDate(ist.getUTCDate() - 1);
   return ist.toISOString().slice(0, 10);
 }
 
@@ -507,7 +526,7 @@ export function updatesDay(now = nowMs()): string {
  */
 export function todayChange(job: JobNotification, today = updatesDay()): { kind: TodayKind; label: string } | null {
   // a recruitment under way approved today is not a new notice: only its documents found today count
-  if (!job.inProgress && istDate(job.publishedAt) === today) return { kind: "new", label: TODAY_LABEL.new };
+  if (!job.inProgress && checkDay(job.publishedAt) === today) return { kind: "new", label: TODAY_LABEL.new };
   if ((job.updates || []).some((u) => u.found === today)) return { kind: "dates", label: TODAY_LABEL.dates };
   const found = (job.stages || []).filter((s) => s.found === today);
   if (!found.length) return null;

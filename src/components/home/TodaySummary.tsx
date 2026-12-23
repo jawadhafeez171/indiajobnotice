@@ -16,9 +16,9 @@ const plural = (kind: TodayKind, n: number) => `${n} ${NOUN[kind][n === 1 ? 0 : 
 
 /**
  * One line under the search: what changed today, opening the Today list. "Today" runs from one
- * morning's first check to the next (updatesDay), so the line keeps the day's changes overnight
+ * day's first check to the next day's (updatesDay), so the line keeps the day's changes overnight
  * instead of emptying at midnight. The server draws it with the day the page was built; the browser
- * redraws it if its own day differs (a page cached across the morning check). Nothing new: no line
+ * redraws it if its own day differs (a page cached across the switch). Nothing new: no line
  * (11 Nov, owner's choice; the hero already says when the list was updated).
  */
 const noSubscribe = () => () => {};

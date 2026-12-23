@@ -84,7 +84,7 @@ export default async function AdminHealth() {
         <Stat label="Waiting for approval" value={waiting} note={`${ix.today} sent to Google today · ${ix.waiting} open not yet sent`} />
       </div>
 
-      <Section title="Check runs" note="Cron runs at 11:17, 17:47 and 20:17 India time.">
+      <Section title="Check runs" note="Cron runs at 13:00, 17:47 and 20:17 India time.">
         <Table head={["Started", "Took", "Trigger", "Sources", "Failed", "New items"]} right={[3, 4, 5]}
           rows={runs.rows.map((r) => [whenIST(r.started_at), mins(r.started_at, r.finished_at), r.trigger || "–",
             r.sources_checked, r.sources_failed, r.new_items])} />
