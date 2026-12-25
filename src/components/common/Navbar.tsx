@@ -11,6 +11,7 @@ import { StateSelectorModal } from "./StateSelectorModal";
 import { StateQuickStrip } from "./StateQuickStrip";
 import { WatchlistDrawer } from "./WatchlistDrawer";
 import { AccountButton, AccountMenuRow } from "@/components/account/AccountButton";
+import { ThemeMenuRow, ThemeToggle } from "@/components/common/ThemeToggle";
 import { TelegramLogo, WhatsAppLogo, InstagramLogo, YouTubeLogo, INSTAGRAM_URL, YOUTUBE_URL } from "./SocialIcons";
 import { useWatchlist } from "@/lib/watchlist";
 import { getStateBySlug } from "@/config/states";
@@ -268,11 +269,15 @@ export function Navbar({ currentStateSlug, compact = false }: Props) {
                     </span>
                   )}
                 </button>
+                <ThemeToggle
+                  className="flex items-center justify-center w-10 min-h-[40px] rounded-lg border border-white/35 text-white hover:bg-white/10 transition-colors"
+                  iconClass="w-4 h-4"
+                />
                 <AccountButton />
               </span>
             </nav>
 
-            {/* Phone and tablet: Instagram, Telegram, saved jobs, menu */}
+            {/* Phone and tablet: Instagram, Telegram, saved jobs, light/dark (480px+; else in the menu), menu */}
             <div className="flex items-center gap-1.5 lg:hidden shrink-0">
               <a
                 href={INSTAGRAM_URL}
@@ -304,6 +309,7 @@ export function Navbar({ currentStateSlug, compact = false }: Props) {
                   </span>
                 )}
               </button>
+              <ThemeToggle className="hidden min-[480px]:flex w-11 h-11 items-center justify-center rounded-lg border border-white/30 text-white active:bg-white/10" />
               <button
                 ref={menuButtonRef}
                 onClick={() => setMobileMenuOpen(true)}
@@ -410,6 +416,9 @@ export function Navbar({ currentStateSlug, compact = false }: Props) {
               </li>
               <li>
                 <AccountMenuRow onNavigate={close} />
+              </li>
+              <li>
+                <ThemeMenuRow />
               </li>
             </ul>
 

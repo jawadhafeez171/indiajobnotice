@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { Analytics } from "@vercel/analytics/react";
 import Script from "next/script";
+import { THEME_SCRIPT } from "@/lib/theme";
 
 // Google Analytics 4: loads only when the Measurement ID (G-...) is set in Vercel's env.
 const GA_ID = process.env.NEXT_PUBLIC_GA_ID;
@@ -111,8 +112,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`h-full scroll-smooth ${inter.variable}`}>
+    <html lang="en" className={`h-full scroll-smooth ${inter.variable}`} suppressHydrationWarning>
       <head>
+        {/* a visitor who chose dark mode gets it before the page draws (ThemeToggle) */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
