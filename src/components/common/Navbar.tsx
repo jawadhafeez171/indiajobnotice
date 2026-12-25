@@ -283,42 +283,42 @@ export function Navbar({ currentStateSlug, compact = false }: Props) {
                 href={INSTAGRAM_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="hidden min-[400px]:flex w-11 h-11 items-center justify-center rounded-lg bg-instagram"
+                className="hidden min-[400px]:flex w-9 h-9 items-center justify-center rounded-md bg-instagram"
                 aria-label="India Job Notice on Instagram"
               >
-                <InstagramLogo className="w-5 h-5" />
+                <InstagramLogo className="w-[18px] h-[18px]" />
               </a>
               <a
                 href={TELEGRAM}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-11 h-11 flex items-center justify-center rounded-lg border border-white/30 text-[#5BB8F0] active:bg-white/10"
+                className="w-9 h-9 flex items-center justify-center rounded-md border border-white/30 text-[#5BB8F0] active:bg-white/10"
                 aria-label="Free job alerts on Telegram"
               >
-                <TelegramLogo className="w-5 h-5" />
+                <TelegramLogo className="w-[18px] h-[18px]" />
               </a>
               <button
                 onClick={() => setIsWatchlistOpen(true)}
-                className="relative w-11 h-11 flex items-center justify-center rounded-lg border border-white/30 text-white active:bg-white/10"
+                className="relative w-9 h-9 flex items-center justify-center rounded-md border border-white/30 text-white active:bg-white/10"
                 aria-label="Saved jobs"
               >
-                <Bookmark className={`w-5 h-5 ${savedCount > 0 ? "fill-saffron-bright text-saffron-bright" : ""}`} />
+                <Bookmark className={`w-[18px] h-[18px] ${savedCount > 0 ? "fill-saffron-bright text-saffron-bright" : ""}`} />
                 {savedCount > 0 && (
                   <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-saffron-solid text-white text-[10px] font-bold flex items-center justify-center">
                     {savedCount}
                   </span>
                 )}
               </button>
-              <ThemeToggle className="hidden min-[480px]:flex w-11 h-11 items-center justify-center rounded-lg border border-white/30 text-white active:bg-white/10" />
+              <ThemeToggle className="hidden min-[480px]:flex w-9 h-9 items-center justify-center rounded-md border border-white/30 text-white active:bg-white/10" iconClass="w-[18px] h-[18px]" />
               <button
                 ref={menuButtonRef}
                 onClick={() => setMobileMenuOpen(true)}
-                className="w-11 h-11 flex items-center justify-center rounded-lg border border-white/30 text-white active:bg-white/10"
+                className="w-9 h-9 flex items-center justify-center rounded-md border border-white/30 text-white active:bg-white/10"
                 aria-label="Open menu"
                 aria-expanded={mobileMenuOpen}
                 aria-controls="site-menu"
               >
-                <Menu className="w-5 h-5" />
+                <Menu className="w-[18px] h-[18px]" />
               </button>
             </div>
           </div>
