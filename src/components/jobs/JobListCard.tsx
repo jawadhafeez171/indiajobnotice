@@ -629,7 +629,7 @@ export function JobListCard({ job, extra, exam, action, className }: Props) {
  * The date that matters and how soon, on one line at the end of a list row's second line:
  * "05 Nov · today", "Walk-in 19 Nov · 14 days left", "Exam 11 Nov · in 6 days", "Answer key out · 04 Nov".
  */
-function RowDate({ job, exam }: { job: JobNotification; exam?: ExamDateEntry | null }) {
+function RowDate({ job, exam, countdown = true }: { job: JobNotification; exam?: ExamDateEntry | null; countdown?: boolean }) {
   const open = job.status === "APPLY_OPEN" || job.status === "LAST_DATE_NEAR";
   if (exam) {
     return (
@@ -655,7 +655,7 @@ function RowDate({ job, exam }: { job: JobNotification; exam?: ExamDateEntry | n
       <>
         {job.isWalkIn && <span className="text-muted">Walk-in </span>}
         <b className="text-ink">{formatDateShort(job.applicationEndDate)}</b>
-        {soon && (
+        {soon && countdown && (
           <span className={soon.urgent ? "font-semibold text-saffron" : "text-muted"}>
             {" · "}{soon.text.replace("Closes ", "")}
           </span>
@@ -693,7 +693,7 @@ function deadlineText(job: JobNotification, exam?: ExamDateEntry | null): string
  * The full name and the age are on the job page. No box; rows are separated by lines. The whole row is
  * the link; `action` sits on top.
  */
-export function JobRow({ job, exam, action, title, showStage = false, note, hidePlace = false, also }: {
+export function JobRow({ job, exam, action, title, showStage = false, note, hidePlace = false, also, countdown = true }: {
   job: JobNotification;
   /** The same recruitment's notice for the other cadre (KK / RPC): "Also: Kalyana Karnataka (KK), 563 posts". */
   also?: { href: string; label: string };
@@ -707,6 +707,8 @@ export function JobRow({ job, exam, action, title, showStage = false, note, hide
   showStage?: boolean;
   /** What changed today ("New", "Result"), shown before the title in the Today list. */
   note?: string;
+  /** "· 10 days left" / "· today" after the last date; off in the Today list (26 Dec, owner's choice). */
+  countdown?: boolean;
 }) {
   const style = STATUS_STYLE[job.status] || STATUS_STYLE.UPCOMING;
   // 11 Dec (owner's choice, every list): line 2 = who can apply (qualification; no age) with the date at its end,
@@ -741,7 +743,7 @@ export function JobRow({ job, exam, action, title, showStage = false, note, hide
             {qual}
           </p>
           <p className="shrink-0 whitespace-nowrap">
-            <RowDate job={job} exam={exam} />
+            <RowDate job={job} exam={exam} countdown={countdown} />
           </p>
           {action && <span className="relative z-10 shrink-0">{action}</span>}
         </div>

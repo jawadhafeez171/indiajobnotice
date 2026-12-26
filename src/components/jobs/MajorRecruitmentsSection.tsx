@@ -1110,6 +1110,7 @@ export function MajorRecruitmentsSection({ jobs: firstJobs, fullListUrl, counts:
                 exam={activeCategory === "EXAM_DATES" || job.status === "ADMIT_CARD_OUT" ? nextExamDate(job) : undefined}
                 showStage={activeCategory === "ALL"}
                 note={activeCategory === "TODAY" ? (todayChange(job)?.kind === "new" ? "New" : todayChange(job)?.label) : undefined}
+                countdown={activeCategory !== "TODAY"}
                 action={
                   <button
                     onClick={() => toggleSave(job.id)}
