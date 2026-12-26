@@ -84,7 +84,7 @@ export function PhaseCheck({ closed, opens, end, start, walkIn }: { closed: bool
   return <p role="status" className="rounded-lg border border-saffron-line bg-saffron-tint px-4 py-3 text-sm font-semibold text-ink">{text}</p>;
 }
 
-/** Save on this device (and the account, when signed in). */
+/** Save to the account (signed-in visitors; others are asked to sign in, watchlist.ts). */
 export function SaveJobButton({ jobId }: { jobId: string }) {
   const { isSaved, toggleSave, isLoaded } = useWatchlist();
   const saved = isLoaded ? isSaved(jobId) : false;
@@ -93,7 +93,7 @@ export function SaveJobButton({ jobId }: { jobId: string }) {
       type="button"
       onClick={() => toggleSave(jobId)}
       aria-pressed={saved}
-      aria-label={saved ? "Saved. Remove from saved jobs" : "Save this job on this device"}
+      aria-label={saved ? "Saved. Remove from saved jobs" : "Save this job"}
       className={cn(
         "ml-auto shrink-0 w-11 h-11 sm:w-auto sm:h-10 sm:px-3 rounded-lg border text-xs font-bold transition-colors flex items-center justify-center gap-1.5 print:hidden",
         saved ? "bg-saffron-tint text-saffron border-saffron-line" : "bg-surface text-muted border-line hover:border-navy hover:text-navy"

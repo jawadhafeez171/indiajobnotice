@@ -10,6 +10,7 @@ import { THEME_SCRIPT } from "@/lib/theme";
 // Google Analytics 4: loads only when the Measurement ID (G-...) is set in Vercel's env.
 const GA_ID = process.env.NEXT_PUBLIC_GA_ID;
 import { ScrollToTop } from "@/components/common/ScrollToTop";
+import { SavePrompt } from "@/components/account/SavePrompt";
 import "./globals.css";
 import { YEAR } from "@/lib/year";
 
@@ -128,6 +129,7 @@ export default function RootLayout({
         <ClockPin renderedAt={renderedNow()} />
         {children}
         <ScrollToTop />
+        <SavePrompt />
         <Analytics />
       </body>
       {/* analytics after the page has loaded and gone quiet (1 Dec: gtag's 180 KB held the main thread ~1 s on phones) */}

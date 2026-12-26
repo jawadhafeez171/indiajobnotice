@@ -13,7 +13,8 @@ import { WatchlistDrawer } from "./WatchlistDrawer";
 import { AccountButton, AccountMenuRow } from "@/components/account/AccountButton";
 import { ThemeMenuRow, ThemeToggle } from "@/components/common/ThemeToggle";
 import { TelegramLogo, WhatsAppLogo, InstagramLogo, YouTubeLogo, INSTAGRAM_URL, YOUTUBE_URL } from "./SocialIcons";
-import { useWatchlist } from "@/lib/watchlist";
+import { askSignIn, useWatchlist } from "@/lib/watchlist";
+import { hasAccountHint } from "@/lib/account-hint";
 import { getStateBySlug } from "@/config/states";
 import { getStateSubdomainUrl, getCentralPortalUrl } from "@/lib/subdomains";
 
@@ -55,6 +56,11 @@ export function Navbar({ currentStateSlug, compact = false }: Props) {
   const [allBrowse, setAllBrowse] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isWatchlistOpen, setIsWatchlistOpen] = useState(false);
+  // saved jobs are for signed-in visitors; anyone else is asked to sign in (26 Dec, owner's choice)
+  const openSaved = () => {
+    if (hasAccountHint()) setIsWatchlistOpen(true);
+    else askSignIn("saved");
+  };
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const moreRef = useRef<HTMLDivElement>(null);
@@ -257,7 +263,7 @@ export function Navbar({ currentStateSlug, compact = false }: Props) {
                   <InstagramLogo className="w-4 h-4" />
                 </a>
                 <button
-                  onClick={() => setIsWatchlistOpen(true)}
+                  onClick={openSaved}
                   className="relative flex items-center justify-center w-10 min-h-[40px] rounded-lg border border-white/35 text-white hover:bg-white/10 transition-colors"
                   title="Jobs you saved"
                   aria-label={savedCount > 0 ? `Saved jobs (${savedCount})` : "Saved jobs"}
@@ -298,7 +304,7 @@ export function Navbar({ currentStateSlug, compact = false }: Props) {
                 <TelegramLogo className="w-[18px] h-[18px]" />
               </a>
               <button
-                onClick={() => setIsWatchlistOpen(true)}
+                onClick={openSaved}
                 className="relative w-9 h-9 flex items-center justify-center rounded-md border border-white/30 text-white active:bg-white/10"
                 aria-label="Saved jobs"
               >
@@ -402,7 +408,7 @@ export function Navbar({ currentStateSlug, compact = false }: Props) {
                 <button
                   onClick={() => {
                     close();
-                    setIsWatchlistOpen(true);
+                    openSaved();
                   }}
                   className="w-full flex items-center gap-3 px-1 min-h-[48px] rounded-lg text-[15px] font-semibold text-ink hover:bg-subtle active:bg-subtle text-left"
                 >

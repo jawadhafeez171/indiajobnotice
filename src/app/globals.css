@@ -298,3 +298,6 @@ h1, h2, h3 { text-wrap: balance; }
 @media (max-width: 767.98px) {
   body[data-apply-bar] footer { padding-bottom: 5.5rem; }
 }
+
+/* sign-in prompt after a save (SavePromptDialog): dim the page behind it */
+dialog.save-prompt::backdrop { background: rgb(0 0 0 / 0.45); }

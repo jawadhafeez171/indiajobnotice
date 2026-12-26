@@ -242,7 +242,7 @@ export function WatchlistDrawer({ isOpen, onClose }: Props) {
         {/* Footer Note */}
         <div className="p-3.5 bg-surface border-t border-line text-[12px] text-muted flex items-center gap-2">
           <ShieldCheck className="w-4 h-4 text-green shrink-0" />
-          <span>Saved on this device only. Nothing is sent to us.</span>
+          <span>Kept with your account on every phone and computer.</span>
         </div>
       </div>
     </div>
