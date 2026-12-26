@@ -301,3 +301,16 @@ h1, h2, h3 { text-wrap: balance; }
 
 /* sign-in prompt after a save (SavePromptDialog): dim the page behind it */
 dialog.save-prompt::backdrop { background: rgb(0 0 0 / 0.45); }
+
+/* Today line on phones (TodaySummary): counts that don't fit run as a ticker; still for reduced motion */
+@keyframes today-ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@media (max-width: 639px) {
+  .ticker-run { animation: today-ticker var(--ticker-s, 12s) linear infinite; }
+  .ticker-mask { -webkit-mask-image: linear-gradient(90deg, transparent, #000 12px, #000 calc(100% - 20px), transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 12px, #000 calc(100% - 20px), transparent); }
+}
+@media (max-width: 639px) and (prefers-reduced-motion: reduce) {
+  .ticker-run { animation: none; }
+  .ticker-mask { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+    mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
+}
