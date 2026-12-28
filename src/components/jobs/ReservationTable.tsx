@@ -6,6 +6,53 @@ import { JobNotification } from "@/data/jobs";
  * post's categories add up to its vacancies). Horizontal reservations given post by post are columns of the table;
  * any others are listed below it.
  */
+/** A reservation table as the notice prints it (job.reservationTable): its own rows, columns and footnotes. */
+export function PrintedTable({ t }: { t: NonNullable<JobNotification["reservationTable"]> }) {
+  const cell = "py-2 px-[7px] text-right tabular-nums whitespace-nowrap";
+  return (
+    <div>
+      <p className="text-[13px] text-muted">
+        As printed in the notification{t.page ? ` (page ${t.page})` : ""}. Check it for the rules of each category.
+        {t.head.length > 4 && <span className="sm:hidden"> Swipe the table sideways for every column.</span>}
+      </p>
+      <div className="mt-3 overflow-x-auto">
+        <table className="w-full border-collapse text-[13px]">
+          <thead>
+            <tr className="border-b border-line text-[12px] font-semibold text-muted align-bottom">
+              {t.head.map((h, i) => (
+                <th key={i} scope="col" className={i === 0 ? "sticky left-0 z-10 bg-surface py-2 pr-2 text-left" : "py-2 px-[7px] text-right"}>{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-line-soft">
+            {t.rows.map((r, i) => (
+              <tr key={i}>
+                <th scope="row" className="sticky left-0 z-10 bg-surface py-2 pr-3 text-left font-medium text-ink-2 whitespace-nowrap shadow-[1px_0_0_rgb(var(--c-line))]">{r[0]}</th>
+                {r.slice(1).map((c, j) => (
+                  <td key={j} className={`${cell} ${j === r.length - 2 ? "font-bold text-ink" : "text-ink"}`}>
+                    {c && c !== "-" ? c : <span className="text-faint">–</span>}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+          {t.total && (
+            <tfoot>
+              <tr className="border-t-2 border-line">
+                <th scope="row" className="sticky left-0 z-10 bg-surface py-2 pr-3 text-left font-bold text-ink shadow-[1px_0_0_rgb(var(--c-line))]">{t.total[0]}</th>
+                {t.total.slice(1).map((c, j) => <td key={j} className={`${cell} font-bold text-ink`}>{c || <span className="text-faint">–</span>}</td>)}
+              </tr>
+            </tfoot>
+          )}
+        </table>
+      </div>
+      {t.notes?.length ? (
+        <ul className="mt-2 space-y-0.5 text-[13px] text-ink-2">{t.notes.map((n, i) => <li key={i}>{n}</li>)}</ul>
+      ) : null}
+    </div>
+  );
+}
+
 export function ReservationTable({ job }: { job: JobNotification }) {
   const t = job.reservation;
   if (!t || !t.rows.length) return null;

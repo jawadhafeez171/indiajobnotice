@@ -10,6 +10,7 @@ import { AgeCheck } from "./AgeCheck";
 import { qualificationLabel } from "./JobListCard";
 import { CopyLink, Linked, datesHeading, datesOf, documentOnly, hasEligibility, hasFeeSection, opensLater } from "./JobFactSections";
 import { PageRef, SyllabusCopy } from "./NoticeTables";
+import { PrintedTable, ReservationTable } from "./ReservationTable";
 import { hasPostsCard, hasSelection } from "./ExecutiveNotificationDigest";
 import { sectionLead } from "@/lib/job-summary";
 import { PhoneFold, ShowMore } from "./JobPageIslands";
@@ -24,6 +25,8 @@ const FIRST = 8;
 /** strong: a row that decides whether to apply (the last date), set apart from the rest */
 /** stack: on phones the label runs across the table with the value under it (post names are too long for a third) */
 type Row = { label: React.ReactNode; value: React.ReactNode; key: string; sub?: boolean; strong?: boolean; stack?: boolean; info?: boolean;
+  /** the value across both columns, no label (a table of its own: vacancies by category, 28 Dec) */
+  wide?: boolean;
   /** phones only (11 Dec, owner's choice): the row is folded until its group's button is pressed (always shown from sm) */
   fold?: string;
   /** phones only: the button row that opens a fold group (label on the left, the button as the value) */
@@ -305,16 +308,11 @@ function posts(job: JobNotification): Section | null {
   const more = cut > 0 ? postRows.slice(cut) : [];
 
   const after: Group[] = [];
-  const t = job.reservation;
-  if (t?.rows.length) {
-    const res: Row[] = [subhead("res", "Vacancies by category")];
-    for (const r of t.rows) {
-      res.push({ key: `res-${r.post}`, stack: true, label: r.post ? nameOf(r.post) : "All posts",
-        value: join([...t.categories.filter((c) => r.counts[c] !== undefined).map((c) => `${c} ${r.counts[c]}`), <b key="t" className="text-ink">Total {r.total.toLocaleString("en-IN")}</b>]) });
-    }
-    const hz = t.horizontal;
-    if (hz.length) res.push({ key: "hz", label: "Within these categories", value: join(hz.map((h) => `${h.category} ${h.count}${h.post && t.rows.length > 1 ? ` (${nameOf(h.post)})` : ""}`)) });
-    after.push({ rows: res });
+  // vacancies by category as a real grid (28 Dec, owner's choice; it was a "GM 8 · SC 2 · Total 16" line per post)
+  if (job.reservationTable?.rows.length) {
+    after.push({ rows: [subhead("res", "Vacancies by category"), { key: "res-printed", wide: true, label: "", value: <PrintedTable t={job.reservationTable} /> }] });
+  } else if (job.reservation?.rows.length) {
+    after.push({ rows: [subhead("res", "Vacancies by category"), { key: "res-table", wide: true, label: "", value: <ReservationTable job={job} /> }] });
   }
   if (d.regionVacancies?.length) {
     const byPost = [...new Set(d.regionVacancies.map((r) => r.post))];
@@ -840,6 +838,10 @@ function Rows({ rows, blocks = false, more }: { rows: Row[]; blocks?: boolean; m
       ) : r.sub ? (
         <tr key={r.key} {...hide} {...folded(r)}>
           <th colSpan={2} scope="colgroup" className="bg-subtle px-3 py-2 text-left text-sm font-bold text-ink">{label(r, r.label)}</th>
+        </tr>
+      ) : r.wide ? (
+        <tr key={r.key} {...hide} {...folded(r)} className={blocks ? "max-sm:block" : ""}>
+          <td colSpan={2} className={`px-2.5 sm:px-3 py-3 ${blocks ? "max-sm:block max-sm:px-3" : ""}`}>{r.value}</td>
         </tr>
       ) : r.value === null ? (
         <tr key={r.key} {...hide} {...folded(r)}><th colSpan={2} scope="colgroup" className="px-3 pt-3 pb-1 text-left text-sm">{label(r, r.label)}</th></tr>

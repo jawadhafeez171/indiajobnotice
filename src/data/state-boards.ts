@@ -1087,6 +1087,7 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
      "url": "https://vyapamcg.cgstate.gov.in/",
      "board": "chhattisgarh-vyapam-cg-staff-selection-board",
      "sources": [
+      "cg-ssb-online-applications",
       "cg-vyapam"
      ]
     }
@@ -2593,6 +2594,8 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
       "kea-hort-rpc-2026",
       "kea-jecivil-kk-2026",
       "kea-jecivil-rpc-2026",
+      "kea-jeele-kk-2026",
+      "kea-jeele-rpc-2026",
       "kea-kis-kk-2026",
       "kea-kis-rpc-2026",
       "kea-kreis-kk-2026",
@@ -2629,6 +2632,14 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
      "board": "karnataka-forest-department",
      "sources": [
       "karnataka-forest"
+     ]
+    },
+    {
+     "name": "Karnataka Forest Department (Latest News)",
+     "url": "https://aranya.gov.in/aranyacms/English/LatestNewsHome.aspx",
+     "board": "karnataka-forest-department-latest-news",
+     "sources": [
+      "karnataka-forest-news"
      ]
     },
     {
@@ -2875,10 +2886,11 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
     },
     {
      "name": "High Court of Karnataka",
-     "url": "https://karnatakajudiciary.kar.nic.in/",
+     "url": "https://judiciary.karnataka.gov.in/main_notify.php?p=106&stateNM=",
      "board": "high-court-of-karnataka",
      "sources": [
-      "karnataka-hc"
+      "karnataka-hc-cjr-2026",
+      "karnataka-hc-recruitment"
      ]
     },
     {
@@ -6192,6 +6204,7 @@ export const STATE_BOARDS: Record<string, StateBoardGroup[]> = {
      "sources": [
       "tnpsc",
       "tnpsc-answer-keys",
+      "tnpsc-exam-notifications",
       "tnpsc-notifications",
       "tnpsc-press",
       "tnpsc-results",

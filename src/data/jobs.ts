@@ -114,6 +114,9 @@ export interface JobNotification {
     rows: { post: string; counts: Record<string, number>; total: number }[];
     horizontal: { post: string; category: string; count: number }[];
   };
+  /** A reservation table copied cell by cell as the notice prints it, when it is not one row per post (28 Dec: the
+   * Karnataka High Court's categories x horizontal reservations, "fresh + backlog*" in each cell). head[0] names the rows. */
+  reservationTable?: { head: string[]; rows: string[][]; total?: string[]; notes?: string[]; page?: number };
   /** The fuller read (agent details.py, 20 Nov): tables copied from the notice, each row with its page.
    * A section the agent's checks did not bear out is not sent. */
   details?: JobDetails;
