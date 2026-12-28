@@ -5,6 +5,7 @@ import { getJobTaxonomyLinks } from "@/lib/internal-links";
 import { formatDate } from "@/lib/utils";
 import { salaryRange, jobSeoDescription, jobPostingTitle, hiringOrganization } from "@/lib/seo";
 import { termsLabel } from "@/components/jobs/JobListCard";
+import { quickAnswers } from "@/lib/job-summary";
 
 export interface FAQItem {
   question: string;
@@ -129,8 +130,13 @@ export function generateJobStructuredData(job: JobNotification, canonicalUrl: st
     })),
   };
 
-  // No FAQPage: the job page shows no questions, and FAQ markup must match what the page shows.
-  // The JobPosting below carries the same facts.
+  // FAQPage: the page's Quick answers (since 21 Dec), word for word as shown, so answer engines (Bing/ChatGPT,
+  // Perplexity) read them as questions and answers. None when the page shows none.
+  const qa = quickAnswers(job);
+  const faqSchema = qa.length ? {
+    "@type": "FAQPage",
+    mainEntity: qa.map((x) => ({ "@type": "Question", name: x.q, acceptedAnswer: { "@type": "Answer", text: x.a } })),
+  } : null;
 
   // 2. Primary Entity: JobPosting or WebPage
   const primaryEntity = !isClosed
@@ -186,6 +192,7 @@ export function generateJobStructuredData(job: JobNotification, canonicalUrl: st
     "@graph": [
       primaryEntity,
       breadcrumbListSchema,
+      ...(faqSchema ? [faqSchema] : []),
     ],
   };
 }

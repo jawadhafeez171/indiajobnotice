@@ -7,6 +7,7 @@ import { formatDate } from "@/lib/utils";
 import { getJobPostBreakdown } from "@/lib/exam-details";
 import { ageSummary, feeSummary, opensLater } from "@/components/jobs/JobFactSections";
 import { qualificationLabel } from "@/components/jobs/JobListCard";
+import { jobHeading } from "@/lib/seo";
 
 const list = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 // names that keep their capital inside a sentence ("the Kannada language test", not "the kannada")
@@ -240,7 +241,10 @@ export function sectionLead(job: JobNotification, id: string): string {
  * out; fewer than two answers and the block is not shown.
  */
 export function quickAnswers(job: JobNotification): { q: string; a: string }[] {
-  const name = (job.shortTitle || job.title).replace(/\s*\(\d[\d,]*\s+posts?\)\s*$/i, "").trim();
+  // a short title cut off with "…" (734 pages, 29 Dec) made questions search engines and AI tools quote half-said:
+  // the page's heading names the recruitment in full
+  const short = (job.shortTitle || job.title).replace(/\s*\(\d[\d,]*\s+posts?\)\s*$/i, "").trim();
+  const name = /…|\.\.\.$/.test(short) ? jobHeading(job) : short;
   const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
   const out: { q: string; a: string }[] = [];
   const host = job.applyOnlineUrl ? (() => { try { return new URL(job.applyOnlineUrl).hostname.replace(/^www\./, ""); } catch { return ""; } })() : "";
