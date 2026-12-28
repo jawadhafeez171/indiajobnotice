@@ -14,6 +14,7 @@ import { PrintedTable, ReservationTable } from "./ReservationTable";
 import { hasPostsCard, hasSelection } from "./ExecutiveNotificationDigest";
 import { sectionLead } from "@/lib/job-summary";
 import { PhoneFold, ShowMore } from "./JobPageIslands";
+import { FactGrid, GridCol, GridRow } from "./FactGrid";
 
 // The whole job as one table of two columns: what the fact is, and the fact (owner's choice, 20 Nov: the layout
 // candidates know from notice boards). Heading rows across both columns split it into the page's sections and
@@ -38,10 +39,6 @@ type Group = { rows: Row[]; more?: Row[]; noun?: string; moreLabel?: string;
 /** more: rows behind "Show N more"; after: rows shown after that button (a section's own sub-tables) */
 type Section = { id: string; title: string; rows: Row[]; more?: Row[]; noun?: string; moreLabel?: string; phoneKeep?: number; after?: Group[] };
 
-const dot = <span className="mx-1.5 text-faint" aria-hidden>·</span>;
-const join = (parts: React.ReactNode[]) =>
-  parts.filter((p) => p !== "" && p !== null && p !== undefined && p !== false)
-    .map((p, i) => <React.Fragment key={i}>{i > 0 && dot}{p}</React.Fragment>);
 const rupees = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 
 /**
@@ -219,6 +216,79 @@ function fold(rows: Row[], noun: string, over = 6, keep = 3): Group {
 /** A pay scale printed without a currency sign ("Pay scale 27,000-650-…") gets ₹ before its first amount. */
 const rupee = (t: string) => (/₹|rs\.?\s?\d/i.test(t) ? t : t.replace(/(^|[\s:])(\d{1,3}(?:,\d{2,3})+)/, "$1₹$2"));
 
+type PostParts = { count: React.ReactNode; pay: string; payAll: string; qual: React.ReactNode; also: React.ReactNode; sameQual: boolean };
+
+/**
+ * Three or more posts as one grid (29 Dec, owner's choice): Post | Posts | Pay | Qualification, a column only when some
+ * post has it. Phones keep Post | Posts | Pay and show the qualification under the post's name. The first 8 posts show
+ * (4 on phones), the rest behind "Show all N posts", as before.
+ */
+function postGrid(job: JobNotification, list: { postName: string; vacancies: number | string }[], parts: PostParts[],
+  nameOf: (n: string) => string, tailOf: ((n: string) => string) | null) {
+  // a pay column only when pay differs between posts; each cell then gives the post's own pay, shared or not
+  const hasPay = new Set(parts.map((x) => x.payAll)).size > 1 && parts.some((x) => x.payAll);
+  const hasQual = parts.some((x) => x.qual);
+  const shown = (x: PostParts) => x.qual || x.also || x.sameQual;
+  const hasAlso = parts.some((x) => x.also);
+  const qualHead = hasQual ? "Qualification" : "Also needed";
+  const extra = (x: PostParts) => (
+    <>
+      {x.qual || (x.sameQual && <span className="text-muted">As above</span>)}
+      {x.also && <span className={x.qual ? "mt-1 block" : ""}>{(hasQual) && <span className="text-muted">Also needed: </span>}{x.also}</span>}
+    </>
+  );
+  const cols: GridCol[] = [
+    { head: "Post", min: "min-w-[8.5rem] sm:min-w-[11rem]" },
+    { head: "Posts", num: true },
+    ...(hasPay ? [{ head: "Pay", min: "min-w-[8rem]" }] : []),
+    ...(hasQual || hasAlso ? [{ head: qualHead, phone: false, min: "min-w-[13rem]" }] : []),
+  ];
+  const nums = list.map((p) => (/^\s*\d[\d,]*\s*$/.test(String(p.vacancies)) ? Number(String(p.vacancies).replace(/,/g, "")) : NaN));
+  const sum = nums.reduce((a, b) => a + b, 0);
+  const total = nums.every((n) => !isNaN(n)) && sum === job.totalVacancies && sum > 0 ? ["Total", sum.toLocaleString("en-IN")] : undefined;
+  const fold = (n: number) => n >= FIRST
+    ? { "data-more": "rows-posts", hidden: true, ...(n >= 4 ? { "data-fold": "ph-posts" } : {}), id: foldId("rows-posts", `p${n}`) }
+    : n >= 4 ? { "data-fold": "ph-posts", id: foldId("ph-posts", `p${n}`) } : {};
+  const rows: GridRow[] = [];
+  const order = tailOf ? [...new Set(list.map((p) => tailOf(p.postName)))].flatMap((t) => list.map((p, i) => [p, i] as const).filter(([p]) => tailOf(p.postName) === t)) : list.map((p, i) => [p, i] as const);
+  let n = 0;
+  let lastTail: string | null = null;
+  for (const [p, i] of order) {
+    const x = parts[i];
+    if (tailOf && tailOf(p.postName) !== lastTail) {
+      lastTail = tailOf(p.postName);
+      const noId: Record<string, unknown> = { ...fold(n) };
+      delete noId.id;
+      rows.push({ key: `t-${lastTail}`, sub: lastTail, cells: [], attrs: noId });
+    }
+    const count = /\d/.test(String(p.vacancies)) ? String(p.vacancies) : <span className="font-normal text-muted">In the notice</span>;
+    rows.push({ key: `p${i}`, attrs: fold(n), note: (hasQual || hasAlso) && (x.qual || x.also) ? extra(x) : undefined, cells: [
+      nameOf(p.postName),
+      <b key="c" className="text-ink">{count}</b>,
+      ...(hasPay ? [x.payAll || <span key="pn" className="text-muted">In the notice</span>] : []),
+      ...(hasQual || hasAlso ? [shown(x) ? extra(x) : null] : []),
+    ] });
+    n++;
+  }
+  const hidden = (from: number, prefix: string) => list.slice(from).map((_, k) => foldId(prefix, `p${from + k}`));
+  return (
+    <>
+      <FactGrid cols={cols} rows={rows} total={total} />
+      {list.length > FIRST && (
+        <div className="print:hidden max-sm:hidden">
+          <ShowMore group="rows-posts" controls={hidden(FIRST, "rows-posts").join(" ")} more={`Show all ${list.length} posts`} />
+        </div>
+      )}
+      {list.length > 4 && (
+        <div className="print:hidden sm:hidden">
+          <PhoneFold group="ph-posts" also={list.length > FIRST ? "rows-posts" : undefined}
+            controls={[...hidden(4, "ph-posts").slice(0, Math.max(0, FIRST - 4)), ...hidden(FIRST, "rows-posts")].join(" ")} open={`Show all ${list.length} posts`} />
+        </div>
+      )}
+    </>
+  );
+}
+
 function posts(job: JobNotification): Section | null {
   if (!hasPostsCard(job)) return null;
   const d = job.details || {};
@@ -246,48 +316,49 @@ function posts(job: JobNotification): Section | null {
   const oneFuller = list.length > 1 && fullers.every(Boolean)
     && new Set(fullers.map((o) => tidyOther(o!.other).toLowerCase().replace(/\s+/g, " "))).size === 1 ? fullers[0] : null;
   const sharedPay = pays.size > 1 ? common(list.map((p) => p.payLevel)) : "";
-  const all: Row[] = list.map((p, i) => ({
-    key: `p${i}`,
-    stack: true,
-    label: nameOf(p.postName),
-    value: (
-      <>
-        {/\d/.test(String(p.vacancies))
-          ? <b className="text-sm text-ink tabular-nums">{`${p.vacancies} post${String(p.vacancies) === "1" ? "" : "s"}`}</b>
-          : <span className="text-muted">Number in the notice</span>}
-        {pays.size > 1 && p.payLevel !== "See notification" && p.payLevel !== sharedPay && (
-          <span className="mt-1 block"><span className="text-muted">Pay: </span>{payText(p.payLevel).replace(/^pay\s*(?=[₹\d])/i, "")}</span>
-        )}
-        {(() => {
-          const o = onlyMatch((d.postDetails || []).filter((x) => x.other), p.postName);
-          // the fuller printed text already holds the qualification: it is shown once, as the qualification
-          const fuller = !oneFuller && o && p.qualification !== "See notification" && restates(p.qualification, o.other);
-          const showQual = quals.size > 1 && p.qualification !== "See notification" && p.qualification !== sharedQual;
-          if (quals.size > 1 && p.qualification === "See notification" && o) {
-            return <span className="mt-1 block"><span className="text-muted">Qualification: </span>{tidyOther(o.other, p.vacancies)} <PageRef job={job} page={o.page} /></span>;
-          }
-          if (quals.size > 1 && p.qualification === "See notification" && !fuller) {
-            if (qualAbove) return null;
-            return <span className="mt-1 block"><span className="text-muted">Qualification: </span>see the official notification</span>;
-          }
-          return (showQual || fuller) ? (
-            <span className="mt-1 block"><span className="text-muted">Qualification: </span>{fuller ? tidyOther(o!.other, p.vacancies) : p.qualification}
-              {fuller && <> <PageRef job={job} page={o!.page} /></>}</span>
-          ) : null;
-        })()}
-        {(() => {
-          // what else this post asks for (marks, TET...), on its own row instead of a separate list
-          const o = onlyMatch((d.postDetails || []).filter((x) => x.other), p.postName);
-          return o && p.qualification !== "See notification" && !restates(o.other, p.qualification) && !restates(p.qualification, o.other) ? <span className="mt-1 block"><span className="text-muted">Also needed: </span>{tidyOther(o.other, p.vacancies)} <PageRef job={job} page={o.page} /></span> : null;
-        })()}
-      </>
-    ),
-  }));
+  // each post's facts in parts: the grid gives each its column, the short list stacks them under the name
+  const partsOf = (p: (typeof list)[number]) => {
+    const count = /\d/.test(String(p.vacancies))
+      ? <b className="text-sm text-ink tabular-nums">{`${p.vacancies} post${String(p.vacancies) === "1" ? "" : "s"}`}</b>
+      : <span className="text-muted">Number in the notice</span>;
+    const pay = pays.size > 1 && p.payLevel !== "See notification" && p.payLevel !== sharedPay
+      ? payText(p.payLevel).replace(/^pay\s*(?=[₹\d])/i, "") : "";
+    const o = onlyMatch((d.postDetails || []).filter((x) => x.other), p.postName);
+    let qual: React.ReactNode = null;
+    // the fuller printed text already holds the qualification: it is shown once, as the qualification
+    const fuller = !oneFuller && o && p.qualification !== "See notification" && restates(p.qualification, o.other);
+    const showQual = quals.size > 1 && p.qualification !== "See notification" && p.qualification !== sharedQual;
+    if (quals.size > 1 && p.qualification === "See notification" && o) qual = <>{tidyOther(o.other, p.vacancies)} <PageRef job={job} page={o.page} /></>;
+    else if (quals.size > 1 && p.qualification === "See notification" && !fuller) qual = qualAbove ? null : "see the official notification";
+    else if (showQual || fuller) qual = <>{fuller ? tidyOther(o!.other, p.vacancies) : p.qualification}{fuller && <> <PageRef job={job} page={o!.page} /></>}</>;
+    // what else this post asks for (marks, TET...), with its qualification instead of a separate list
+    const also = o && p.qualification !== "See notification" && !restates(o.other, p.qualification) && !restates(p.qualification, o.other)
+      ? <>{tidyOther(o.other, p.vacancies)} <PageRef job={job} page={o.page} /></> : null;
+    const payAll = p.payLevel !== "See notification" ? payText(p.payLevel).replace(/^pay\s*(?=[₹\d])/i, "") : "";
+    return { count, pay, payAll, qual, also, sameQual: !!sharedQual && p.qualification === sharedQual };
+  };
+  const parts = list.map(partsOf);
+  const all: Row[] = list.map((p, i) => {
+    const { count, pay, qual, also } = parts[i];
+    return {
+      key: `p${i}`,
+      stack: true,
+      label: nameOf(p.postName),
+      value: (
+        <>
+          {count}
+          {pay && <span className="mt-1 block"><span className="text-muted">Pay: </span>{pay}</span>}
+          {qual && <span className="mt-1 block"><span className="text-muted">Qualification: </span>{qual}</span>}
+          {also && <span className="mt-1 block"><span className="text-muted">Also needed: </span>{also}</span>}
+        </>
+      ),
+    };
+  });
   const rows: Row[] = [];
   if (suffix) rows.push({ info: true, key: "under", label: list.length > 2 ? "All posts are in" : "Both posts are in", value: suffix });
   if (pays.size === 1 && list.length && [...pays][0] !== "See notification") {
     rows.push({ info: true, key: "pay", label: list.length > 1 ? "Pay (all posts)" : "Pay", value: rupee(payText([...pays][0])) });
-  } else if (sharedPay) {
+  } else if (sharedPay && list.length < 3) {
     rows.push({ info: true, key: "pay", label: "Pay (unless shown below)", value: rupee(payText(sharedPay)) });
   } else if (!list.length && job.salary) {
     rows.push({ key: "pay", label: "Pay", value: rupee(payText(job.salary)) });
@@ -303,9 +374,13 @@ function posts(job: JobNotification): Section | null {
       list.forEach((p, i) => { if (tailOf(p.postName) === tail) postRows.push(all[i]); });
     }
   }
-  const cut = grouped ? postRows.findIndex((_, i) => postRows.slice(0, i + 1).filter((r) => !r.sub).length > FIRST) : FIRST;
-  rows.push(...(cut > 0 ? postRows.slice(0, cut) : postRows));
-  const more = cut > 0 ? postRows.slice(cut) : [];
+  let more: Row[] = [];
+  if (list.length >= 3) rows.push({ key: "post-grid", wide: true, label: "", value: postGrid(job, list, parts, nameOf, grouped ? tailOf : null) });
+  else {
+    const cut = grouped ? postRows.findIndex((_, i) => postRows.slice(0, i + 1).filter((r) => !r.sub).length > FIRST) : FIRST;
+    rows.push(...(cut > 0 ? postRows.slice(0, cut) : postRows));
+    more = cut > 0 ? postRows.slice(cut) : [];
+  }
 
   const after: Group[] = [];
   // vacancies by category as a real grid (28 Dec, owner's choice; it was a "GM 8 · SC 2 · Total 16" line per post)
@@ -563,24 +638,26 @@ function eligibility(job: JobNotification): Section | null {
     // the note most measures share; the others keep their own ("Only for women candidates")
     const oneNote = top && top[1] >= 2 && top[1] >= d.physical.length * 0.6 ? top[0] : "";
     rows.push(subhead("phys", oneNote ? `Physical standards (${oneNote})` : "Physical standards"));
-    const phys: Row[] = [];
-    for (const r of d.physical) {
-      phys.push({ key: `ph-${r.test}`, label: r.test, value: (
-        <>
-          {join([r.men && (r.women ? <span key="m"><span className="text-muted">Men:</span> {r.men}</span> : r.men),
-            r.women && <span key="w"><span className="text-muted">Women:</span> {r.women}</span>])}
-          {r.note && r.note.trim() !== oneNote && <span className="block text-sm text-ink-2">{r.note}</span>}
-          {/* a scale read with its middle bands left out ("50 to 54.99 = 10 … 70 or more = 20"): said so */}
-          {/…/.test(`${r.men} ${r.women}`) && <span className="block text-sm text-muted">Bands in between: in the notification</span>}
-          {" "}<PageRef job={job} page={r.page} />
-        </>
-      ) });
-    }
+    // a grid, Measure | Men | Women (29 Dec, owner's choice); one value for everyone: Measure | Standard
+    const both = d.physical.some((r) => r.women);
+    const cols: GridCol[] = both
+      ? [{ head: "Measure", min: "min-w-[7rem]" }, { head: "Men", min: "min-w-[6rem]" }, { head: "Women", min: "min-w-[6rem]" }]
+      : [{ head: "Measure", min: "min-w-[7rem]" }, { head: "Standard", min: "min-w-[8rem]" }];
+    const bands = (t: string) => /…/.test(t) ? <span className="block text-[13px] text-muted">Bands in between: in the notification</span> : null;
+    const grid: GridRow[] = d.physical.map((r, i) => ({ key: `ph${i}`, cells: [
+      <React.Fragment key="t">
+        {r.test} <PageRef job={job} page={r.page} />
+        {r.note && r.note.trim() !== oneNote && <span className="block text-[13px] font-normal text-ink-2">{r.note}</span>}
+      </React.Fragment>,
+      ...(both ? [r.men ? <React.Fragment key="m">{r.men}{bands(r.men)}</React.Fragment> : null, r.women ? <React.Fragment key="w">{r.women}{bands(r.women)}</React.Fragment> : null]
+        : [r.men ? <React.Fragment key="m">{r.men}{bands(r.men)}</React.Fragment> : null]),
+    ] }));
+    const gridRow: Row = { key: "phys-grid", wide: true, label: "", value: <FactGrid cols={cols} rows={grid} /> };
     // phones: one line naming the measures, the table behind a button (11 Dec, owner's choice)
     const names = [...new Set(d.physical.map((r) => r.test.toLowerCase()))];
-    rows.push(...(phys.length > 2
-      ? phoneFolded("phys", phys, `Show all ${phys.length} standards`, <span className="text-ink-2">{capFirst(names.slice(0, 3).join(", "))}{names.length > 3 ? " and more" : ""}</span>)
-      : phys));
+    rows.push(...(d.physical.length > 2
+      ? phoneFolded("phys", [gridRow], `Show all ${d.physical.length} standards`, <span className="text-ink-2">{capFirst(names.slice(0, 3).join(", "))}{names.length > 3 ? " and more" : ""}</span>)
+      : [gridRow]));
   }
   return rows.length ? { id: "eligibility", title: "Who can apply", rows } : null;
 }
@@ -690,21 +767,58 @@ function selection(job: JobNotification): Section | null {
       return (t || "").replace(/(\d)([A-Za-z])/g, "$1 $2");
     };
     groupCount = groups.length;
+    // one grid for the whole pattern, Paper | Questions | Marks | Time (29 Dec, owner's choice); a heading row per stage;
+    // a column only when some paper has it. A long pattern of several stages shows its first stage, the rest behind a button
     const foldRest = groups.length > 1 && pattern.length > 12;
-    groups.forEach((g, gi) => {
-      const into = foldRest && gi > 0 ? more : rows;
+    const isTotal = (p: (typeof pattern)[number]) => /^total$/i.test((p.paper || "").trim());
+    const shared = groups.map((g) => {
       const times = new Set(g.rows.map((p) => spaced(p.time)));
-      const sharedTime = g.rows.length > 1 && times.size === 1 ? [...times][0] : "";
       const pages = new Set(g.rows.map((p) => p.page || 0));
-      const sharedPage = g.rows.length > 1 && pages.size === 1 ? [...pages][0] : 0;
-      if (groups.length > 1 && g.stage || sharedTime || sharedPage) {
-        const head = [groups.length > 1 ? g.stage : "", sharedTime && `Time: ${sharedTime}`].filter(Boolean).join(" · ");
-        into.push({ key: `ps${gi}`, label: <><span className="font-bold text-navy">{head || "From the notice"}</span>{sharedPage ? <> <PageRef job={job} page={sharedPage} /></> : null}</>, value: null });
-      }
-      g.rows.forEach((p, i) => into.push({ key: `p${gi}-${i}`, label: /^total$/i.test((p.paper || "").trim()) ? <b className="text-ink">Total</b> : p.paper || p.stage || "Paper", value: (
-        <>{join([p.questions && `${p.questions} question${p.questions === "1" ? "" : "s"}`, p.marks && <b key="m" className="text-ink">{`${p.marks} mark${p.marks === "1" ? "" : "s"}`}</b>, !sharedTime && spaced(p.time)])}{sharedPage ? null : <> <PageRef job={job} page={p.page} /></>}</>
-      ) }));
+      return { time: g.rows.length > 1 && times.size === 1 ? [...times][0] : "", page: g.rows.length > 1 && pages.size === 1 ? [...pages][0] : 0 };
     });
+    const withQ = pattern.some((p) => p.questions);
+    const withM = pattern.some((p) => p.marks);
+    const withT = groups.some((g, gi) => !shared[gi].time && g.rows.some((p) => p.time));
+    const cols: GridCol[] = [{ head: "Paper", min: "min-w-[8rem] sm:min-w-[12rem]" },
+      ...(withQ ? [{ head: "Questions", num: true }] : []), ...(withM ? [{ head: "Marks", num: true }] : []),
+      ...(withT ? [{ head: "Time", min: "min-w-[4.5rem]" }] : [])];
+    const grid: GridRow[] = [];
+    const hiddenIds: string[] = [];
+    groups.forEach((g, gi) => {
+      const { time: sharedTime, page: sharedPage } = shared[gi];
+      const attrs = (key: string) => {
+        if (!(foldRest && gi > 0)) return {};
+        hiddenIds.push(foldId("rows-selection", key));
+        return { "data-more": "rows-selection", hidden: true, id: foldId("rows-selection", key) };
+      };
+      if (groups.length > 1 && g.stage || sharedTime) {
+        const head = [groups.length > 1 ? g.stage : "", sharedTime && `Time: ${sharedTime}`].filter(Boolean).join(" · ");
+        grid.push({ key: `ps${gi}`, cells: [], attrs: attrs(`ps${gi}`),
+          sub: <><span className="text-navy">{head || "From the notice"}</span>{sharedPage ? <> <PageRef job={job} page={sharedPage} /></> : null}</> });
+      }
+      g.rows.forEach((p, i) => {
+        const total = isTotal(p);
+        const name = total ? "Total" : p.paper || p.stage || "Paper";
+        const b = (v: React.ReactNode) => (total && v ? <b>{v}</b> : v);
+        grid.push({ key: `p${gi}-${i}`, attrs: attrs(`p${gi}-${i}`), cells: [
+          <React.Fragment key="p">{total ? <b>{name}</b> : name}{sharedPage || total ? null : <> <PageRef job={job} page={p.page} /></>}</React.Fragment>,
+          ...(withQ ? [b(p.questions)] : []), ...(withM ? [b(p.marks)] : []), ...(withT ? [sharedTime ? "" : b(spaced(p.time))] : []),
+        ] });
+      });
+    });
+    rows.push({ key: "pat-grid", wide: true, label: "", value: (
+      <>
+        {/* one stage with no heading of its own: its page said once above the grid */}
+        {groups.length === 1 && shared[0].page && !shared[0].time
+          ? <p className="mb-1 text-[13px] text-muted">As printed in the notification <PageRef job={job} page={shared[0].page} /></p> : null}
+        <FactGrid cols={cols} rows={grid} />
+        {foldRest && (
+          <div className="print:hidden">
+            <ShowMore group="rows-selection" controls={hiddenIds.join(" ")} more={`Show ${groupCount - 1} more exam pattern${groupCount - 1 === 1 ? "" : "s"}`} />
+          </div>
+        )}
+      </>
+    ) });
   }
   const tailStart = rows.length;
   const neg = d.facts?.negativeMarking;
