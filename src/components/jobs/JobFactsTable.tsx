@@ -384,7 +384,19 @@ function posts(job: JobNotification): Section | null {
 
   const after: Group[] = [];
   // vacancies by category as a real grid (28 Dec, owner's choice; it was a "GM 8 · SC 2 · Total 16" line per post)
-  if (job.reservationTable?.rows.length) {
+  if (job.reservationTables?.length) {
+    // one table per post, the caption once above them (30 Dec: KEA's classification files list several posts)
+    const ts = job.reservationTables;
+    after.push({ rows: [subhead("res", "Vacancies by category"), { key: "res-printed", wide: true, label: "", value: (
+      <div className="space-y-6">
+        {ts.map((t, i) => {
+          // a legend printed under every table (KEA's disability kinds) is said once
+          const before = new Set(ts.slice(0, i).flatMap((x) => x.notes || []));
+          return <PrintedTable key={i} t={{ ...t, notes: (t.notes || []).filter((n) => !before.has(n)) }} caption={i === 0} title={t.post} />;
+        })}
+      </div>
+    ) }] });
+  } else if (job.reservationTable?.rows.length) {
     after.push({ rows: [subhead("res", "Vacancies by category"), { key: "res-printed", wide: true, label: "", value: <PrintedTable t={job.reservationTable} /> }] });
   } else if (job.reservation?.rows.length) {
     after.push({ rows: [subhead("res", "Vacancies by category"), { key: "res-table", wide: true, label: "", value: <ReservationTable job={job} /> }] });

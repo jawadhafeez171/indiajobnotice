@@ -17,6 +17,11 @@ export type JobCategory =
   | "Clerical / Stenographer"
   | "Medical & Nursing";
 
+/** A reservation table as the notice (or its category table file) prints it. */
+export type PrintedReservation = {
+  head: string[]; rows: string[][]; total?: string[]; notes?: string[]; page?: number; source?: { label: string; url?: string };
+};
+
 export interface JobNotification {
   /** A notification sent by hand without its official address: our stored copy, at /pdf/<copyName>. */
   copyName?: string;
@@ -116,7 +121,9 @@ export interface JobNotification {
   };
   /** A reservation table copied cell by cell as the notice prints it, when it is not one row per post (28 Dec: the
    * Karnataka High Court's categories x horizontal reservations, "fresh + backlog*" in each cell). head[0] names the rows. */
-  reservationTable?: { head: string[]; rows: string[][]; total?: string[]; notes?: string[]; page?: number; source?: { label: string; url?: string } };
+  reservationTable?: PrintedReservation;
+  /** one printed table per post (a category table file listing several posts: KEA AO/AAO, teachers by subject) */
+  reservationTables?: (PrintedReservation & { post?: string })[];
   /** The fuller read (agent details.py, 20 Nov): tables copied from the notice, each row with its page.
    * A section the agent's checks did not bear out is not sent. */
   details?: JobDetails;

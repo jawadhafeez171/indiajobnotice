@@ -7,19 +7,20 @@ import { JobNotification } from "@/data/jobs";
  * any others are listed below it.
  */
 /** A reservation table as the notice prints it (job.reservationTable): its own rows, columns and footnotes. */
-export function PrintedTable({ t }: { t: NonNullable<JobNotification["reservationTable"]> }) {
+export function PrintedTable({ t, caption = true, title }: { t: NonNullable<JobNotification["reservationTable"]>; caption?: boolean; title?: string }) {
   const cell = "py-2 px-[7px] text-right tabular-nums whitespace-nowrap";
   return (
     <div>
-      <p className="text-[13px] text-muted">
+      {caption && <p className="text-[13px] text-muted">
         {t.source ? (
           <>As printed in the {t.source.url
             ? <a href={t.source.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-navy underline-offset-2 hover:underline">{t.source.label}</a>
             : t.source.label}{t.page ? ` (page ${t.page})` : ""}. Check it for the rules of each category.</>
         ) : <>As printed in the notification{t.page ? ` (page ${t.page})` : ""}. Check it for the rules of each category.</>}
         {t.head.length > 4 && <span className="sm:hidden"> Swipe the table sideways for every column.</span>}
-      </p>
-      <div className="mt-3 overflow-x-auto">
+      </p>}
+      {title && <p className={`${caption ? "mt-4" : ""} text-sm font-semibold text-ink`}>{title}</p>}
+      <div className={caption || title ? "mt-2 overflow-x-auto" : "overflow-x-auto"}>
         <table className="w-full border-collapse text-[13px]">
           <thead>
             <tr className="border-b border-line text-[12px] font-semibold text-muted align-bottom">
@@ -31,9 +32,9 @@ export function PrintedTable({ t }: { t: NonNullable<JobNotification["reservatio
           <tbody className="divide-y divide-line-soft">
             {t.rows.map((r, i) => (
               <tr key={i}>
-                <th scope="row" className="sticky left-0 z-10 bg-surface py-2 pr-3 text-left font-medium text-ink-2 whitespace-nowrap shadow-[1px_0_0_rgb(var(--c-line))]">{r[0]}</th>
+                <th scope="row" className="sticky left-0 z-10 bg-surface py-2 pr-3 text-left font-medium text-ink-2 min-w-[7rem] max-w-[11rem] shadow-[1px_0_0_rgb(var(--c-line))]">{r[0]}</th>
                 {r.slice(1).map((c, j) => (
-                  <td key={j} className={`${cell} ${j === r.length - 2 ? "font-bold text-ink" : "text-ink"}`}>
+                  <td key={j} className={`${cell} ${c.length > 6 ? "!whitespace-normal min-w-[5.5rem]" : ""} ${j === r.length - 2 ? "font-bold text-ink" : "text-ink"}`}>
                     {c && c !== "-" ? c : <span className="text-faint">–</span>}
                   </td>
                 ))}
