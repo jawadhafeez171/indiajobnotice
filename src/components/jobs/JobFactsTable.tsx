@@ -497,6 +497,89 @@ function ageRows(limits: Limit[]): Row[] {
 }
 
 const capFirst = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+/**
+ * Age limits as a table (29 Dec, owner's choice). Three layouts, from the notice's own facts only:
+ * 1/2. by category: Category | Age limit | Relaxation. Categories with the same limits share a row; a relaxation goes on
+ *      its category's row, else on a row of its own ("as for General / others" or "their category's limit"): the
+ *      relaxation is never added to a limit, as some notices cap or date it differently.
+ * 3.   by post and category: posts down the side, categories across, the upper age in each cell (the minimum said once
+ *      above when every post shares it); by post alone: Post | Age limit.
+ * Returns null when none fits (the rows of ageRows are shown then).
+ */
+type AgeLine = { cat: string; min?: number; max: number; post?: string };
+type Relax = { category: string; years: number; page?: number };
+const span = (min: number | undefined, max: number) => (min ? `${min} to ${max} years` : `Up to ${max} years`);
+const catKey = (c: string) => c.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+function ageTable(job: JobNotification, lines: AgeLine[], rel: Relax[]): React.ReactNode | null {
+  // every post with the same limits (CSIR: three posts, 35 each): one limit, said once
+  const sig = (l: AgeLine) => `${l.cat}|${l.min || 0}|${l.max}`;
+  if (new Set(lines.map((l) => l.post || "")).size > 1) {
+    const by = new Map<string, string[]>();
+    for (const l of lines) by.set(l.post || "", [...(by.get(l.post || "") || []), sig(l)]);
+    const sets = [...by.values()].map((v) => [...new Set(v)].sort().join(","));
+    if (sets.every((x) => x === sets[0])) lines = lines.filter((l, i) => lines.findIndex((m) => sig(m) === sig(l)) === i).map((l) => ({ ...l, post: undefined }));
+  }
+  const posts = [...new Set(lines.map((l) => l.post || ""))];
+  const cats = [...new Set(lines.map((l) => l.cat))];
+  const relCell = (r: Relax) => <>{`+${r.years} year${r.years === 1 ? "" : "s"}`} <PageRef job={job} page={r.page} /></>;
+  const relGrid = rel.length ? (
+    <div className="mt-4">
+      <p className="mb-1 text-[13px] font-semibold text-ink">Upper age relaxation</p>
+      <FactGrid cols={[{ head: "Category", min: "min-w-[9rem]" }, { head: "Relaxation", min: "min-w-[6rem]" }]}
+        rows={rel.map((r, i) => ({ key: `r${i}`, cells: [r.category, relCell(r)] }))} />
+    </div>
+  ) : null;
+  // 3. by post (and category)
+  if (posts.length > 1 && posts.every(Boolean)) {
+    const mins = new Set(lines.map((l) => l.min || 0));
+    const oneMin = mins.size === 1 ? [...mins][0] : 0;
+    const cell = (l?: AgeLine) => (!l ? null : oneMin || !l.min ? String(l.max) : `${l.min}–${l.max}`);
+    if (cats.length === 1) {
+      const rows = posts.map((p, i) => {
+        const l = lines.find((x) => x.post === p)!;
+        return { key: `p${i}`, cells: [<React.Fragment key="n">{postsIn(p).map((x, j) => <span key={j} className="block">{x}</span>)}</React.Fragment>, <b key="a" className="tabular-nums">{span(l.min, l.max)}</b>] };
+      });
+      return <><FactGrid cols={[{ head: "Post", min: "min-w-[10rem]" }, { head: cats[0] ? `Age limit (${cats[0]})` : "Age limit", min: "min-w-[7.5rem]" }]} rows={rows} />{relGrid}</>;
+    }
+    if (cats.length > 8 || cats.some((c) => !c)) return null;
+    const rows = posts.map((p, i) => ({ key: `p${i}`, cells: [p, ...cats.map((c) => cell(lines.find((l) => l.post === p && l.cat === c)))] }));
+    return (
+      <>
+        <p className="mb-1 text-[13px] text-muted">
+          Upper age in years{oneMin ? `; minimum ${oneMin} for all posts` : ""}. A dash: no limit printed for that category.
+          {cats.length > 3 && <span className="sm:hidden"> Swipe the table sideways for every column.</span>}
+        </p>
+        <FactGrid cols={[{ head: "Post", min: "min-w-[9rem] sm:min-w-[13rem]" }, ...cats.map((c) => ({ head: c, num: true }))]} rows={rows} />
+        {relGrid}
+      </>
+    );
+  }
+  if (posts.length > 1) return null;          // some limits name a post, others not: shown as printed rows
+  // 1/2. by category
+  if (cats.length < 2 && !rel.length) return null;
+  const groups: { cats: string[]; min?: number; max: number }[] = [];
+  for (const l of lines) {
+    const g = groups.find((x) => (x.min || 0) === (l.min || 0) && x.max === l.max);
+    if (g) { if (!g.cats.includes(l.cat)) g.cats.push(l.cat); } else groups.push({ cats: [l.cat], min: l.min, max: l.max });
+  }
+  const label = (c: string) => c || (cats.length > 1 || rel.length ? "General / others" : "All candidates");
+  const onRow = new Map<number, Relax>();
+  const own: Relax[] = [];
+  for (const r of rel) {
+    const i = groups.findIndex((g) => g.cats.length === 1 && g.cats[0] && catKey(g.cats[0]) === catKey(r.category));
+    if (i >= 0 && !onRow.has(i)) onRow.set(i, r); else own.push(r);
+  }
+  const base = groups.length === 1 ? `as for ${groups[0].cats.map(label).join(", ")}` : "their category's limit";
+  const withRel = rel.length > 0;
+  const rows: GridRow[] = [
+    ...groups.map((g, i) => ({ key: `g${i}`, cells: [g.cats.map(label).join(", "), <b key="a" className="tabular-nums">{span(g.min, g.max)}</b>,
+      ...(withRel ? [onRow.has(i) ? relCell(onRow.get(i)!) : null] : [])] })),
+    ...own.map((r, i) => ({ key: `r${i}`, cells: [r.category, <span key="b" className="text-ink-2">{base}</span>, relCell(r)] })),
+  ];
+  return <FactGrid cols={[{ head: "Category", min: "min-w-[8rem]" }, { head: "Age limit", min: "min-w-[7rem]" }, ...(withRel ? [{ head: "Relaxation", min: "min-w-[5.5rem]" }] : [])]} rows={rows} />;
+}
+
 
 /**
  * Older readings keep the age as one printed sentence. When it lists one limit per category ("General 40 years;
@@ -546,7 +629,14 @@ function eligibility(job: JobNotification): Section | null {
   const wording = /^see notification/i.test(ageText(job).trim()) ? "" : ageText(job).trim();
   const printed = !limits.length && wording ? ageFromText(wording) : null;
   const rows: Row[] = [];
-  if (limits.length) {
+  const rel: Relax[] = (d.ageRelaxations || []).map((r) => ({ category: r.category, years: r.years, page: r.page }));
+  const lines: AgeLine[] = limits.length
+    ? limits.map((l) => ({ cat: (l.category || "").trim(), min: l.min || undefined, max: l.max, post: l.post || undefined }))
+    : printed ? printed.rows.map((r) => ({ cat: capFirst(r.cat), min: printed.min, max: r.max })) : [];
+  const table = lines.length ? ageTable(job, lines, rel) : null;
+  if (table) {
+    rows.push(subhead("agep", "Age limit"), { key: "age-table", wide: true, label: "", value: table });
+  } else if (limits.length) {
     rows.push(...ageRows(limits));
   } else if (printed) {
     printed.rows.forEach((r, i) => rows.push({ key: `age${i}`, label: `Age limit (${capFirst(r.cat)})`,
@@ -559,7 +649,7 @@ function eligibility(job: JobNotification): Section | null {
       <>
         {job.ageAsOn && formatDate(job.ageAsOn)}
         {(limits.length > 0 || printed) && wording && (
-          job.ageAsOn || printed ? (
+          job.ageAsOn || printed || table ? (
             <details className="group mt-1">
               <summary className="inline-flex min-h-[44px] cursor-pointer list-none items-center gap-1.5 text-sm font-semibold text-navy hover:text-saffron [&::-webkit-details-marker]:hidden">
                 <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" aria-hidden />{job.ageAsOn ? "The age rule in full" : "Show the age rule in full"}
@@ -571,7 +661,7 @@ function eligibility(job: JobNotification): Section | null {
       </>
     ) });
   }
-  const relRows: Row[] = (d.ageRelaxations || []).map((r) => ({ key: `rel-${r.category}`, label: `Relaxation: ${r.category}`,
+  const relRows: Row[] = table ? [] : (d.ageRelaxations || []).map((r) => ({ key: `rel-${r.category}`, label: `Relaxation: ${r.category}`,
     value: <>{`+${r.years} year${r.years === 1 ? "" : "s"}`} <PageRef job={job} page={r.page} /></> }));
   // phones: the first two, the rest behind a button (11 Dec critique: five or more full rows)
   rows.push(...(relRows.length > 3 ? [...relRows.slice(0, 2), ...phoneFolded("rel", relRows.slice(2), `Show all ${relRows.length} relaxations`)] : relRows));

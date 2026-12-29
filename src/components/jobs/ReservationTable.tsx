@@ -12,7 +12,11 @@ export function PrintedTable({ t }: { t: NonNullable<JobNotification["reservatio
   return (
     <div>
       <p className="text-[13px] text-muted">
-        As printed in the notification{t.page ? ` (page ${t.page})` : ""}. Check it for the rules of each category.
+        {t.source ? (
+          <>As printed in the {t.source.url
+            ? <a href={t.source.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-navy underline-offset-2 hover:underline">{t.source.label}</a>
+            : t.source.label}{t.page ? ` (page ${t.page})` : ""}. Check it for the rules of each category.</>
+        ) : <>As printed in the notification{t.page ? ` (page ${t.page})` : ""}. Check it for the rules of each category.</>}
         {t.head.length > 4 && <span className="sm:hidden"> Swipe the table sideways for every column.</span>}
       </p>
       <div className="mt-3 overflow-x-auto">
