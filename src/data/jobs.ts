@@ -56,6 +56,10 @@ export interface JobNotification {
   status: JobStatus;
   officialPdfUrl: string;
   applyOnlineUrl: string;
+  // how and where to apply, as read from the notice and checked against its text (agent apply_mode.py, 30 Dec)
+  applyModes?: ("online" | "post" | "hand" | "email")[];
+  applyFormUrl?: string;   // the online application's own address (also the applyOnlineUrl then)
+  applyTo?: string;        // where an offline application or e-mail goes, as printed
   applicationFee: {
     ur_obc_ews: number;
     sc_st: number;

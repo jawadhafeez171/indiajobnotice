@@ -116,10 +116,13 @@ interface BarProps {
   shortTitle: string;
   applyUrl: string;
   pdfUrl: string;
+  /** the main button's words: "Apply online", "Official website", "Apply by post" (lib/apply-mode) */
+  applyLabel?: string;
+  offline?: boolean;
 }
 
 /** Phones: the last date and Apply (or when applications open), once the panel's buttons have scrolled away. */
-export function PhoneApplyBar({ targetId, opens, opensLabel, end, endLabel, walkIn, shortTitle, applyUrl, pdfUrl }: BarProps) {
+export function PhoneApplyBar({ targetId, opens, opensLabel, end, endLabel, walkIn, shortTitle, applyUrl, pdfUrl, applyLabel = "Apply online", offline = false }: BarProps) {
   const [gone, setGone] = useState(false);
   useEffect(() => {
     const el = document.getElementById(targetId);
@@ -179,8 +182,8 @@ export function PhoneApplyBar({ targetId, opens, opensLabel, end, endLabel, walk
         ) : (
           <a href={applyUrl} target="_blank" rel="noreferrer" tabIndex={gone ? 0 : -1}
             className="shrink-0 inline-flex items-center gap-1.5 min-h-[44px] px-5 rounded-lg bg-saffron-solid hover:bg-saffron-strong text-white font-bold text-sm">
-            <ExternalLink className="w-4 h-4" aria-hidden />
-            Apply online
+            {offline ? <FileText className="w-4 h-4" aria-hidden /> : <ExternalLink className="w-4 h-4" aria-hidden />}
+            {applyLabel}
           </a>
         )}
       </div>

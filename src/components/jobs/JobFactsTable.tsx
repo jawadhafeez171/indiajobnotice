@@ -1,4 +1,5 @@
 import React from "react";
+import { applyAction, applyModesText, isEmail } from "@/lib/apply-mode";
 import Link from "next/link";
 import { ChevronDown, ExternalLink } from "lucide-react";
 import { QuickAnswers } from "./QuickAnswers";
@@ -977,7 +978,22 @@ function links(job: JobNotification): Section {
   const rows: Row[] = [];
   const opens = opensLater(job);
   // a walk-in has no online form: its link is the body's website (11 Dec critique, NAMO)
-  if (!closed && job.applyOnlineUrl) rows.push({ key: "apply", label: job.isWalkIn ? "Official website" : opens ? `Apply online (opens ${formatDate(opens)})` : "Apply online", value: linkOut(job.applyOnlineUrl, hostOf(job.applyOnlineUrl), "min-h-[44px]") });
+  const action = applyAction(job);
+  const how = applyModesText(job);
+  // how the notice says to apply (30 Dec): its ways, its form, where offline applications go
+  if (!closed && how && !job.isWalkIn) rows.push({ key: "how", label: "How to apply", value: how });
+  if (!closed && job.applyOnlineUrl) {
+    const site = job.isWalkIn || action.kind !== "form";
+    const url = action.kind === "form" ? action.href : job.applyOnlineUrl;
+    rows.push({ key: "apply", label: site ? "Official website" : opens ? `Apply online (opens ${formatDate(opens)})` : "Apply online",
+                value: linkOut(url, hostOf(url), "min-h-[44px]") });
+  }
+  if (!closed && job.applyTo && action.kind === "offline") {
+    rows.push({ key: "send", label: isEmail(job.applyTo) ? "Send by email to" : "Send the application to",
+                value: isEmail(job.applyTo)
+                  ? <a href={`mailto:${job.applyTo}`} className="inline-flex min-h-[44px] items-center font-semibold text-navy underline underline-offset-2 hover:text-saffron break-all">{job.applyTo}</a>
+                  : <span className="whitespace-pre-line">{job.applyTo}</span> });
+  }
   if (!documentOnly(job)) rows.push({ key: "pdf", label: "Official notification", value: linkOut(job.officialPdfUrl, /\.pdf($|[?#])/i.test(job.officialPdfUrl) ? "Notification (PDF)" : `Notification · ${hostOf(job.officialPdfUrl)}`, "min-h-[44px]") });
   if (job.copyName) rows.push({ key: "copy", label: "Our copy", value: <CopyLink name={job.copyName} /> });
   // the last row of the page's table (11 Dec, owner's choice; it was under the dates); a section of its own only

@@ -31,6 +31,7 @@ import { RelatedOpportunitiesSection } from "./RelatedOpportunitiesSection";
 import { getJobTaxonomyLinks, noticeArea, RelatedOpportunity } from "@/lib/internal-links";
 import { generateJobStructuredData } from "@/lib/structured-data";
 import { jobHeading } from "@/lib/seo";
+import { applyAction } from "@/lib/apply-mode";
 import { isJobApplicationClosed, getJobVerificationMeta, getJobCanonicalPath, stageSummary } from "@/data/jobs";
 
 interface Props {
@@ -63,6 +64,7 @@ export function JobDetailView({ job, stateSlug, activeJobs, related, siblings = 
   const taxonomy = getJobTaxonomyLinks(job);
   const verificationMeta = getJobVerificationMeta(job);
   const applyHost = hostOf(job.applyOnlineUrl);
+  const action = applyAction(job);
   const facts = glanceFacts(job);
   const intro = blocks ? jobIntroParts(job) : null;
   // a walk-in has no online form unless its notice gives one: the notice leads (11 Dec critique, NAMO)
@@ -226,20 +228,21 @@ export function JobDetailView({ job, stateSlug, activeJobs, related, siblings = 
                   <span className="text-[12px] font-medium text-white">date, venue and documents to bring</span>
                 </a>
               ) : (
+                // how the notice says to apply (30 Dec): its form, the official website, or by post / email / in person
                 <a
-                  href={job.applyOnlineUrl}
+                  href={action.href}
                   target="_blank"
                   rel="noreferrer"
                   className="flex flex-col items-center justify-center px-6 py-2.5 rounded-lg bg-saffron-solid hover:bg-saffron-strong text-white shadow-xs transition-colors"
                 >
                   <span className="inline-flex items-center gap-2 font-bold text-sm">
-                    <ExternalLink className="w-4 h-4" aria-hidden />
-                    Apply online
+                    {action.kind === "offline" ? <FileText className="w-4 h-4" aria-hidden /> : <ExternalLink className="w-4 h-4" aria-hidden />}
+                    {action.label}
                   </span>
-                  {applyHost && <span className="text-[12px] font-medium text-white">on {applyHost}</span>}
+                  {action.sub && <span className="text-[12px] font-medium text-white">{action.sub}</span>}
                 </a>
               )}
-              {walkIn ? (site && (
+              {walkIn || (action.kind === "offline" && !isClosed && !opens) ? (site && (
                 <a
                   href={site}
                   target="_blank"
@@ -352,7 +355,9 @@ export function JobDetailView({ job, stateSlug, activeJobs, related, siblings = 
           endLabel={job.applicationEndDate ? formatDate(job.applicationEndDate) : undefined}
           walkIn={job.isWalkIn}
           shortTitle={job.shortTitle}
-          applyUrl={job.applyOnlineUrl}
+          applyUrl={action.href}
+          applyLabel={action.label}
+          offline={action.kind === "offline"}
           pdfUrl={job.officialPdfUrl}
         />
       )}
