@@ -59,11 +59,27 @@ export function levelOf(text: string): string | null {
   }
   if (diplomaOrBE(text)) return "Diploma";
   for (const [re, label] of SPECIFIC) if (re.test(text)) return label;
+  // the intermediate of CA / CMA / CS is a professional stage, not Class 12 (KCOMMF Accounts Officer)
+  text = text.replace(/\bintermediate\s+(?:examination\s+)?(?:of|in)\s+(?:the\s+)?(?:ICAI|ACA|AICWA|ICWA|ICWAI|CA|CS|CMA|ICSI)\b/gi, " ");
   const withoutPg = text.replace(PG_PHRASE, " ");
-  for (const [re, label] of LEVELS) {
-    if (re.test(label === "Graduate" ? withoutPg : text)) return label;
-  }
-  return null;
+  const found = LEVELS.filter(([re, label]) => re.test(label === "Graduate" ? withoutPg : text)).map(([, label]) => label);
+  // a school level named with a higher one is a base requirement ("SSLC or equivalent; three-year diploma or degree":
+  // KEA Motor Vehicle Inspector read "10th", 30 Dec), unless the notice offers it instead ("12th or Diploma")
+  const higher = found.filter((l) => !SCHOOL.has(l));
+  if (higher.length && higher.length < found.length && !schoolOrHigher(text)) return higher[0];
+  return found[0] ?? null;
+}
+
+const SCHOOL = new Set(["8th", "10th", "12th"]);
+const src = (label: string) => LEVELS.find(([, l]) => l === label)![0].source;
+const SCHOOL_RE = `(?:${["8th", "10th", "12th"].map(src).join("|")})`;
+const HIGHER_RE = `(?:\\bITI\\b|diploma|graduat|bachelor|\\bdegree\\b|${BE})`;
+// the two joined by "or" or "/" with at most two words between ("PUC pass or 3-year Diploma"), and no "and", "plus",
+// "with" or ";" on the way
+const GAP = String.raw`(?:(?!\b(?:and|plus|with|along)\b)[^;+]){0,50}?(?:\bor\b|/)\s*(?:(?!(?:and|plus|with|along)\b)[\w.'’-]+\s+){0,2}?`;
+const SCHOOL_OR = [new RegExp(SCHOOL_RE + GAP + HIGHER_RE, "i"), new RegExp(HIGHER_RE + GAP + SCHOOL_RE, "i")];
+function schoolOrHigher(text: string): boolean {
+  return SCHOOL_OR.some((re) => re.test(text));
 }
 
 /**
@@ -168,6 +184,8 @@ const TITLE_FILLER = [
   /\s*,?\s*post\s+code[:\s]*[\w/.-]*\d[\w/.-]*/gi,
   /\s*\((jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{4}\)/gi,
   /\s*\((excluding|including|except)\b[^()]*\)/gi,
+  // "Motor Vehicle Inspectors (Group C) by direct recruitment" (KEA, 30 Dec: the card read "...Inspectors by")
+  /\s+(?:by|through)\s+(?:way\s+of\s+|the\s+)?(?:direct\s+recruitment|direct\s+selection|competitive\s+exam(?:ination)?)$/i,
   /\s+direct\s+recruitment$/i,
 ];
 // over this many characters a title is cut down to the post names, when the notice lists them

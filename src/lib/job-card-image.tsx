@@ -51,7 +51,8 @@ function clip(t: string, n: number): string {
   return t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t;
 }
 
-const GENERAL = /^(|general|gen|ur|unreserved|gm|open|oc|others?|general\s*\/\s*others)$/i;
+// "General merit" is Karnataka's name for it (KEA Motor Vehicle Inspector, 30 Dec: no age box)
+const GENERAL = /^(|general|gen|ur|unreserved|gm|open|oc|others?|general\s*\/\s*others|general\s*merit(\s*\(gm\))?|general\s*category|open\s*(category|competition))$/i;
 
 /** The age limit as printed, for the card: one limit for all ("18–35 years"), else the general category's
  *  ("18–35 (General)"), else null. Only the notice's own limits (ageLimits), never minAge/maxAge. */
