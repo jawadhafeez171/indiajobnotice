@@ -1,5 +1,5 @@
 import type { JobNotification } from "@/data/jobs";
-import { LEVELS, diplomaOrBE, levelOf } from "@/components/jobs/JobListCard";
+import { LEVELS, diplomaOrBE, levelOf, proInter } from "@/components/jobs/JobListCard";
 
 // named degrees for the share card, as printed short forms; case-sensitive where the short form is a word ("BE")
 const DEGREES: [RegExp, string][] = [
@@ -13,6 +13,7 @@ const DEGREES: [RegExp, string][] = [
   [/\bM\.\s?E\b|\bM\.?\s?Tech\b|master of (?:engineering|technology)/i, "M.E./M.Tech"],
   [/\bBCA\b|bachelor of computer applications?/i, "BCA"],
   [/\bMCA\b|master of computer applications?/i, "MCA"],
+  [/\bM\.?\s?Com\b|(?:PG|post[\s-]?graduate|master'?s?)\s+degree\s+in\s+commerce/i, "M.Com"],
   [/\bMBA\b|\bPGDM\b/, "MBA"],
   [/\bD\.?\s?Pharm/i, "D.Pharm"],
   [/\bB\.?\s?Pharm/i, "B.Pharm"],
@@ -40,6 +41,9 @@ export function cardQualification(job: JobNotification, room = 34): { value: str
   const per = texts.map((t) => {
     let names = DEGREES.filter(([re]) => re.test(t)).map(([, n]) => n);
     if (diplomaOrBE(t)) names = ["Diploma", ...names];
+    // the intermediate of CA / CMA offered instead of a degree (KCOMMF): named, never read as Class 12
+    const inter = proInter(t);
+    if (inter && names.length) names = [...names, inter];
     // an MD/MS is always after an MBBS: naming both would read as either one
     if (names.includes("MD/MS")) names = names.filter((n) => n !== "MBBS");
     // a B.Ed is on top of a degree ("Master's degree with B.Ed"): keep the degree's level with it

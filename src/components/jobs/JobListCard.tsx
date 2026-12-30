@@ -59,8 +59,14 @@ export function levelOf(text: string): string | null {
   }
   if (diplomaOrBE(text)) return "Diploma";
   for (const [re, label] of SPECIFIC) if (re.test(text)) return label;
-  // the intermediate of CA / CMA / CS is a professional stage, not Class 12 (KCOMMF Accounts Officer)
-  text = text.replace(/\bintermediate\s+(?:examination\s+)?(?:of|in)\s+(?:the\s+)?(?:ICAI|ACA|AICWA|ICWA|ICWAI|CA|CS|CMA|ICSI)\b/gi, " ");
+  // the intermediate of CA / CMA / CS is a professional stage, not Class 12 (KCOMMF Accounts Officer: "PG Degree in
+  // Commerce / MBA Finance, or pass in intermediate examination of ACA/AICWA"): named beside the level it is offered with
+  const inter = proInter(text);
+  if (inter) {
+    const others = text.replace(PRO_INTER, " ");          // "intermediate of ICAI or ICWAI" is not a choice of route
+    const rest = levelOf(others);
+    return rest && /\bor\b/i.test(others) ? `${rest} or ${inter}` : rest ? `${rest} + ${inter}` : inter;
+  }
   const withoutPg = text.replace(PG_PHRASE, " ");
   const found = LEVELS.filter(([re, label]) => re.test(label === "Graduate" ? withoutPg : text)).map(([, label]) => label);
   // a school level named with a higher one is a base requirement ("SSLC or equivalent; three-year diploma or degree":
@@ -68,6 +74,17 @@ export function levelOf(text: string): string | null {
   const higher = found.filter((l) => !SCHOOL.has(l));
   if (higher.length && higher.length < found.length && !schoolOrHigher(text)) return higher[0];
   return found[0] ?? null;
+}
+
+const PRO_BODY = String.raw`(?:ICAI|ACA|AICWA|ICWAI?|CA|CS|CMA|ICSI)`;
+const PRO_INTER = new RegExp(String.raw`\bintermediate\s+(?:examination\s+|level\s+)?(?:of|in|from)\s+(?:the\s+)?${PRO_BODY}(?:\s*(?:\/|,|or|and)\s*${PRO_BODY})*\b`, "gi");
+/** "CA/CMA Inter" for the professional intermediates a text names, else null. */
+export function proInter(text: string): string | null {
+  const hits = text.match(PRO_INTER);
+  if (!hits) return null;
+  const bodies = hits.join(" ").toUpperCase().match(/\b(ICAI|ACA|AICWA|ICWAI?|CA|CS|CMA|ICSI)\b/g) || [];
+  const names = [...new Set(bodies.map((b) => (/^(ICAI|ACA|CA)$/.test(b) ? "CA" : /^(CS|ICSI)$/.test(b) ? "CS" : "CMA")))];
+  return `${names.join("/")} Inter`;
 }
 
 const SCHOOL = new Set(["8th", "10th", "12th"]);
