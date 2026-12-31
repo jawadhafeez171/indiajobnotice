@@ -123,6 +123,9 @@ export const QUALIFICATIONS = [
   { label: "Engineering / Diploma / ITI", value: "tech" },
   { label: "Teaching (B.Ed / CTET)", value: "teaching" },
   { label: "Medicine (MBBS / Nursing / Pharmacy)", value: "medical" },
+  { label: "Doctors (MBBS / MD / BDS)", value: "doctors" },
+  { label: "Nursing (Staff Nurse / ANM / GNM)", value: "nursing" },
+  { label: "IT / Computer", value: "it" },
 ];
 
 // Open and Closing tabs: grouped by how soon applications close; inside a group, bigger recruitments

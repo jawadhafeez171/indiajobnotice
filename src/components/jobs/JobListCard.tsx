@@ -3,6 +3,7 @@ import Link from "next/link";
 import { JobNotification, JobStatus, ExamDateEntry, getJobCanonicalPath, formatAgeRange, daysUntil, stageSummary, stageEvent } from "@/data/jobs";
 import { formatDateShort, getDaysRemaining, cn } from "@/lib/utils";
 import { getStateBySlug } from "@/config/states";
+import { hasJobType } from "@/lib/job-type";
 
 /** Colour of the left stripe and the status word, one per stage. */
 export const STATUS_STYLE: Record<JobStatus, { stripe: string; text: string; label: string }> = {
@@ -277,6 +278,7 @@ export function isMedicalJob(j: JobNotification): boolean {
 export function matchesQualification(j: JobNotification, value: string): boolean {
   if (value === "ALL") return true;
   if (value === "medical") return isMedicalJob(j);
+  if (value === "doctors" || value === "nursing" || value === "it") return hasJobType(j, value);
   const quals = `${j.qualifications.join(" ")} ${qualificationLabel(j) || ""}`.toLowerCase();
   const has = (...w: string[]) => w.some((x) => quals.includes(x));
   if (value === "10th") return has("10th", "matric");

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Backpack, BookOpen, Wrench, GraduationCap, Presentation, Stethoscope } from "lucide-react";
+import { Backpack, BookOpen, Wrench, GraduationCap, Presentation, Stethoscope, HeartPulse, Monitor } from "lucide-react";
 
 /**
  * Home page: one strip under the hero with the list's qualification filters and how many open jobs each has
@@ -14,7 +14,10 @@ const CHIPS = [
   { value: "tech", label: "ITI / Diploma / Engg", Icon: Wrench },
   { value: "graduate", label: "Graduate", Icon: GraduationCap },
   { value: "teaching", label: "Teaching", Icon: Presentation },
-  { value: "medical", label: "Medical / Nursing", Icon: Stethoscope },
+  // 31 Dec (owner's choice): doctors and nurses apart, and IT (src/lib/job-type.ts); ?qual=medical still works
+  { value: "doctors", label: "Doctors", Icon: Stethoscope },
+  { value: "nursing", label: "Nursing", Icon: HeartPulse },
+  { value: "it", label: "IT / Computer", Icon: Monitor },
 ] as const;
 
 export function QualificationBar({ counts }: { counts: Record<string, number> }) {

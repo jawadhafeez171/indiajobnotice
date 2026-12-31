@@ -32,6 +32,9 @@ const BROWSE = [
   { href: "/qualification/diploma", label: "Diploma" },
   { href: "/engineering-jobs", label: "Engineering" },
   { href: "/teaching-jobs", label: "Teaching" },
+  { href: "/doctor-jobs", label: "Doctors" },
+  { href: "/nursing-jobs", label: "Nursing" },
+  { href: "/it-jobs", label: "IT jobs" },
   { href: "/organisations/ssc", label: "SSC" },
   { href: "/organisations/upsc", label: "UPSC" },
 ];

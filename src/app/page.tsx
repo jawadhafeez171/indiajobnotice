@@ -59,7 +59,7 @@ export default async function HomePage() {
   // the qualification bar's numbers: open jobs per qualification, by the list's own rule (Open tab, no other filter)
   const openJobs = listJobs.filter((j) => matchesStatus(j, "APPLY_OPEN"));
   const qualCounts = Object.fromEntries(
-    ["10th", "12th", "tech", "graduate", "teaching", "medical"].map((q) => [q, openJobs.filter((j) => matchesQualification(j, q)).length]),
+    ["10th", "12th", "tech", "graduate", "teaching", "doctors", "nursing", "it"].map((q) => [q, openJobs.filter((j) => matchesQualification(j, q)).length]),
   );
 
   return (

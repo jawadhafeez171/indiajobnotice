@@ -1,6 +1,7 @@
 import { JobNotification } from "./jobs";
 import { STATES_REGISTRY, StateInfo, getStateBySlug } from "@/config/states";
 import { YEAR } from "@/lib/year";
+import { hasJobType } from "@/lib/job-type";
 
 export interface CategoryHubInfo {
   slug: string;
@@ -205,6 +206,40 @@ export const SECTOR_HUBS: CategoryHubInfo[] = [
         job.organization.toLowerCase().includes("education")
       );
     },
+  },
+  // 31 Dec (owner's choice): doctors, nurses and IT jobs, by the job type the channel's hashtags use (src/lib/job-type.ts)
+  {
+    slug: "doctor-jobs",
+    title: `Government Doctor Jobs ${YEAR} - Medical Officer, Specialist & MBBS Vacancies`,
+    h1: `Government Doctor Jobs ${YEAR}`,
+    subtitle: "Jobs for doctors, from official notifications",
+    metaDescription: "Government jobs for doctors, such as medical officers, specialists, senior residents, dental surgeons and medical college faculty, with last dates, posts, eligibility and the official notification link, read from each notice.",
+    badge: "Doctors",
+    canonicalPath: "/doctor-jobs",
+    overview: "Recruitments for doctors: medical officers, specialists, senior and junior residents, dental and AYUSH doctors, and teaching posts in medical colleges, in central and state health services, ESIC, AIIMS and other hospitals.",
+    filterPredicate: (job: JobNotification) => hasJobType(job, "doctors"),
+  },
+  {
+    slug: "nursing-jobs",
+    title: `Government Nursing Jobs ${YEAR} - Staff Nurse, Nursing Officer, ANM & GNM Vacancies`,
+    h1: `Government Nursing Jobs ${YEAR}`,
+    subtitle: "Nursing jobs, from official notifications",
+    metaDescription: "Government nursing jobs, such as staff nurse, nursing officer, ANM, GNM and nursing tutor posts, with last dates, posts, eligibility and the official notification link, read from each notice.",
+    badge: "Nursing",
+    canonicalPath: "/nursing-jobs",
+    overview: "Recruitments for nurses: staff nurses, nursing officers, ANM and GNM posts, midwives and nursing college faculty, in government hospitals, health departments and medical institutes.",
+    filterPredicate: (job: JobNotification) => hasJobType(job, "nursing"),
+  },
+  {
+    slug: "it-jobs",
+    title: `Government IT Jobs ${YEAR} - Programmer, IT Officer & Computer Science Vacancies`,
+    h1: `Government IT Jobs ${YEAR}`,
+    subtitle: "IT and computer jobs, from official notifications",
+    metaDescription: "Government IT jobs, such as programmers, IT officers, system and network administrators, software developers and data analysts, with last dates, posts, eligibility and the official notification link, read from each notice.",
+    badge: "IT / Computer",
+    canonicalPath: "/it-jobs",
+    overview: "Recruitments for IT and computer professionals: programmers, IT officers and assistants, system and network administrators, software developers, database and data posts, in departments, courts, banks and public sector companies.",
+    filterPredicate: (job: JobNotification) => hasJobType(job, "it"),
   },
 ];
 

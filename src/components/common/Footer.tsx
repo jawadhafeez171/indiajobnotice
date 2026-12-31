@@ -20,6 +20,9 @@ const GROUPS: FooterGroup[] = [
       { href: "/police-defense-jobs", label: "Police and defence" },
       { href: "/engineering-jobs", label: "Engineering" },
       { href: "/teaching-jobs", label: "Teaching" },
+      { href: "/doctor-jobs", label: "Doctors" },
+      { href: "/nursing-jobs", label: "Nursing" },
+      { href: "/it-jobs", label: "IT jobs" },
     ],
   },
   {
