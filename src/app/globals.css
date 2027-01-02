@@ -222,6 +222,16 @@ h1, h2, h3 { text-wrap: balance; }
   outline-color: rgb(var(--c-saffron-light));
 }
 
+/* The channel buttons (FloatingChannels) come in with one short slide; back-to-top sits above them on wider screens */
+@keyframes channels-in { from { transform: translateY(24px); } to { transform: none; } }
+.floating-channels { animation: channels-in 350ms cubic-bezier(0.22, 1, 0.36, 1); }
+@media (prefers-reduced-motion: reduce) {
+  .floating-channels { animation: none; }
+}
+@media (min-width: 768px) {
+  .scroll-top-btn { margin-bottom: var(--channels-h, 0px); }
+}
+
 /* A job page's Apply bar (JobDetailView) sits at the bottom on phones: the back-to-top button moves above it */
 @media (max-width: 767px) {
   body[data-apply-bar="1"] .scroll-top-btn {

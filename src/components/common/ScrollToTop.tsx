@@ -42,8 +42,9 @@ export function ScrollToTop() {
       aria-label="Scroll to top of page"
       title="Scroll to top"
       className={cn(
-        // phones: bottom left, clear of the save buttons at the end of every list row (30 Nov re-critique)
-        "fixed bottom-5 left-4 sm:left-auto sm:bottom-6 sm:right-6 z-40",
+        // bottom right; the channel buttons have the left corner on phones and the corner itself on wider screens,
+        // where this one moves above them (2 Jan, owner's choice; FloatingChannels, globals.css)
+        "fixed bottom-5 right-4 md:bottom-6 md:right-6 z-40",
         // moves above a job page's Apply bar on phones (globals.css, data-apply-bar)
         "scroll-top-btn",
         "flex items-center justify-center w-11 h-11 rounded-full",

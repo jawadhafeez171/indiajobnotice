@@ -61,7 +61,7 @@ function SocialButtons() {
   // phones: labelled buttons a thumb can hit; desktop: the compact icons
   const base = "inline-flex items-center justify-center gap-2 rounded-lg text-white transition-colors shadow-xs min-h-[44px] px-4 text-sm font-semibold md:h-11 md:w-11 md:px-0";
   return (
-    <div className="grid grid-cols-2 gap-2 pt-1 md:flex md:items-center">
+    <div data-channel-links className="grid grid-cols-2 gap-2 pt-1 md:flex md:items-center">
       <a href="https://t.me/india_jobnotice" target="_blank" rel="noreferrer" aria-label="India Job Notice on Telegram (opens in a new tab)"
         title="Join Telegram Channel" className={`${base} bg-[#1A7DB0] hover:bg-[#156C99]`}>
         <TelegramLogo className="w-4 h-4" />

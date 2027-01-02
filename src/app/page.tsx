@@ -164,7 +164,7 @@ export default async function HomePage() {
 
           {/* Alerts: both channels, each in its own brand colour (phones have them in the footer) */}
           {/* slim bars, one line each (11 Nov, owner's choice) */}
-          <section aria-label="Job alerts" className="hidden sm:block space-y-2">
+          <section aria-label="Job alerts" data-channel-links className="hidden sm:block space-y-2">
             <a
               href="https://t.me/india_jobnotice"
               target="_blank"
