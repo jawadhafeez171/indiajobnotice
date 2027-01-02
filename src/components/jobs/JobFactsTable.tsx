@@ -199,7 +199,12 @@ function restates(a: string, b: string): boolean {
 }
 
 /** "As per rule 16.2 (post-wise qualifications)" says nothing a reader can use: treated as not stated. */
-const vague = (q: string) => !q || q === "See notification" || /^as per\b|post-?wise/i.test(q.trim());
+const vague = (q: string) => !q || q === "See notification" || /^(as per|see)\b|post-?wise/i.test(q.trim());
+/** The read's fuller printed text for a post, when it holds the post's qualification: the Posts section prints it. */
+function fullerOf(job: JobNotification, p: { postName: string; qualification: string }) {
+  const o = onlyMatch((job.details?.postDetails || []).filter((x) => x.other), p.postName);
+  return o && !vague(p.qualification) && restates(p.qualification, o.other) ? o : null;
+}
 const TOTAL_IN_NAME = /\s*\(\s*total\s+no\.?\s+of\s+posts?\s*[–-]\s*\d+\s*\)/i;
 
 /** A part every post name ends with (" - Government/ZPP/MP"), when there are 2+ posts, else "". */
@@ -309,11 +314,7 @@ function posts(job: JobNotification): Section | null {
   const qualAbove = !sharedQual && unstated >= 3;
   // the fuller printed qualification, when it is word for word the same for every post: said once above the posts
   // (11 Dec critique: UKSSSC repeated "Intermediate examination of Uttarakhand Board…" under all 11 posts)
-  const fullerOf = (p: (typeof list)[number]) => {
-    const o = onlyMatch((d.postDetails || []).filter((x) => x.other), p.postName);
-    return o && p.qualification !== "See notification" && restates(p.qualification, o.other) ? o : null;
-  };
-  const fullers = list.map(fullerOf);
+  const fullers = list.map((p) => fullerOf(job, p));
   const oneFuller = list.length > 1 && fullers.every(Boolean)
     && new Set(fullers.map((o) => tidyOther(o!.other).toLowerCase().replace(/\s+/g, " "))).size === 1 ? fullers[0] : null;
   const sharedPay = pays.size > 1 ? common(list.map((p) => p.payLevel)) : "";
@@ -706,16 +707,28 @@ function eligibility(job: JobNotification): Section | null {
     return full || `${q.replace(/\s*(…|\.\.\.)$/, "")}… (see the notification)`;
   });
   const postQuals = new Set((job.posts || []).map((p) => p.qualification.trim()).filter(Boolean));
-  const varies = (postQuals.size > 1 || quals.length > 1) && (job.posts || []).length > 1;
+  // every post asks for the same and the Posts section does not print it (it does only from the fuller read): printed
+  // here in full (2 Jan: single-post pages said "Graduate: as printed under Posts and vacancies", where nothing was)
+  const listedPosts = getJobPostBreakdown(job);
+  const unprinted = listedPosts.length > 0 && !vague(listedPosts[0].qualification)
+    && listedPosts.every((p) => p.qualification === listedPosts[0].qualification) && !listedPosts.some((p) => fullerOf(job, p));
+  // one post: its own wording, or the notice's one overall wording when that says the same with more detail; several
+  // posts: the notice's overall wordings (below), as their shared text can be a stub ("MBBS", "Clause 1 criteria")
+  const own = unprinted && (listedPosts.length === 1 || !quals.length) ? listedPosts[0].qualification.trim() : "";
+  const same = (own && quals.length === 1 && quals[0].length > own.length && restates(own, quals[0]) ? quals[0] : own).replace(/[.;]+$/, "");
+  // one requirement in two wordings is said once, in the longer
+  const said = unprinted ? quals.filter((q) => !quals.some((o) => o.length > q.length && restates(q, o))) : quals;
+  const varies = !unprinted && (postQuals.size > 1 || quals.length > 1) && (job.posts || []).length > 1;
   // one post whose row in Posts prints the qualification: pointed to, not said again in other words (11 Dec
   // critique, NAMO: three versions of one qualification)
-  const one = getJobPostBreakdown(job);
-  const inPosts = one.length === 1 && !vague(one[0].qualification) && one[0].qualification !== "See notification";
-  if (inPosts || varies || quals.length) rows.push({ key: "qual", label: "Qualification", value: inPosts
+  const inPosts = !unprinted && listedPosts.length === 1 && !vague(listedPosts[0].qualification);
+  if (same || inPosts || varies || quals.length) rows.push({ key: "qual", label: "Qualification", value: same
+    ? /(…|\.\.\.)$/.test(same) ? `${same.replace(/\s*(…|\.\.\.)$/, "")}… (see the notification)` : same
+    : inPosts
     ? <>{qualificationLabel(job) && qualificationLabel(job) !== "Varies by post" ? `${qualificationLabel(job)}: ` : ""}as printed under <a href="#posts" className="-my-3 inline-block py-3 font-semibold text-navy underline underline-offset-2">Posts and vacancies</a></>
     : varies
     ? <>Differs by post{qualificationLabel(job) && qualificationLabel(job) !== "Varies by post" ? ` (${qualificationLabel(job)})` : ""}: see <a href="#posts" className="-my-3 inline-block py-3 font-semibold text-navy underline underline-offset-2">Posts and vacancies</a></>
-    : [...new Set(quals.map((q) => q.trim().replace(/[.;]+$/, "")))].join("; ") });
+    : [...new Set(said.map((q) => q.trim().replace(/[.;]+$/, "")))].join("; ") });
   for (const [k, label] of [["nationality", "Nationality"], ["domicile", "Domicile"], ["language", "Language"]] as const) {
     const v = d.facts?.[k];
     // a language rule the qualification already prints ("Desirable: knowledge of local language") is not a row of its own
@@ -723,8 +736,7 @@ function eligibility(job: JobNotification): Section | null {
     if (v?.value) rows.push({ key: k, label, value: <>{v.value} <PageRef job={job} page={v.page} /></> });
   }
   // shown on the post's own row when the post is listed; here only for a notice without a post list
-  const listed = getJobPostBreakdown(job);
-  const other = listed.length ? [] : (d.postDetails || []).filter((p) => p.other);
+  const other = listedPosts.length ? [] : (d.postDetails || []).filter((p) => p.other);
   if (other.length && other.length <= 3) {
     for (const p of other) {
       const t = tidyOther(p.other, job.totalVacancies);
