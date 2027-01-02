@@ -10,11 +10,12 @@ import { TelegramLogo, WhatsAppLogo } from "./SocialIcons";
 // while scrolling back up past one screen, so they never sit over a list being read. Wider screens: shown both ways
 // past half a screen, in the bottom right corner with back-to-top above them; with their words in a small card where
 // there is room for it, as large icons where the card would cover the page. Hidden while the page's own channel links
-// (data-channel-links: homepage side column, footer) are on screen. The cross hides them for 30 days; a channel once
-// opened is not offered again on that device. Nothing is drawn until they are first due.
+// (data-channel-links: homepage side column, footer) are on screen. The cross hides them until the page is loaded
+// again (moving around the site through its links keeps them hidden); a channel once opened is offered again on that
+// device after 30 days. Nothing is drawn until they are first due.
 
 const KEY = "ijn_channels";
-const SNOOZE_MS = 30 * 24 * 60 * 60 * 1000;
+const OPENED_MS = 30 * 24 * 60 * 60 * 1000;
 const NOT_ON = /^\/(signin|account|admin)(\/|$)/;
 
 const CHANNELS = [
@@ -22,22 +23,28 @@ const CHANNELS = [
   { id: "tg", name: "Telegram", href: "https://t.me/india_jobnotice", Logo: TelegramLogo, bg: "bg-[#1A7DB0] hover:bg-[#156C99]" },
 ] as const;
 
-type Stored = { closedAt?: number; opened?: string[] };
+/** When each channel was opened on this device: { wa: 1798888275028 }. */
+type Opened = Record<string, number>;
 
-/** What this device chose before; a close older than 30 days no longer counts. */
-function read(): Stored {
+/** Channels opened in the last 30 days. A value of the first version ({ closedAt, opened: ["wa"] }) has no dates and
+ * counts as none. */
+function read(): Opened {
+  const out: Opened = {};
   try {
     const v = JSON.parse(localStorage.getItem(KEY) || "{}");
-    if (!v || typeof v !== "object") return {};
-    const closedAt = Number(v.closedAt) || 0;
-    return { closedAt: Date.now() - closedAt < SNOOZE_MS ? closedAt : 0, opened: Array.isArray(v.opened) ? v.opened : [] };
-  } catch {
-    return {}; // private mode, or a value we did not write
-  }
+    for (const { id } of CHANNELS) {
+      const at = Number(v?.[id]) || 0;
+      if (at && Date.now() - at < OPENED_MS) out[id] = at;
+    }
+  } catch { /* private mode, or a value we did not write */ }
+  return out;
 }
 
-function write(v: Stored) {
+/** Notes that a channel was opened now. */
+function markOpened(before: Opened, id: string): Opened {
+  const v = { ...before, [id]: Date.now() };
   try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* private mode: hidden for this page only */ }
+  return v;
 }
 
 const onScreen = (el: Element, top = 0) => {
@@ -57,7 +64,8 @@ export function FloatingChannels() {
   const [visible, setVisible] = useState(false);
   const [wide, setWide] = useState(false);
   // null until the buttons are first due: the server and the first render draw nothing
-  const [stored, setStored] = useState<Stored | null>(null);
+  const [opened, setOpened] = useState<Opened | null>(null);
+  const [closed, setClosed] = useState(false);
   const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -74,7 +82,7 @@ export function FloatingChannels() {
       const due = phone ? up && y > window.innerHeight : y > window.innerHeight / 2;
       const show = due && ![...document.querySelectorAll("[data-channel-links]")].some((el) => onScreen(el, 64));
       if (show) {
-        setStored((s) => s ?? read());
+        setOpened((o) => o ?? read());
         setWide(!phone && hasRoom());
       }
       setVisible(show);
@@ -87,7 +95,7 @@ export function FloatingChannels() {
     };
   }, [allowed]);
 
-  const left = allowed && stored && !stored.closedAt ? CHANNELS.filter((c) => !stored.opened?.includes(c.id)) : [];
+  const left = allowed && opened && !closed ? CHANNELS.filter((c) => !opened[c.id]) : [];
   const count = left.length;
 
   // wider screens: back-to-top sits above the buttons while they show (globals.css)
@@ -96,14 +104,13 @@ export function FloatingChannels() {
     document.body.style.setProperty("--channels-h", h ? `${h + 12}px` : "0px");
   }, [visible, wide, count]);
 
-  const save = (v: Stored) => { write(v); setStored(v); };
-  if (!stored || !count) return null;
+  if (!count) return null;
 
-  const opened = (id: string) => save({ ...stored, opened: [...(stored.opened || []), id] });
+  const open = (id: string) => setOpened(markOpened(opened || {}, id));
   const close = (
     <button
       type="button"
-      onClick={() => save({ ...stored, closedAt: Date.now() })}
+      onClick={() => setClosed(true)}
       aria-label="Hide the channel buttons"
       title="Hide"
       className={cn("group flex h-8 items-center justify-center focus:outline-none", wide ? "-mr-1.5 w-8" : "w-11")}
@@ -137,7 +144,7 @@ export function FloatingChannels() {
           </div>
           <div className="mt-1 space-y-2">
             {left.map(({ id, name, href, Logo, bg }) => (
-              <a key={id} href={href} target="_blank" rel="noreferrer" onClick={() => opened(id)}
+              <a key={id} href={href} target="_blank" rel="noreferrer" onClick={() => open(id)}
                 aria-label={`Join on ${name} (opens in a new tab)`}
                 className={cn("flex min-h-[46px] items-center gap-2.5 rounded-lg px-3.5 text-[15px] font-bold text-white transition-colors", focus, bg)}>
                 <Logo className="h-5 w-5 shrink-0" />Join on {name}
@@ -148,7 +155,7 @@ export function FloatingChannels() {
       ) : (
         <>
           {left.map(({ id, name, href, Logo, bg }) => (
-            <a key={id} href={href} target="_blank" rel="noreferrer" onClick={() => opened(id)}
+            <a key={id} href={href} target="_blank" rel="noreferrer" onClick={() => open(id)}
               aria-label={`Join our ${name} channel (opens in a new tab)`}
               className={cn("group relative mb-1.5 flex h-[50px] w-[50px] items-center justify-center rounded-full border-2 border-white text-white shadow-[0_3px_12px_rgba(0,0,0,0.32)] transition-colors md:mb-0 md:h-14 md:w-14", focus, bg)}>
               <Logo className="h-6 w-6 md:h-7 md:w-7" />
