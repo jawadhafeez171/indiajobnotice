@@ -9,6 +9,7 @@ import { THEME_SCRIPT } from "@/lib/theme";
 
 // Google Analytics 4: loads only when the Measurement ID (G-...) is set in Vercel's env.
 const GA_ID = process.env.NEXT_PUBLIC_GA_ID;
+import { FloatingChannels } from "@/components/common/FloatingChannels";
 import { ScrollToTop } from "@/components/common/ScrollToTop";
 import { SavePrompt } from "@/components/account/SavePrompt";
 import "./globals.css";
@@ -129,6 +130,7 @@ export default function RootLayout({
         <ClockPin renderedAt={renderedNow()} />
         {children}
         <ScrollToTop />
+        <FloatingChannels />
         <SavePrompt />
         <Analytics />
       </body>

@@ -227,6 +227,9 @@ h1, h2, h3 { text-wrap: balance; }
   body[data-apply-bar="1"] .scroll-top-btn {
     bottom: 84px;
   }
+  body[data-apply-bar="1"] .floating-channels {
+    bottom: 84px;
+  }
   /* a job page has its section links under the header and the Apply bar: no third floating control over the
      text (11 Dec critique) */
   body[data-apply-bar] .scroll-top-btn {
