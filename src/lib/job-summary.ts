@@ -8,6 +8,7 @@ import { getJobPostBreakdown } from "@/lib/exam-details";
 import { ageSummary, feeSummary, opensLater } from "@/components/jobs/JobFactSections";
 import { qualificationLabel } from "@/components/jobs/JobListCard";
 import { jobHeading } from "@/lib/seo";
+import { offlineOnly } from "@/lib/apply-mode";
 
 const list = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 // names that keep their capital inside a sentence ("the Kannada language test", not "the kannada")
@@ -118,7 +119,17 @@ function qualificationPhrase(job: JobNotification): string {
     return `candidates need ${lowerFirst(quals[0].replace(/[.;]+$/, ""))}`;
   }
   const label = qualificationLabel(job);
-  if (!label || label === "Varies by post") return posts.length > 1 ? "the qualification differs by post" : "";
+  if (label === "Varies by post") return posts.length > 1 ? "the qualification differs by post" : "";
+  if (!label) {
+    // no level recognised: "differs" only when the posts' own wordings do (2 Jan: 4 court posts, all for retired staff)
+    const own = posts.map((p) => p.qualification.replace(/\s+/g, " ").trim().replace(/[.;]+$/, "")).filter((q) => q && !/^see notification/i.test(q));
+    const kinds = new Set(own.map((q) => q.toLowerCase()));
+    if (kinds.size > 1) return "the qualification differs by post";
+    if (posts.length < 2 || own.length < posts.length) return "";
+    // one wording that only points to rules ("as per NMC guidelines") can still mean another qualification for each post
+    if (/\b(as per|according to|as prescribed|guidelines|norms|rules|regulations)\b/i.test(own[0])) return "";
+    return `the qualification is the same for every post${own[0].length <= 110 ? `: ${lowerFirst(own[0])}` : ""}`;
+  }
   if (posts.length <= 1) return `the minimum qualification is ${label.split("–")[0]}`;
   return label.includes("–") ? `the qualification differs by post (${label})` : `the minimum qualification is ${label}`;
 }
@@ -255,7 +266,7 @@ export function quickAnswers(job: JobNotification): { q: string; a: string }[] {
     const at = [venue && `Venue: ${stop(venue)}`, time && `Reporting time: ${stop(time)}`].filter(Boolean).join(" ");
     out.push({ q: `When is the ${name} walk-in interview?`, a: [datesSentence(job), at].filter(Boolean).join(" ") });
   } else if (job.applicationEndDate) {
-    const where = !closed && host ? ` Applications are made on ${host}.` : "";
+    const where = !closed && host && !offlineOnly(job) ? ` Applications are made on ${host}.` : "";
     out.push({ q: `What is the last date to apply for ${name}?`, a: datesSentence(job) + where });
   }
   if (job.totalVacancies > 0) {

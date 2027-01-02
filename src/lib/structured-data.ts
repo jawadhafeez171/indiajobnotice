@@ -6,6 +6,7 @@ import { formatDate } from "@/lib/utils";
 import { salaryRange, jobSeoDescription, jobPostingTitle, hiringOrganization } from "@/lib/seo";
 import { termsLabel } from "@/components/jobs/JobListCard";
 import { quickAnswers } from "@/lib/job-summary";
+import { howToApplyText, offlineOnly } from "@/lib/apply-mode";
 
 export interface FAQItem {
   question: string;
@@ -84,7 +85,8 @@ function jobPostingDescription(job: JobNotification): string {
   if (selectionOf(job).length) facts.push(`Selection: ${selectionOf(job).join(", ")}`);
   if (job.applicationEndDate) facts.push(`${job.isWalkIn ? "Walk-in date" : "Last date"}: ${formatDate(job.applicationEndDate)}`);
   if (facts.length) lines.push(`<ul>${facts.map((f) => `<li>${f}</li>`).join("")}</ul>`);
-  lines.push("<p>Apply on the official website; see the official notification for full details.</p>");
+  lines.push(offlineOnly(job) ? `<p>${howToApplyText(job)}</p>`
+    : "<p>Apply on the official website; see the official notification for full details.</p>");
   return lines.join("");
 }
 

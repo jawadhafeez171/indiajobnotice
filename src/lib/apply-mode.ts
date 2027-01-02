@@ -59,6 +59,21 @@ export function applyModesText(job: JobNotification): string {
   return text[0].toUpperCase() + text.slice(1);
 }
 
+/** The notice takes applications only by post, by email or in person: nothing may send its reader to a website to apply. */
+export function offlineOnly(job: JobNotification): boolean {
+  const modes = job.applyModes ?? [];
+  return modes.length > 0 && !modes.includes("online");
+}
+
+/** "How to apply" in a sentence, when the notice's own steps were not read (2 Jan: a court taking applications by hand
+ * said "Apply on the official website"). */
+export function howToApplyText(job: JobNotification): string {
+  const offline = (job.applyModes ?? []).some((m) => m !== "online");
+  return offline
+    ? `Apply ${applyModesText(job).replace(/^./, (c) => c.toLowerCase())}. The steps are in the official notification.`
+    : "Apply on the official website. The steps are in the official notification.";
+}
+
 export function isEmail(s?: string): boolean {
   return !!s && EMAIL.test(s);
 }

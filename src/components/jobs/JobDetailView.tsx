@@ -31,7 +31,7 @@ import { RelatedOpportunitiesSection } from "./RelatedOpportunitiesSection";
 import { getJobTaxonomyLinks, noticeArea, RelatedOpportunity } from "@/lib/internal-links";
 import { generateJobStructuredData } from "@/lib/structured-data";
 import { jobHeading } from "@/lib/seo";
-import { applyAction } from "@/lib/apply-mode";
+import { applyAction, howToApplyText, offlineOnly } from "@/lib/apply-mode";
 import { isJobApplicationClosed, getJobVerificationMeta, getJobCanonicalPath, stageSummary } from "@/data/jobs";
 
 interface Props {
@@ -73,7 +73,7 @@ export function JobDetailView({ job, stateSlug, activeJobs, related, siblings = 
 
   const deadlineCalendarUrl = generateGoogleCalendarUrl({
     title: `Last date: ${job.shortTitle}`,
-    description: `${job.organization}${job.totalVacancies ? ` (${job.totalVacancies} posts)` : ""}.\nApply on the official website: ${job.applyOnlineUrl}`,
+    description: `${job.organization}${job.totalVacancies ? ` (${job.totalVacancies} posts)` : ""}.\n${offlineOnly(job) ? howToApplyText(job) : `Apply on the official website: ${job.applyOnlineUrl}`}`,
     startDate: job.applicationEndDate,
     location: job.isCentral ? "All India" : stateInfo?.name || "",
     url: job.applyOnlineUrl,

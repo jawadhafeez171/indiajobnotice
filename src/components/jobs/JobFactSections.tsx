@@ -5,6 +5,7 @@ import {
   JobNotification, StageKind, ageText, formatFee, getJobCanonicalPath, isJobApplicationClosed, announcedDates, payText, scheduleWord, stageDatesText, stageEvent, stageText, todayIST,
 } from "@/data/jobs";
 import { formatDate, getDaysRemaining } from "@/lib/utils";
+import { howToApplyText } from "@/lib/apply-mode";
 import { getJobCategoryMatrix, CategoryStatutoryMatrixItem } from "@/lib/exam-details";
 import { AgeCheck } from "./AgeCheck";
 import { DaysLeft } from "./JobPageIslands";
@@ -475,7 +476,7 @@ export function FeeAndApply({ job }: { job: JobNotification }) {
           <h3 className={h3Cls}>How to apply</h3>
           {d.applySteps?.length ? <ApplySteps job={job} steps={d.applySteps} /> : (
             <p className="mt-1 text-sm text-ink-2 max-w-prose">
-              <Linked text={job.howToApply?.trim() || "Apply on the official website. The steps are in the official notification."} />
+              <Linked text={job.howToApply?.trim() || howToApplyText(job)} />
             </p>
           )}
           {job.advtNo && <p className="mt-1 text-sm text-muted">Advt. No. {job.advtNo}</p>}

@@ -1,5 +1,5 @@
 import React from "react";
-import { applyAction, applyModesText, isEmail } from "@/lib/apply-mode";
+import { applyAction, applyModesText, howToApplyText, isEmail } from "@/lib/apply-mode";
 import Link from "next/link";
 import { ChevronDown, ExternalLink } from "lucide-react";
 import { QuickAnswers } from "./QuickAnswers";
@@ -813,7 +813,7 @@ function fee(job: JobNotification): Section | null {
       ? job.details?.facts?.walkInVenue
         ? "Attend on the walk-in date at the venue above, with the documents the notice asks for. Any form is in the official notification."
         : "Attend on the walk-in date with the documents the notice asks for. The venue, reporting time and any form are in the official notification."
-      : "Apply on the official website. The steps are in the official notification.")} /> });
+      : howToApplyText(job))} /> });
   }
   const docs = d.documents || [];
   if (docs.length) {
